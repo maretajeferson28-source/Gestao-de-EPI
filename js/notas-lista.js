@@ -244,7 +244,10 @@
   function porPagina() {
     const wrap = $('.nfl-tab-wrap', pagina());
     const topo = wrap && wrap.offsetParent ? wrap.getBoundingClientRect().top : 230;
-    return Math.max(5, Math.floor((window.innerHeight - topo - 38 - 50 - 16) / 46) - menos);
+    // Altura real da linha (≈36–40 px); sem linha na tela ainda, 40.
+    const tr = wrap && $('[data-nfl-body] tr', wrap);
+    const alt = Math.max(34, (tr && tr.getBoundingClientRect().height) || 40);
+    return Math.max(5, Math.floor((window.innerHeight - topo - 38 - 50 - 16) / alt) - menos);
   }
   function opcoes(sel, valores, rotulo, atual) {
     sel.innerHTML = `<option value="">${rotulo}</option>` + valores.map(([v, t]) => `<option value="${esc(v)}"${v === atual ? ' selected' : ''}>${esc(t)}</option>`).join('');
