@@ -1,8 +1,9 @@
 (() => {
   'use strict';
-  // Consulta de C.A. (só no PC; css/padrao.css, "Etapa 6d"), pela especificação
-  // Consulta_CA_Especificacao_Visual.css no modo sem imagem (Solução B: sem a
-  // coluna central, sem foto e sem ícone grande). Não refaz a consulta: usa a de
+  // Consulta de C.A. (só no PC; css/padrao.css, "Etapa 6e"), no layout do mockup
+  // (Referências visuais/Mockup - Consulta C.A.): número grande com o selo da
+  // situação, foto do EPI no meio quando o C.A. está no catálogo com foto, dados
+  // ao lado e a faixa "Identificação técnica". Não refaz a consulta: usa a de
   // sempre (lookupCaepi no app.js), que preenche a ficha antiga, e redesenha.
   if (window.__EPI_CA_FICHA__) return;
   window.__EPI_CA_FICHA__ = true;
@@ -31,48 +32,56 @@
       <p class="caf-kicker">Compliance / Base oficial</p>
       <h2 class="caf-title">Consulta de <em>C.A.</em></h2>
       <div class="caf-painel">
-      <form class="caf-search" data-caf-form novalidate>
-        <label class="caf-search-label" for="cafQuery">Buscar certificado de aprovação</label>
-        <div class="caf-search-row">
-          <div class="caf-input-wrap">
-            <i class="caf-input-icon" data-lucide="search"></i>
-            <input id="cafQuery" class="caf-query" data-caf-input autocomplete="off" maxlength="10" placeholder="Digite o número do C.A. ou C.I.">
+        <form class="caf-search" data-caf-form novalidate>
+          <label class="caf-search-label" for="cafQuery">Buscar certificado de aprovação</label>
+          <div class="caf-search-row">
+            <div class="caf-input-wrap">
+              <i class="caf-input-icon" data-lucide="search"></i>
+              <input id="cafQuery" class="caf-query" data-caf-input autocomplete="off" maxlength="10" placeholder="Digite o número do C.A. ou C.I.">
+            </div>
+            <button type="submit" class="caf-submit" data-caf-btn><i data-lucide="search"></i>Consultar</button>
           </div>
-          <button type="submit" class="caf-submit" data-caf-btn><i data-lucide="search"></i>Consultar</button>
-        </div>
-      </form>
-      <div class="caf-campos" data-caf-result data-state="idle" aria-live="polite">
-        <div class="caf-banner">
-          <span class="caf-banner-ic" data-caf-ic></span>
-          <div class="caf-banner-tx">
-            <p class="caf-number" data-caf-numero></p>
-            <p class="caf-banner-sit" data-caf-status></p>
-            <p class="caf-name" data-caf-nome></p>
-          </div>
-          <button type="button" class="caf-tt-link" data-caf-cadastro hidden>Ver cadastro no app <i data-lucide="arrow-up-right"></i></button>
-          <span hidden data-caf-fab></span>
-        </div>
-        <div class="caf-expl">
-          <span class="caf-expl-ic" data-caf-expl-ic></span>
-          <div><strong>O que isso significa?</strong><p data-caf-expl></p></div>
-        </div>
-        <div class="caf-grade">
-          <div class="caf-bloco caf-larga"><span class="caf-bloco-ic"><i data-lucide="hard-hat"></i></span><div class="caf-bloco-tx"><span class="caf-bloco-rot">Equipamento</span><span class="caf-bloco-val" data-caf-tipo></span></div></div>
-          <div class="caf-bloco"><span class="caf-bloco-ic"><i data-lucide="factory"></i></span><div class="caf-bloco-tx"><span class="caf-bloco-rot">Fabricante</span><span class="caf-bloco-val" data-caf-fab2></span></div></div>
-          <div class="caf-bloco"><span class="caf-bloco-ic"><i data-lucide="id-card"></i></span><div class="caf-bloco-tx"><span class="caf-bloco-rot">CNPJ</span><span class="caf-bloco-val" data-caf-cnpj></span></div></div>
-          <div class="caf-bloco"><span class="caf-bloco-ic"><i data-lucide="tag"></i></span><div class="caf-bloco-tx"><span class="caf-bloco-rot">Marca / identificação</span><span class="caf-bloco-val" data-caf-marca></span></div></div>
-          <div class="caf-bloco"><span class="caf-bloco-ic"><i data-lucide="layers"></i></span><div class="caf-bloco-tx"><span class="caf-bloco-rot">Referência</span><span class="caf-bloco-val" data-caf-ref></span></div></div>
-          <div class="caf-bloco"><span class="caf-bloco-ic"><i data-lucide="shield-check"></i></span><div class="caf-bloco-tx"><span class="caf-bloco-rot">Norma</span><span class="caf-bloco-val" data-caf-norma></span></div></div>
-          <div class="caf-bloco"><span class="caf-bloco-ic"><i data-lucide="calendar-days"></i></span><div class="caf-bloco-tx"><span class="caf-bloco-rot">Validade</span><span class="caf-bloco-val" data-caf-validade></span><em class="caf-bloco-nota" data-caf-prazo></em></div></div>
-          <div class="caf-bloco"><span class="caf-bloco-ic"><i data-lucide="archive"></i></span><div class="caf-bloco-tx"><span class="caf-bloco-rot">C.A. anterior</span><span class="caf-bloco-val" data-caf-anterior></span></div></div>
-          <div class="caf-bloco" data-caf-hist-linha><span class="caf-bloco-ic"><i data-lucide="history"></i></span><div class="caf-bloco-tx"><span class="caf-bloco-rot">Histórico</span><span class="caf-bloco-val" data-caf-hist></span><em class="caf-bloco-sub" data-caf-hist2></em></div></div>
-          <div class="caf-bloco caf-larga"><span class="caf-bloco-ic"><i data-lucide="file-text"></i></span><div class="caf-bloco-tx"><span class="caf-bloco-rot">Descrição</span><span class="caf-bloco-val" data-caf-desc></span><em class="caf-bloco-sub" data-caf-fonte></em></div></div>
-        </div>
+        </form>
       </div>
+      <div class="cam" data-caf-result data-state="idle" aria-live="polite">
+        <div class="cam-palco">
+          <div class="cam-esq">
+            <p class="cam-selo"><span data-caf-ic></span><span data-caf-status></span></p>
+            <p class="cam-numero"><span data-caf-numero></span><button type="button" class="cam-abrir" data-caf-cadastro hidden title="Ver cadastro no app" aria-label="Ver cadastro no app"><i data-lucide="arrow-up-right"></i></button></p>
+            <h3 class="cam-nome" data-caf-nome></h3>
+            <p class="cam-rot">Fabricante</p>
+            <p class="cam-fab" data-caf-fab></p>
+            <p class="cam-expl" data-caf-expl></p>
+          </div>
+          <div class="cam-foto" data-caf-foto hidden><img alt="" data-caf-img></div>
+          <dl class="cam-dir">
+            <div class="cam-meta"><i data-lucide="calendar-days"></i><div><dt>Validade do registro</dt><dd data-caf-validade></dd><em class="cam-prazo" data-caf-prazo></em></div></div>
+            <div class="cam-meta"><i data-lucide="tag"></i><div><dt>Referência</dt><dd data-caf-ref></dd></div></div>
+            <div class="cam-meta"><i data-lucide="file-text"></i><div><dt>CNPJ</dt><dd data-caf-cnpj></dd></div></div>
+            <div class="cam-meta" data-caf-hist-linha><i data-lucide="history"></i><div><dt>Histórico</dt><dd data-caf-hist></dd><em class="cam-sub" data-caf-hist2></em></div></div>
+          </dl>
+        </div>
+        <section class="cam-tec">
+          <header class="cam-tec-cab">
+            <i data-lucide="file-text"></i><h4>Identificação técnica</h4>
+            <button type="button" class="cam-mais" data-caf-mais aria-expanded="false"><span>Visualizar ficha completa</span><i data-lucide="arrow-up-right"></i></button>
+          </header>
+          <div class="cam-tec-grade">
+            <div><p class="cam-rot">Tipo de EPI</p><p class="cam-tec-val"><i data-lucide="hard-hat"></i><span data-caf-tipo></span></p></div>
+            <div><p class="cam-rot">Marca / identificação</p><p class="cam-tec-val"><i data-lucide="tag"></i><span data-caf-marca></span></p></div>
+            <div><p class="cam-rot">Fabricante</p><p class="cam-tec-val"><i data-lucide="factory"></i><span data-caf-fab2></span></p></div>
+            <div><p class="cam-rot">C.A. anterior</p><p class="cam-tec-val"><i data-lucide="layers"></i><span data-caf-anterior></span></p></div>
+          </div>
+          <div class="cam-completa" data-caf-completa hidden>
+            <div><p class="cam-rot">Norma</p><p class="cam-txt" data-caf-norma></p></div>
+            <div><p class="cam-rot">Descrição</p><p class="cam-txt" data-caf-desc></p></div>
+            <div><p class="cam-rot">Base consultada</p><p class="cam-txt" data-caf-fonte></p></div>
+          </div>
+        </section>
       </div>`;
     pagina.prepend(el);
     ligar(el);
-    estadoSemResultado(el, 'idle', 'Aguardando consulta', '', 'Digite o número acima para ver o certificado.');
+    estadoSemResultado(el, 'idle', '');
   }
 
   // C.A. cadastrado no app e C.A. que ele substituiu (mesmo EPI, marcado "passada").
@@ -86,16 +95,24 @@
     return { variante: v, epi, anteriores };
   }
 
+  // Foto: a do próprio C.A.; se ele não tiver, a de outro modelo do mesmo EPI.
+  function fotoDe(cad) {
+    if (!cad.variante) return null;
+    if (cad.variante.imagem_path) return cad.variante.imagem_path;
+    const outra = lista('variantes').find((x) => x.epi_id === cad.variante.epi_id && x.ativo !== false && x.imagem_path);
+    return outra?.imagem_path || null;
+  }
+
   // Estado do resultado pelos dados oficiais (situação + data de validade).
   function estadoDe(situacao, validadeBR) {
     const up = String(situacao || '').toLocaleUpperCase('pt-BR');
     const m = String(validadeBR || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
     const dias = m ? Math.round((new Date(`${m[3]}-${m[2]}-${m[1]}T00:00:00`) - new Date(new Date().toDateString())) / 86400000) : null;
-    if (/CANCEL|SUSP/.test(up)) return { estado: 'revoked', icone: 'circle-x', texto: `Certificado ${frase(situacao).toLowerCase()}`, nota: frase(situacao) };
-    if (up.includes('VENC') || (dias != null && dias < 0)) return { estado: 'expired', icone: 'circle-x', texto: 'Certificado vencido', nota: dias != null ? `Vencido há ${Math.abs(dias)} dia${Math.abs(dias) === 1 ? '' : 's'}` : 'Vencido' };
-    if (dias != null && dias <= 30) return { estado: 'warning', icone: 'triangle-alert', texto: 'Certificado válido', nota: dias === 0 ? 'Vence hoje' : `Vence em ${dias} dia${dias === 1 ? '' : 's'}` };
-    if (up.includes('VÁLID') || up.includes('VALID')) return { estado: 'valid', icone: 'circle-check', texto: 'Certificado válido', nota: 'Dentro do prazo' };
-    return { estado: 'idle', icone: 'circle-help', texto: situacao || 'Situação não informada', nota: '' };
+    if (/CANCEL|SUSP/.test(up)) return { estado: 'revoked', nota: frase(situacao) };
+    if (up.includes('VENC') || (dias != null && dias < 0)) return { estado: 'expired', nota: dias != null ? `Vencido há ${Math.abs(dias)} dia${Math.abs(dias) === 1 ? '' : 's'}` : 'Vencido' };
+    if (dias != null && dias <= 30) return { estado: 'warning', nota: dias === 0 ? 'Vence hoje' : `Vence em ${dias} dia${dias === 1 ? '' : 's'}` };
+    if (up.includes('VÁLID') || up.includes('VALID')) return { estado: 'valid', nota: 'Dentro do prazo' };
+    return { estado: 'idle', nota: '' };
   }
 
   async function historico(ca) {
@@ -106,43 +123,48 @@
     } catch (_) { return []; }
   }
 
-  // Bloco de destaque: escudo, número, "Certificado VÁLIDO/VENCIDO…" e a explicação.
-  function banner(el, estado, ctx = {}) {
+  // Selo da situação (ícone + texto) e a explicação curta embaixo do fabricante.
+  function selo(el, estado, ctx = {}) {
     const ate = ctx.data ? ` até ${ctx.data}` : '';
     const sit = String(ctx.situacao || 'cancelado').toLowerCase();
     const T = {
-      idle: ['shield', 'Aguardando', 'consulta', 'info', 'Digite o número do C.A. ou do C.I. acima para ver se o certificado está valendo.'],
-      loading: ['shield', 'Consultando', '…', 'info', 'Buscando o número na base oficial.'],
-      'not-found': ['shield-question', 'C.A.', 'não localizado', 'triangle-alert', 'Este número não está na base oficial do Ministério do Trabalho. Verifique o número digitado ou consulte outra fonte.'],
-      error: ['shield-off', 'Consulta', 'indisponível', 'triangle-alert', 'Não foi possível consultar a base agora. Tente de novo em instantes.'],
-      valid: ['shield-check', ctx.interno ? 'Código interno' : 'Certificado', 'válido', 'circle-check', ctx.interno
-        ? `Código da base interna CIEPI, usado para itens sem C.A. do Ministério do Trabalho. Vale${ate}.`
-        : `Este C.A. está vigente na base oficial do Ministério do Trabalho${ate}. Pode ser entregue normalmente.`],
-      warning: ['shield-alert', 'Certificado', 'a vencer', 'triangle-alert', `${ctx.nota || 'Vence em breve'}${ctx.data ? ` (${ctx.data})` : ''}. Ainda pode ser entregue, mas já providencie o C.A. novo do equipamento.`],
-      expired: ['shield-x', 'Certificado', 'vencido', 'triangle-alert', `A validade deste C.A. terminou${ctx.data ? ` em ${ctx.data}` : ''}. EPI com C.A. vencido não deve ser entregue: cadastre o C.A. atual do equipamento.`],
-      revoked: ['shield-x', 'Certificado', sit, 'triangle-alert', `Este C.A. está ${sit} na base oficial do Ministério do Trabalho e não vale para entrega.`]
-    }[estado] || ['shield', 'Situação', 'não informada', 'info', 'A base não informou a situação deste certificado.'];
+      idle: ['circle-dashed', 'Aguardando consulta', 'Digite o número do C.A. ou do C.I. acima para ver se o certificado está valendo.'],
+      loading: ['loader-circle', 'Consultando…', 'Buscando o número na base oficial.'],
+      'not-found': ['circle-help', 'C.A. não localizado', 'Este número não está na base oficial do Ministério do Trabalho. Confira o número digitado.'],
+      error: ['circle-alert', 'Consulta indisponível', 'Não foi possível consultar a base agora. Tente de novo em instantes.'],
+      valid: ['circle-check', ctx.interno ? 'Código interno válido' : 'Certificado válido', ctx.interno
+        ? `Código da base interna CIEPI, para itens sem C.A. do Ministério do Trabalho. Vale${ate}.`
+        : `Vigente na base oficial do Ministério do Trabalho${ate}. Pode ser entregue normalmente.`],
+      warning: ['triangle-alert', 'Certificado a vencer', `${ctx.nota || 'Vence em breve'}. Ainda pode ser entregue, mas já providencie o C.A. novo do equipamento.`],
+      expired: ['circle-x', 'Certificado vencido', `A validade terminou${ctx.data ? ` em ${ctx.data}` : ''}. EPI com C.A. vencido não deve ser entregue: cadastre o C.A. atual.`],
+      revoked: ['circle-x', `Certificado ${sit}`, `Este C.A. está ${sit} na base oficial e não vale para entrega.`]
+    }[estado] || ['circle-help', 'Situação não informada', 'A base não informou a situação deste certificado.'];
     $('[data-caf-ic]', el).innerHTML = `<i data-lucide="${T[0]}"></i>`;
-    $('[data-caf-status]', el).innerHTML = `${esc(T[1])} <b>${esc(T[2].toLocaleUpperCase('pt-BR'))}</b>`;
-    $('[data-caf-expl-ic]', el).innerHTML = `<i data-lucide="${T[3]}"></i>`;
-    $('[data-caf-expl]', el).textContent = T[4];
+    $('[data-caf-status]', el).textContent = T[1];
+    $('[data-caf-expl]', el).textContent = T[2];
   }
 
   const por = (el, k, v) => { const n = $(`[data-caf-${k}]`, el); if (n) n.textContent = v; };
+  const numeroHtml = (n) => (/^CI-/i.test(n) ? `<span class="cam-ci">${esc(n.toUpperCase())}</span>` : `<span class="cam-prefixo">C.A.</span> ${esc(String(n).replace(/\D+/g, '') || '—')}`);
+  const semFoto = (el) => { $('[data-caf-foto]', el).hidden = true; $('[data-caf-img]', el).removeAttribute('src'); el.classList.remove('com-foto'); };
 
   // Sem certificado na tela (inicial, consultando, não encontrado, erro): tudo com traço.
-  function estadoSemResultado(el, estado, rotulo, numero, dica) {
-    $('[data-caf-result]', el).dataset.state = estado;
-    banner(el, estado);
-    const n = String(numero || '').toUpperCase();
-    $('[data-caf-numero]', el).innerHTML = /^CI-/.test(n) ? esc(n) : `<span class="caf-prefix">C.A.</span> ${esc(n.replace(/\D+/g, '') || '—')}`;
-    por(el, 'nome', 'Informações do EPI');
-    por(el, 'fab', dica);
+  function estadoSemResultado(el, estado, numero) {
+    const r = $('[data-caf-result]', el);
+    r.dataset.state = estado;
+    selo(el, estado);
+    $('[data-caf-numero]', el).innerHTML = numeroHtml(numero || '');
+    por(el, 'nome', estado === 'idle' ? 'Informações do EPI' : 'Equipamento');
+    por(el, 'fab', '—');
     $('[data-caf-cadastro]', el).hidden = true;
-    ['validade', 'ref', 'cnpj', 'hist', 'tipo', 'marca', 'fab2', 'anterior', 'norma', 'desc'].forEach((k) => por(el, k, '—'));
-    por(el, 'fonte', '');
+    ['validade', 'ref', 'cnpj', 'hist', 'tipo', 'marca', 'fab2', 'anterior', 'norma', 'desc', 'fonte'].forEach((k) => por(el, k, '—'));
     ['prazo', 'hist2'].forEach((k) => por(el, k, ''));
     $('[data-caf-hist-linha]', el).hidden = false;
+    semFoto(el);
+    // Cada consulta começa com a ficha completa fechada.
+    $('[data-caf-completa]', el).hidden = true;
+    $('[data-caf-mais]', el).setAttribute('aria-expanded', 'false');
+    $('[data-caf-mais] span', el).textContent = 'Visualizar ficha completa';
     el.classList.add('is-vazia');
     icons();
   }
@@ -158,7 +180,7 @@
     original.value = valor;
     original.dispatchEvent(new Event('input'));
     btn.disabled = true;
-    estadoSemResultado(el, 'loading', 'Consultando…', valor, 'Buscando na base oficial…');
+    estadoSemResultado(el, 'loading', valor);
     try { await lookupCaepi(); } finally { btn.disabled = false; }
     if (meu === pedido) await desenhar(el, meu);
   }
@@ -166,11 +188,10 @@
   async function desenhar(el, meu) {
     const status = txt('caStageStatus');
     if (/não encontrado|erro|indisponível|informe/i.test(status) || vazio(txt('caSituation'))) {
-      const naoAchou = /não encontrado/i.test(status), falhou = /erro|indisponível/i.test(status);
       const valor = $('[data-caf-input]', el).value.trim();
-      if (naoAchou) estadoSemResultado(el, 'not-found', 'C.A. não localizado', valor, 'Esse número não está na base. Confira e tente de novo.');
-      else if (falhou) estadoSemResultado(el, 'error', 'Consulta indisponível', valor, 'Não foi possível consultar agora. Tente de novo em instantes.');
-      else estadoSemResultado(el, 'idle', 'Aguardando consulta', '', 'Digite o número acima para ver o certificado.');
+      if (/não encontrado/i.test(status)) estadoSemResultado(el, 'not-found', valor);
+      else if (/erro|indisponível/i.test(status)) estadoSemResultado(el, 'error', valor);
+      else estadoSemResultado(el, 'idle', '');
       return;
     }
     el.classList.remove('is-vazia');
@@ -182,8 +203,8 @@
     const s = estadoDe(situacao, validade);
 
     $('[data-caf-result]', el).dataset.state = s.estado;
-    banner(el, s.estado, { interno, data: vazio(validade) ? '' : dataLonga(validade), nota: s.nota, situacao });
-    $('[data-caf-numero]', el).innerHTML = interno ? esc(ca) : `<span class="caf-prefix">C.A.</span> ${esc(ca)}`;
+    selo(el, s.estado, { interno, data: vazio(validade) ? '' : dataLonga(validade), nota: s.nota, situacao });
+    $('[data-caf-numero]', el).innerHTML = numeroHtml(ca);
     por(el, 'nome', cad.epi?.nome || frase(equipamento) || 'Equipamento');
     const fab = ou(txt('caFabricante'));
     por(el, 'fab', fab);
@@ -203,6 +224,19 @@
     por(el, 'norma', ou(txt('caNorma')));
     por(el, 'desc', txt('caDescricao') || '—');
     por(el, 'fonte', `${interno ? 'Base CIEPI' : 'Base oficial CAEPI'} · ${txt('caSourceInfo').replace(/^Base:\s*/i, '').replace(/^(prontuário|CIEPI)\s*•\s*/i, '') || '—'}`);
+
+    // Foto do catálogo (URL assinada do app). Sem foto, o palco fica em duas colunas.
+    semFoto(el);
+    const caminho = fotoDe(cad);
+    if (caminho && typeof variantImageUrl === 'function') {
+      variantImageUrl(caminho).then((url) => {
+        if (!url || meu !== pedido) return;
+        const img = $('[data-caf-img]', el);
+        img.onload = () => { if (meu === pedido) { $('[data-caf-foto]', el).hidden = false; el.classList.add('com-foto'); } };
+        img.alt = cad.epi?.nome || '';
+        img.src = url;
+      }).catch(() => {});
+    }
 
     // Histórico: só o que a base traz (versões e validade anterior). Sem datas inventadas.
     const linha = $('[data-caf-hist-linha]', el);
@@ -230,7 +264,7 @@
       try { const limpo = cleanCaTyping(campo.value); if (campo.value !== limpo) campo.value = limpo; } catch (_) {}
     });
     $('[data-caf-form]', el).addEventListener('submit', (e) => { e.preventDefault(); consultar(el); });
-    $('[data-caf-mais]', el)?.addEventListener('click', (e) => {
+    $('[data-caf-mais]', el).addEventListener('click', (e) => {
       const b = e.currentTarget, box = $('[data-caf-completa]', el);
       box.hidden = !box.hidden;
       b.setAttribute('aria-expanded', String(!box.hidden));

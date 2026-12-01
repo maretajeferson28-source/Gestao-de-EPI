@@ -4898,3 +4898,99 @@
 
 /* Meses que ainda não chegaram: rótulo mais apagado. */
 @media (min-width:721px){ .dfx-barra.is-futuro .dfx-barra-mes{color:#5E6873} }
+
+/* =====================================================================
+   Consulta de C.A. no layout do mockup (01/12/2026): a caixa da busca vira
+   só a busca e, embaixo, o palco aberto (selo, número grande, nome,
+   fabricante | foto do catálogo | validade, referência, CNPJ, histórico)
+   e a faixa "Identificação técnica". Só no PC; celular segue a antiga.
+   ===================================================================== */
+@media (min-width:721px){
+  .caf .caf-painel{min-height:0;padding-bottom:24px}
+  .cam{
+    --cam-estado:#FF7D18;--cam-brilho:rgba(255,110,0,.10);
+    margin-top:18px
+  }
+  .cam[data-state="valid"]{--cam-estado:#12D890;--cam-brilho:rgba(18,216,144,.07)}
+  .cam[data-state="warning"]{--cam-estado:#FFC247;--cam-brilho:rgba(255,194,71,.08)}
+  .cam[data-state="expired"],.cam[data-state="revoked"]{--cam-estado:#F04452;--cam-brilho:rgba(240,68,82,.08)}
+  .cam[data-state="loading"],.cam[data-state="not-found"],.cam[data-state="error"],.cam[data-state="idle"]{--cam-estado:#8E9CA8;--cam-brilho:rgba(142,156,168,.05)}
+
+  .cam-palco{
+    position:relative;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,2.4vw,40px);align-items:center;
+    min-height:330px;padding:26px 8px 26px 28px;
+    background:radial-gradient(ellipse 50% 85% at 22% 55%,var(--cam-brilho),transparent 75%)
+  }
+  .caf.com-foto .cam-palco{grid-template-columns:minmax(0,1.15fr) minmax(200px,.8fr) minmax(0,1fr)}
+
+  .cam-esq{min-width:0}
+  .cam-selo{display:inline-flex;align-items:center;gap:12px;margin:0;color:var(--cam-estado);font:800 14px/1.2 Roboto,Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase}
+  .cam-selo span:first-child{display:grid;place-items:center}
+  .cam-selo svg{width:32px;height:32px;stroke-width:1.8}
+  .cam[data-state="loading"] .cam-selo svg{animation:caf-gira 1s linear infinite}
+  .cam-numero{display:flex;align-items:flex-start;gap:6px;margin:18px 0 6px;font:900 clamp(48px,5vw,80px)/.98 Roboto,Arial,sans-serif;letter-spacing:-.05em;color:#F4F7FA;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cam-prefixo{font-size:.62em;letter-spacing:-.03em}
+  .cam-ci{font-size:.8em}
+  .cam-abrir{display:grid;place-items:center;width:30px;height:30px;margin-top:2px;padding:0;border:0;border-radius:8px;background:none;color:#FF7D18;cursor:pointer}
+  .cam-abrir svg{width:24px;height:24px;stroke-width:2.4}
+  .cam-abrir:hover{background:rgba(255,125,24,.12)}
+  .cam-abrir[hidden]{display:none}
+  .cam-nome{margin:0 0 22px;font:800 clamp(22px,2.1vw,34px)/1.12 Roboto,Arial,sans-serif;letter-spacing:-.015em;color:#F4F7FA;overflow-wrap:anywhere}
+  .cam-rot{margin:0;font:700 10.5px/1.4 Roboto,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#B8C3CD}
+  .cam-fab{margin:6px 0 0;font:500 16px/1.35 Roboto,Arial,sans-serif;color:#E6EBEF;overflow-wrap:anywhere}
+  .cam-expl{margin:16px 0 0;max-width:46ch;font:400 13px/1.5 Roboto,Arial,sans-serif;color:#97A4AF}
+
+  .cam-foto{position:relative;display:grid;place-items:center;align-self:stretch;min-height:260px}
+  .cam-foto[hidden]{display:none}
+  .cam-foto::before{
+    content:"";position:absolute;inset:8% 4%;border-radius:50%;
+    background:radial-gradient(circle at 50% 55%,rgba(255,110,0,.22),rgba(255,110,0,.06) 45%,transparent 70%);filter:blur(6px)
+  }
+  .cam-foto::after{content:"";position:absolute;left:18%;right:18%;bottom:6%;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,120,20,.55),transparent);filter:blur(4px)}
+  .cam-foto img{position:relative;z-index:1;max-width:100%;max-height:280px;object-fit:contain;filter:drop-shadow(0 14px 24px rgba(0,0,0,.55))}
+
+  .cam-dir{margin:0;padding:0 0 0 26px;border-left:1px solid rgba(255,255,255,.08)}
+  .cam-meta{display:flex;align-items:flex-start;gap:18px;padding:15px 6px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .cam-meta:last-child{border-bottom:0}
+  .cam-meta[hidden]{display:none}
+  .cam-meta > svg{flex:0 0 24px;width:24px;height:24px;stroke-width:1.7;color:#E1E6EA;margin-top:4px}
+  .cam-meta > div{min-width:0}
+  .cam-meta dt{font:700 10.5px/1.4 Roboto,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#B8C3CD}
+  .cam-meta dd{margin:4px 0 0;font:700 18px/1.3 Roboto,Arial,sans-serif;color:#F4F7FA;overflow-wrap:anywhere}
+  .cam-prazo{display:inline-flex;align-items:center;gap:7px;margin-top:5px;font:500 13px/1.3 Roboto,Arial,sans-serif;font-style:normal;color:var(--cam-estado)}
+  .cam-prazo::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .cam-prazo:empty,.cam-sub:empty{display:none}
+  .cam-sub{display:block;margin-top:4px;font:400 13px/1.35 Roboto,Arial,sans-serif;font-style:normal;color:#8F9DAA}
+
+  .cam-tec{margin-top:6px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:linear-gradient(110deg,#0F151B,#121A21 68%,#0E141A);overflow:hidden}
+  .cam-tec-cab{display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .cam-tec-cab > svg{width:24px;height:24px;stroke-width:1.7;color:#E1E6EA}
+  .cam-tec-cab h4{flex:1;margin:0;font:800 20px/1.2 Roboto,Arial,sans-serif;color:#F4F7FA}
+  .cam-mais{display:inline-flex;align-items:center;gap:8px;padding:0 0 0 20px;border:0;border-left:1px solid rgba(255,255,255,.12);background:none;color:#FF7D18;font:700 14px/1.2 Roboto,Arial,sans-serif;cursor:pointer}
+  .cam-mais svg{width:16px;height:16px}
+  .cam-mais:hover{color:#FFA35A}
+  .cam-tec-grade{display:grid;grid-template-columns:1fr 1fr 1.2fr .8fr;padding:20px 10px}
+  .cam-tec-grade > div{min-width:0;padding:2px 22px}
+  .cam-tec-grade > div + div{border-left:1px solid rgba(255,255,255,.1)}
+  .cam-tec-val{display:flex;align-items:flex-start;gap:12px;margin:12px 0 0;font:400 15.5px/1.4 Roboto,Arial,sans-serif;color:#EEF2F5;overflow-wrap:anywhere}
+  .cam-tec-val svg{flex:0 0 22px;width:22px;height:22px;stroke-width:1.7;color:#E1E6EA}
+  .cam-completa{display:grid;grid-template-columns:.7fr 2fr 1.1fr;gap:0;padding:18px 10px 22px;border-top:1px solid rgba(255,255,255,.08)}
+  .cam-completa[hidden]{display:none}
+  .cam-completa > div{min-width:0;padding:2px 22px}
+  .cam-completa > div + div{border-left:1px solid rgba(255,255,255,.1)}
+  .cam-txt{margin:10px 0 0;font:400 14px/1.6 Roboto,Arial,sans-serif;color:#D2D9E0;overflow-wrap:anywhere}
+
+  .caf.is-vazia .cam-numero,.caf.is-vazia .cam-meta dd,.caf.is-vazia .cam-tec-val span{color:#5F6D79}
+  .caf.is-vazia .cam-nome{color:#8F9DAA}
+  .caf.is-vazia .cam-fab{color:#5F6D79}
+  .caf.is-vazia .cam-mais{display:none}
+}
+@media (min-width:721px) and (max-width:1240px){
+  .cam-palco,.caf.com-foto .cam-palco{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .caf.com-foto .cam-foto{display:none}
+  .cam-tec-grade{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
+  .cam-tec-grade > div:nth-child(3){border-left:0}
+  .cam-completa{grid-template-columns:1fr}
+  .cam-completa > div + div{border-left:0;margin-top:14px}
+}
+@media (prefers-reduced-motion:reduce){ .cam[data-state="loading"] .cam-selo svg{animation:none} }
