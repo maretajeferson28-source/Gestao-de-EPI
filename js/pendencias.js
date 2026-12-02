@@ -107,8 +107,8 @@
           dica: 'Programadas no PC e ainda não confirmadas no celular.', ir: 'programar', rot: 'Abrir Programar',
           cab: ['Colaborador', 'Para'], linhas: x.fila.map((f) => [nomeColab(f.colaborador_id), dataBR(f.data_prevista)]) },
         { id: 'pSemNome', tom: 'amarelo', icone: 'user-x', titulo: 'Entregas sem colaborador', ok: 'Todas as entregas têm nome',
-          dica: 'Vieram da planilha antiga sem o nome de quem recebeu.', ir: 'movimentacoes', rot: 'Abrir Movimentações',
-          contagem: semNome.length }
+          dica: 'Entregas sem cadastro de quem recebeu (nome só escrito, ou sem nome na ficha).', ir: 'movimentacoes', rot: 'Abrir Movimentações',
+          cab: ['Data', 'EPI / Item', 'Qtd.', 'Nome na ficha'], linhas: [...semNome].sort((a, b) => isoDeBR(b.data).localeCompare(isoDeBR(a.data))).map((m) => [m.data || '—', m.epi || '—', fmt(m.quantidade), m.colaborador || '—']) }
       ]
     };
   }
@@ -143,10 +143,126 @@
     </section>`;
   }
 
+  // ---- PC: cabeçalho, 6 cartões de KPI que servem de seletor e a lista do
+  // cartão escolhido numa tabela-cartão (mesma identidade de Notas / EPIs). ----
+  const GRUPOS = [
+    { id: 'vencidos', cor: 'red', icone: 'shield-alert', rot: 'C.A. vencidos', secoes: ['pVencidos'], sub: (n) => (n ? 'ainda no cadastro' : 'nenhum vencido') },
+    { id: 'estoque', cor: 'orange', icone: 'package-x', rot: 'Estoque crítico', secoes: ['pEstoque'], sub: (n) => (n ? 'no mínimo ou zerados' : 'estoque em dia') },
+    { id: 'termo', cor: 'purple', icone: 'file-signature', rot: 'Termos', secoes: ['pTermo'], conf: 0, sub: (n) => (n ? 'sem termo assinado' : 'todos assinados') },
+    { id: 'os', cor: 'blue', icone: 'clipboard-list', rot: 'Ordens de serviço', secoes: ['pOs', 'pForaDoApp'], conf: 1, sub: (n) => (n ? 'sem O.S. ou fora do app' : 'O.S. em dia') },
+    { id: 'cadastro', cor: 'yellow', icone: 'hard-hat', rot: 'Cadastro de EPI', secoes: ['pCaSemCadastro', 'pEpiSemCa'], conf: 2, sub: (n) => (n ? 'C.A. ou EPI incompletos' : 'cadastro completo') },
+    { id: 'entregas', cor: 'green', icone: 'list-checks', rot: 'Entregas', secoes: ['pFila', 'pSemNome'], conf: 3, sub: (n) => (n ? 'na fila ou sem nome' : 'tudo registrado') }
+  ];
+  const ROTULO_CURTO = { pOs: 'Sem O.S.', pForaDoApp: 'Itens da O.S. fora do app', pCaSemCadastro: 'C.A. sem cadastro', pEpiSemCa: 'EPI sem C.A.', pFila: 'Na fila', pSemNome: 'Sem colaborador' };
+  let grupoSel = null, secaoSel = {}, pag = 1, menos = 0;
+  const noPc = () => window.matchMedia('(min-width:721px)').matches;
+
+  function montarPc(pg) {
+    let raiz = pg.querySelector('.pnd');
+    if (raiz) return raiz;
+    raiz = document.createElement('div');
+    raiz.className = 'pnd';
+    raiz.innerHTML = `
+      <div class="estq-head pnd-head">
+        <span class="estq-head-ic" aria-hidden="true"><i data-lucide="triangle-alert"></i></span>
+        <h2>Pendências</h2>
+        <p>O que falta para ficar em conformidade. Clique num cartão para ver a lista.</p>
+      </div>
+      <section class="kpi-grid estq-kpis pnd-kpis" data-pnd-kpis aria-label="Pendências por grupo"></section>
+      <div class="pnd-barra" data-pnd-barra></div>
+      <div class="epi-tab-wrap pnd-tab-wrap"><table class="epi-tab pnd-tab" data-pnd-tab></table></div>
+      <footer class="g-employee-footer mov-rodape epi-rodape pnd-rodape" data-pnd-rodape></footer>`;
+    pg.prepend(raiz);
+    raiz.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-pnd-grupo]');
+      if (card) { grupoSel = card.dataset.pndGrupo; pag = 1; desenhar(); return; }
+      const chip = e.target.closest('[data-pnd-secao]');
+      if (chip) { secaoSel[grupoSel] = chip.dataset.pndSecao; pag = 1; desenhar(); return; }
+      const p = e.target.closest('[data-pnd-pagina]');
+      if (p && !p.disabled) { pag = Number(p.dataset.pndPagina); desenhar(); return; }
+      const ir = e.target.closest('[data-ir]');
+      if (ir) document.querySelector(`.nav [data-page="${ir.dataset.ir}"]`)?.click();
+    });
+    raiz.addEventListener('keydown', (e) => {
+      const card = e.target.closest('[data-pnd-grupo]');
+      if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.click(); }
+    });
+    return raiz;
+  }
+
+  function porPagina(raiz) {
+    const wrap = raiz.querySelector('.pnd-tab-wrap');
+    const topo = wrap && wrap.offsetParent ? wrap.getBoundingClientRect().top : 330;
+    const tr = wrap && wrap.querySelector('tbody tr');
+    const alt = Math.max(34, (tr && tr.getBoundingClientRect().height) || 40);
+    return Math.max(5, Math.floor((window.innerHeight - topo - 38 - 50 - 16) / alt) - menos);
+  }
+
+  function desenharPc(d) {
+    const pg = document.querySelector('.page[data-page-content="pendencias"]');
+    if (!pg) return;
+    pg.classList.add('pnd-pronta');
+    const raiz = montarPc(pg);
+    const porId = Object.fromEntries(d.secoes.map((s) => [s.id, s]));
+    const total = (g) => g.secoes.reduce((t, id) => t + tamanho(porId[id]), 0);
+    // Abre no mais grave que tiver pendência.
+    if (!grupoSel || !GRUPOS.some((g) => g.id === grupoSel)) grupoSel = (GRUPOS.find((g) => total(g) > 0) || GRUPOS[0]).id;
+
+    raiz.querySelector('[data-pnd-kpis]').innerHTML = GRUPOS.map((g) => {
+      const n = total(g), c = g.conf != null ? d.conf[g.conf] : null;
+      const p = c ? (c.total ? Math.round((c.feito / c.total) * 100) : 100) : null;
+      const sub = c && n ? `${p}% em dia · ${g.sub(n)}` : g.sub(n);
+      return `<article class="kpi-card kpi-card--${g.cor} pnd-kpi${g.id === grupoSel ? ' is-ativo' : ''}${n ? '' : ' is-zerado'}" data-pnd-grupo="${g.id}" role="button" tabindex="0" aria-pressed="${g.id === grupoSel}">
+        <div class="kpi-card__icon" aria-hidden="true"><i data-lucide="${g.icone}"></i></div>
+        <div class="kpi-card__body"><p class="kpi-card__label">${esc(g.rot)}</p>
+          <div class="kpi-card__value-row"><strong class="kpi-card__value">${n ? fmt(n) : '<i data-lucide="circle-check"></i>'}</strong></div>
+          <p class="kpi-card__sub">${esc(sub)}</p>
+          ${p != null ? `<span class="pnd-barrinha" aria-hidden="true"><span style="width:${p}%"></span></span>` : ''}</div>
+      </article>`;
+    }).join('');
+
+    const g = GRUPOS.find((x) => x.id === grupoSel);
+    const secoes = g.secoes.map((id) => porId[id]);
+    let s = porId[secaoSel[g.id]];
+    if (!s || !g.secoes.includes(s.id)) s = secoes.find((x) => tamanho(x) > 0) || secoes[0];
+    secaoSel[g.id] = s.id;
+
+    raiz.querySelector('[data-pnd-barra]').innerHTML = `
+      ${secoes.length > 1 ? `<div class="pnd-chips" role="tablist">${secoes.map((x) => `<button type="button" role="tab" class="pnd-chip${x.id === s.id ? ' is-ativo' : ''}" aria-selected="${x.id === s.id}" data-pnd-secao="${x.id}">${esc(ROTULO_CURTO[x.id] || x.titulo)} <b>${fmt(tamanho(x))}</b></button>`).join('')}</div>` : `<h3 class="pnd-titulo">${esc(s.titulo)}</h3>`}
+      <p class="pnd-dica"><i data-lucide="info"></i>${esc(s.dica)}</p>
+      <button class="colab-novo epi-novo" type="button" data-ir="${s.ir}">${esc(s.rot)}<i data-lucide="arrow-right"></i></button>`;
+
+    // Lista: tabelas viram linhas; listas de nomes viram tabela de 1–2 colunas.
+    let cab, linhas;
+    if (s.linhas) { cab = s.cab; linhas = s.linhas; }
+    else if (s.nomes) { const comSub = s.nomes.some((x) => x.sub); cab = comSub ? ['Colaborador', 'Função'] : ['EPI / Item']; linhas = s.nomes.map((x) => (comSub ? [x.nome, x.sub || '—'] : [x.nome])); }
+    else { cab = ['']; linhas = []; }
+    const por = porPagina(raiz);
+    const paginas = Math.max(1, Math.ceil(linhas.length / por));
+    if (pag > paginas) pag = paginas;
+    const daPagina = linhas.slice((pag - 1) * por, pag * por);
+    const celula = (v) => (String(v).startsWith('<em') ? v : esc(v));
+    raiz.querySelector('[data-pnd-tab]').innerHTML = `
+      <thead><tr>${cab.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+      <tbody>${daPagina.map((l) => `<tr>${l.map((v, i) => `<td>${i === 0 ? `<strong class="epi-tab-nome">${celula(v)}</strong>` : celula(v)}</td>`).join('')}</tr>`).join('')
+        || `<tr><td colspan="${cab.length}" class="epi-tab-nada"><i data-lucide="circle-check"></i> ${esc(s.ok)}</td></tr>`}</tbody>`;
+
+    let ini = Math.max(1, pag - 2); const fim = Math.min(paginas, ini + 4); ini = Math.max(1, fim - 4);
+    let nums = '';
+    for (let p = ini; p <= fim; p++) nums += `<button type="button" class="g-employee-page${p === pag ? ' is-current' : ''}" data-pnd-pagina="${p}"${p === pag ? ' aria-current="page"' : ''} aria-label="Página ${p}">${p}</button>`;
+    raiz.querySelector('[data-pnd-rodape]').innerHTML = `<span class="g-employee-count">Exibindo ${fmt(daPagina.length)} de ${fmt(linhas.length)}</span>` + (paginas > 1 ? `<nav class="g-employee-pagination" aria-label="Páginas">
+      <button type="button" class="g-employee-page" data-pnd-pagina="${pag - 1}"${pag <= 1 ? ' disabled' : ''} aria-label="Página anterior"><i data-lucide="chevron-left"></i></button>${nums}
+      <button type="button" class="g-employee-page" data-pnd-pagina="${pag + 1}"${pag >= paginas ? ' disabled' : ''} aria-label="Próxima página"><i data-lucide="chevron-right"></i></button></nav>` : '');
+    icons();
+    const c = document.querySelector('.content');
+    if (c && pg.classList.contains('active') && c.scrollHeight > c.clientHeight + 1 && por > 5 && menos < 6) { menos++; desenharPc(d); }
+  }
+
   function desenhar() {
     const box = $('pendConteudo');
     if (!box || !extras) return;
     const d = calcular(extras);
+    if (noPc()) { desenharPc(d); marcarMenu(d); return; }
     const abertas = d.secoes.filter((s) => tamanho(s) > 0).sort((a, b) => (a.tom === b.tom ? 0 : a.tom === 'vermelho' ? -1 : 1));
     const emDia = d.secoes.filter((s) => !tamanho(s));
     box.innerHTML = `
@@ -187,6 +303,10 @@
       if (mais) { mais.closest('.pd-secao')?.classList.remove('is-recolhida'); mais.remove(); }
     });
     window.addEventListener('epi:data-loaded', atualizar);
+    // A conta de linhas por página precisa da aba visível: redesenha ao abrir e ao mudar a janela.
+    document.addEventListener('click', (e) => { if (e.target.closest('[data-page="pendencias"]')) setTimeout(() => { menos = 0; desenhar(); }, 60); });
+    let t = null;
+    window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { menos = 0; desenhar(); }, 150); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.EPI_PENDENCIAS = { atualizar };

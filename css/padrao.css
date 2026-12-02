@@ -5022,3 +5022,60 @@
   .caf .caf-painel .caf-submit svg{width:16px;height:16px;stroke-width:2}
   .caf .caf-painel .caf-submit:hover{filter:brightness(1.08)}
 }
+
+/* =====================================================================
+   Pendências (PC, 02/12/2026): identidade de Notas / EPIs. Cabeçalho com
+   ícone, 6 cartões de KPI que servem de seletor (borda acesa no escolhido,
+   barrinha de % em dia) e a lista do cartão numa tabela-cartão com páginas.
+   Celular continua com as roscas e seções de antes (js/pendencias.js).
+   ===================================================================== */
+.pnd{display:none}
+@media (min-width:721px){
+  .main:has(> .content > .page[data-page-content="pendencias"].active){
+    background:
+      url("/assets/app-brand/colaboradores-ondas.svg?v=8") right -70px top -18px/100% auto no-repeat,
+      radial-gradient(ellipse 38% 30% at 34% 6%,rgba(70,87,105,.20) 0%,rgba(70,87,105,.06) 55%,transparent 80%),
+      radial-gradient(ellipse 34% 40% at 6% 62%,rgba(70,87,105,.13) 0%,transparent 75%),
+      radial-gradient(ellipse 40% 34% at 60% 100%,rgba(70,87,105,.12) 0%,transparent 75%),
+      radial-gradient(ellipse 120% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.40) 100%),
+      linear-gradient(180deg,#090D12 0%,#080C10 45%,#060A0E 100%)!important
+  }
+  .main:has(> .content > .page[data-page-content="pendencias"].active) > .topbar{display:none!important}
+  .page.pnd-pronta[data-page-content="pendencias"] > .section-title,
+  .page.pnd-pronta[data-page-content="pendencias"] > .pd-conteudo{display:none!important}
+  .pnd{display:block}
+
+  .pnd > .pnd-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))!important;width:100%!important;gap:12px!important;margin:0 0 16px!important}
+  .pnd-kpi{position:relative;min-height:0!important;padding:12px 14px 14px!important;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,opacity .15s ease}
+  .pnd-kpi:hover{transform:translateY(-1px)}
+  .pnd-kpi:focus-visible{outline:2px solid #FF820C;outline-offset:2px}
+  .pnd-kpi.is-ativo{box-shadow:0 0 0 2px var(--tone),0 0 20px color-mix(in srgb,var(--tone) 30%,transparent)!important}
+  .pnd-kpi:not(.is-ativo){opacity:.86}
+  .pnd-kpi:not(.is-ativo):hover{opacity:1}
+  .pnd-kpi .kpi-card__label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pnd-kpi .kpi-card__sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pnd-kpi.is-zerado .kpi-card__value{color:#1BD66A}
+  .pnd-kpi.is-zerado .kpi-card__value svg{width:26px;height:26px;stroke-width:2.2}
+  .pnd-barrinha{display:block;height:4px;margin-top:9px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+  .pnd-barrinha > span{display:block;height:100%;border-radius:4px;background:var(--tone)}
+
+  .pnd-barra{display:flex;align-items:center;gap:14px;min-height:36px;margin:0 0 12px}
+  .pnd-titulo{margin:0;font:700 15px/1.2 Inter,Roboto,Arial,sans-serif;color:#F2F4F6;white-space:nowrap}
+  .pnd-chips{display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:rgba(6,10,14,.6);border:1px solid rgba(178,191,205,.14)}
+  .pnd-chip{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 12px;border:0;border-radius:7px;background:none;color:#B8C3CD;font:600 12.5px/1 Inter,Roboto,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+  .pnd-chip b{display:inline-grid;place-items:center;min-width:20px;height:18px;padding:0 5px;border-radius:9px;background:rgba(255,255,255,.08);font-size:11px;color:#E5E8EA}
+  .pnd-chip:hover{color:#F2F4F6}
+  .pnd-chip.is-ativo{background:rgba(255,121,0,.16);color:#FFB070;box-shadow:inset 0 0 0 1px rgba(255,121,0,.45)}
+  .pnd-chip.is-ativo b{background:rgba(255,121,0,.28);color:#FFD2AE}
+  .pnd-dica{display:flex;align-items:center;gap:8px;flex:1;min-width:0;margin:0;font:400 13px/1.35 Inter,Roboto,Arial,sans-serif;color:#9FB0C2}
+  .pnd-dica svg{flex:0 0 15px;width:15px;height:15px;color:#7F8C99}
+  .pnd-barra .colab-novo{margin-left:auto}
+  .pnd-barra .colab-novo svg{width:15px;height:15px}
+
+  .pnd-tab tbody td{height:40px}
+  .pnd-tab td .pd-tag{font-style:normal}
+  .pnd-tab .epi-tab-nada svg{width:16px;height:16px;vertical-align:-3px;color:#1BD66A}
+}
+@media (min-width:721px) and (max-width:1180px){
+  .pnd > .pnd-kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
