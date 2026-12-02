@@ -146,12 +146,12 @@
   // ---- PC: cabeçalho, 6 cartões de KPI que servem de seletor e a lista do
   // cartão escolhido numa tabela-cartão (mesma identidade de Notas / EPIs). ----
   const GRUPOS = [
-    { id: 'vencidos', cor: 'red', icone: 'shield-alert', rot: 'C.A. vencidos', secoes: ['pVencidos'], sub: (n) => (n ? 'ainda no cadastro' : 'nenhum vencido') },
-    { id: 'estoque', cor: 'orange', icone: 'package-x', rot: 'Estoque crítico', secoes: ['pEstoque'], sub: (n) => (n ? 'no mínimo ou zerados' : 'estoque em dia') },
-    { id: 'termo', cor: 'purple', icone: 'file-signature', rot: 'Termos', secoes: ['pTermo'], conf: 0, sub: (n) => (n ? 'sem termo assinado' : 'todos assinados') },
-    { id: 'os', cor: 'blue', icone: 'clipboard-list', rot: 'Ordens de serviço', secoes: ['pOs', 'pForaDoApp'], conf: 1, sub: (n) => (n ? 'sem O.S. ou fora do app' : 'O.S. em dia') },
-    { id: 'cadastro', cor: 'yellow', icone: 'hard-hat', rot: 'Cadastro de EPI', secoes: ['pCaSemCadastro', 'pEpiSemCa'], conf: 2, sub: (n) => (n ? 'C.A. ou EPI incompletos' : 'cadastro completo') },
-    { id: 'entregas', cor: 'green', icone: 'list-checks', rot: 'Entregas', secoes: ['pFila', 'pSemNome'], conf: 3, sub: (n) => (n ? 'na fila ou sem nome' : 'tudo registrado') }
+    { id: 'vencidos', cor: 'red', icone: 'shield-alert', rot: 'C.A. vencidos', secoes: ['pVencidos'], sub: (n) => (n ? `${n === 1 ? 'C.A.' : 'C.A.s'} a trocar` : 'nenhum') },
+    { id: 'estoque', cor: 'orange', icone: 'package-x', rot: 'Estoque crítico', secoes: ['pEstoque'], sub: (n) => (n ? `${n === 1 ? 'item' : 'itens'} a repor` : 'em dia') },
+    { id: 'termo', cor: 'purple', icone: 'file-signature', rot: 'Termos', secoes: ['pTermo'], conf: 0, sub: () => 'em dia' },
+    { id: 'os', cor: 'blue', icone: 'clipboard-list', rot: 'Ordens de serviço', secoes: ['pOs', 'pForaDoApp'], conf: 1, sub: () => 'em dia' },
+    { id: 'cadastro', cor: 'yellow', icone: 'hard-hat', rot: 'Cadastro de EPI', secoes: ['pCaSemCadastro', 'pEpiSemCa'], conf: 2, sub: () => 'em dia' },
+    { id: 'entregas', cor: 'green', icone: 'list-checks', rot: 'Entregas', secoes: ['pFila', 'pSemNome'], conf: 3, sub: () => 'em dia' }
   ];
   const ROTULO_CURTO = { pOs: 'Sem O.S.', pForaDoApp: 'Itens da O.S. fora do app', pCaSemCadastro: 'C.A. sem cadastro', pEpiSemCa: 'EPI sem C.A.', pFila: 'Na fila', pSemNome: 'Sem colaborador' };
   let grupoSel = null, secaoSel = {}, pag = 1, menos = 0;
@@ -211,7 +211,7 @@
     raiz.querySelector('[data-pnd-kpis]').innerHTML = GRUPOS.map((g) => {
       const n = total(g), c = g.conf != null ? d.conf[g.conf] : null;
       const p = c ? (c.total ? Math.round((c.feito / c.total) * 100) : 100) : null;
-      const sub = c && n ? `${p}% em dia · ${g.sub(n)}` : g.sub(n);
+      const sub = c ? `${p}% em dia` : g.sub(n);
       return `<article class="kpi-card kpi-card--${g.cor} pnd-kpi${g.id === grupoSel ? ' is-ativo' : ''}${n ? '' : ' is-zerado'}" data-pnd-grupo="${g.id}" role="button" tabindex="0" aria-pressed="${g.id === grupoSel}">
         <div class="kpi-card__icon" aria-hidden="true"><i data-lucide="${g.icone}"></i></div>
         <div class="kpi-card__body"><p class="kpi-card__label">${esc(g.rot)}</p>
@@ -227,9 +227,14 @@
     if (!s || !g.secoes.includes(s.id)) s = secoes.find((x) => tamanho(x) > 0) || secoes[0];
     secaoSel[g.id] = s.id;
 
+    // O problema por extenso fica fora do cartão: título + explicação, e a
+    // chavinha quando o cartão junta dois tipos.
     raiz.querySelector('[data-pnd-barra]').innerHTML = `
-      ${secoes.length > 1 ? `<div class="pnd-chips" role="tablist">${secoes.map((x) => `<button type="button" role="tab" class="pnd-chip${x.id === s.id ? ' is-ativo' : ''}" aria-selected="${x.id === s.id}" data-pnd-secao="${x.id}">${esc(ROTULO_CURTO[x.id] || x.titulo)} <b>${fmt(tamanho(x))}</b></button>`).join('')}</div>` : `<h3 class="pnd-titulo">${esc(s.titulo)}</h3>`}
-      <p class="pnd-dica"><i data-lucide="info"></i>${esc(s.dica)}</p>
+      ${secoes.length > 1 ? `<div class="pnd-chips" role="tablist">${secoes.map((x) => `<button type="button" role="tab" class="pnd-chip${x.id === s.id ? ' is-ativo' : ''}" aria-selected="${x.id === s.id}" data-pnd-secao="${x.id}">${esc(ROTULO_CURTO[x.id] || x.titulo)} <b>${fmt(tamanho(x))}</b></button>`).join('')}</div>` : ''}
+      <div class="pnd-problema" style="--tone:${({ red: '#F0444F', orange: '#FF7A1A', purple: '#AD79ED', blue: '#25A3F5', yellow: '#FFB800', green: '#1BD66A' })[g.cor]}">
+        <h3><span class="pnd-problema-n">${fmt(tamanho(s))}</span>${esc(s.titulo)}</h3>
+        <p>${esc(s.dica)}</p>
+      </div>
       <button class="colab-novo epi-novo" type="button" data-ir="${s.ir}">${esc(s.rot)}<i data-lucide="arrow-right"></i></button>`;
 
     // Lista: tabelas viram linhas; listas de nomes viram tabela de 1–2 colunas.

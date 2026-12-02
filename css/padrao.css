@@ -5079,3 +5079,14 @@
 @media (min-width:721px) and (max-width:1180px){
   .pnd > .pnd-kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
+
+/* Pendências: cartão só com nome, número e "% em dia"; o problema por
+   extenso fica na barra acima da tabela (título com o número + explicação). */
+@media (min-width:721px){
+  .pnd-kpi .kpi-card__sub{white-space:nowrap!important}
+  .pnd-barra{align-items:center}
+  .pnd-problema{flex:1;min-width:0;padding-left:12px;border-left:3px solid var(--tone)}
+  .pnd-problema h3{display:flex;align-items:baseline;gap:8px;margin:0;font:700 15px/1.25 Inter,Roboto,Arial,sans-serif;color:#F2F4F6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pnd-problema-n{font:800 15px/1 Inter,Roboto,Arial,sans-serif;color:var(--tone)}
+  .pnd-problema p{margin:3px 0 0;font:400 12.5px/1.35 Inter,Roboto,Arial,sans-serif;color:#9FB0C2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
