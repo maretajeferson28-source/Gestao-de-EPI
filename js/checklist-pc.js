@@ -37,7 +37,7 @@
 
   let lista = null, bolsas = [], carregando = null, erro = '';
   let grupoSel = 'bolsas', pag = 1, menos = 0;
-  const filtro = { q: '', sit: '', mes: '' };
+  const filtro = { q: '', mes: '' };
   const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   const mesBR = (ym) => { const [a, m] = ym.split('-'); return `${MESES[Number(m) - 1]}/${a}`; };
@@ -118,7 +118,6 @@
       <div class="epi-barra ckp-filtros">
         <label class="colab-busca epi-busca"><i data-lucide="search" aria-hidden="true"></i><input type="search" data-ckp-busca placeholder="Buscar motorista ou bolsa" autocomplete="off" aria-label="Buscar motorista ou bolsa"></label>
         <div class="colab-filtros">
-          <label class="colab-filtro" data-ckp-f="sit"><select data-ckp-sit aria-label="Filtrar por situação"><option value="">Situação</option><option value="ok">OK</option><option value="vencendo">Vencendo</option><option value="vencida">Inspeção vencida</option><option value="sem">Sem avaliação</option><option value="livre">Sem dono</option></select><i data-lucide="chevron-down" aria-hidden="true"></i></label>
           <label class="colab-filtro" data-ckp-f="mes"><select data-ckp-mes aria-label="Filtrar por período"><option value="">Período</option></select><i data-lucide="chevron-down" aria-hidden="true"></i></label>
         </div>
       </div>
@@ -128,7 +127,6 @@
     pg.prepend(raiz);
     raiz.addEventListener('input', (e) => { if (e.target.matches('[data-ckp-busca]')) { filtro.q = e.target.value; pag = 1; desenhar(); } });
     raiz.addEventListener('change', (e) => {
-      if (e.target.matches('[data-ckp-sit]')) { filtro.sit = e.target.value; pag = 1; desenhar(); }
       if (e.target.matches('[data-ckp-mes]')) { filtro.mes = e.target.value; pag = 1; desenhar(); }
     });
     raiz.addEventListener('click', (e) => {
@@ -177,9 +175,8 @@
         <h3><span class="pnd-problema-n">${lista ? fmt(s.n) : ''}</span>${esc(g.titulo)}</h3>
         ${erro || g.dica ? `<p>${esc(erro ? 'Não foi possível carregar: ' + erro : g.dica)}</p>` : ''}
       </div>`;
-    // Filtros: Situação vale para as telas de bolsas; Período para check-lists e EPIs trocados.
+    // Filtros: a busca vale para tudo; o Período, para check-lists e EPIs trocados.
     const deBolsa = grupoSel === 'bolsas' || grupoSel === 'vencidas';
-    raiz.querySelector('[data-ckp-f="sit"]').hidden = !deBolsa;
     raiz.querySelector('[data-ckp-f="mes"]').hidden = deBolsa;
     const selMes = raiz.querySelector('[data-ckp-mes]');
     const meses = [...new Set((lista || []).map((c) => String(c.data).slice(0, 7)))].sort().reverse();
@@ -192,7 +189,6 @@
     }
     const q = semAcento(filtro.q).trim();
     const linhas = s.linhas.filter((l) => (!q || semAcento(l.txt).includes(q))
-      && (!deBolsa || !filtro.sit || l.sit === filtro.sit)
       && (deBolsa || !filtro.mes || l.mes === filtro.mes));
     const por = porPagina(raiz);
     const paginas = Math.max(1, Math.ceil(linhas.length / por));
