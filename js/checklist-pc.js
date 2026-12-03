@@ -25,8 +25,8 @@
   const GRUPOS = [
     { id: 'feitos', cor: 'blue', icone: 'clipboard-check', rot: 'Check-lists feitos',
       titulo: 'Check-lists feitos', dica: 'Todos os check-lists enviados pelo celular, do mais novo para o mais antigo. Clique numa linha para ver o check-list completo.', ok: 'Nenhum check-list feito ainda.' },
-    { id: 'trocar', cor: 'red', icone: 'repeat', rot: 'EPIs a trocar',
-      titulo: 'EPIs marcados para trocar', dica: 'Do último check-list de cada motorista: o que estava faltando ou ruim na bolsa.', ok: 'Nenhum EPI marcado para trocar.' },
+    { id: 'trocar', cor: 'red', icone: 'repeat', rot: 'EPIs trocados',
+      titulo: 'EPIs trocados nas inspeções', dica: 'Todos os EPIs marcados como Trocar nos check-lists, do mais novo para o mais antigo.', ok: 'Nenhum EPI trocado ainda.' },
     { id: 'vencidos', cor: 'orange', icone: 'calendar-x', rot: 'Check-list vencido',
       titulo: `Motoristas com check-list vencido`, dica: `O último check-list tem mais de ${PRAZO} dias. Precisa inspecionar a bolsa de novo.`, ok: 'Nenhum check-list vencido.' },
     { id: 'nunca', cor: 'purple', icone: 'user-x', rot: 'Nunca fizeram',
@@ -56,7 +56,7 @@
     const motoristas = colaboradores().filter(ehMotorista);
     const mes = hojeISO().slice(0, 7);
     const trocar = [];
-    ultimo.forEach((c) => (c.checklists_epi_itens || []).filter((i) => i.condicao === 'trocar')
+    todos.forEach((c) => (c.checklists_epi_itens || []).filter((i) => i.condicao === 'trocar')
       .sort((a, b) => a.ordem - b.ordem).forEach((i) => trocar.push({ c, i })));
     const vencidos = [...ultimo.values()].filter((c) => dias(c.data) > PRAZO && colaboradores().some((x) => x.id === c.colaborador_id && x.ativo !== false));
     const nunca = motoristas.filter((m) => !ultimo.has(m.id)).sort((a, b) => String(a.nome).localeCompare(b.nome, 'pt-BR'));
@@ -70,9 +70,9 @@
           return { id: c.id, cel: [dataBR(c.data), esc(c.motorista_nome), esc(c.numero_bolsa || '—'), esc(c.responsavel_nome),
             `<span class="ckp-res"><b class="is-ok">${fmt(o)} OK</b>${t ? `<b class="is-trocar">${fmt(t)} trocar</b>` : ''}</span>`] };
         }) },
-      trocar: { n: trocar.length, sub: `em ${fmt(new Set(trocar.map((x) => x.c.id)).size)} bolsa(s)`,
-        cab: ['Motorista', 'EPI', 'C.A.', 'Observação', 'Check-list'],
-        linhas: trocar.map(({ c, i }) => ({ id: c.id, cel: [esc(c.motorista_nome), esc(i.descricao) + (i.extra ? ' <em class="ckp-extra">extra</em>' : ''), esc(i.ca || '—'), esc(i.observacao || '—'), dataBR(c.data)] })) },
+      trocar: { n: trocar.length, sub: `${fmt(trocar.filter((x) => String(x.c.data).startsWith(mes)).length)} este mês`,
+        cab: ['Data', 'Motorista', 'EPI', 'C.A.', 'Observação'],
+        linhas: trocar.map(({ c, i }) => ({ id: c.id, cel: [dataBR(c.data), esc(c.motorista_nome), esc(i.descricao) + (i.extra ? ' <em class="ckp-extra">extra</em>' : ''), esc(i.ca || '—'), esc(i.observacao || '—')] })) },
       vencidos: { n: vencidos.length, sub: `mais de ${PRAZO} dias`,
         cab: ['Motorista', 'Último check-list', 'Há quantos dias', 'Bolsa'],
         linhas: vencidos.sort((a, b) => String(a.data).localeCompare(String(b.data)))
@@ -152,7 +152,7 @@
     const daPagina = s.linhas.slice((pag - 1) * por, pag * por);
     raiz.querySelector('[data-ckp-tab]').innerHTML = `
       <thead><tr>${s.cab.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
-      <tbody>${daPagina.map((l) => `<tr${l.id ? ` data-ckp-id="${esc(l.id)}" tabindex="0" class="ckp-linha"` : ''}>${l.cel.map((v, i) => `<td>${i === (grupoSel === 'feitos' ? 1 : 0) ? `<strong class="epi-tab-nome">${v}</strong>` : v}</td>`).join('')}</tr>`).join('')
+      <tbody>${daPagina.map((l) => `<tr${l.id ? ` data-ckp-id="${esc(l.id)}" tabindex="0" class="ckp-linha"` : ''}>${l.cel.map((v, i) => `<td>${i === (grupoSel === 'feitos' || grupoSel === 'trocar' ? 1 : 0) ? `<strong class="epi-tab-nome">${v}</strong>` : v}</td>`).join('')}</tr>`).join('')
         || `<tr><td colspan="${s.cab.length}" class="epi-tab-nada"><i data-lucide="${lista ? 'circle-check' : 'loader'}"></i> ${lista ? esc(g.ok) : 'Carregando…'}</td></tr>`}</tbody>`;
     let ini = Math.max(1, pag - 2); const fim = Math.min(paginas, ini + 4); ini = Math.max(1, fim - 4);
     let nums = '';
