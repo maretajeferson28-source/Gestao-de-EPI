@@ -167,7 +167,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-perfis]')) {
     const perfisScript = document.createElement('script');
-    perfisScript.src = 'js/perfis.js?v=20261118-2';
+    perfisScript.src = 'js/perfis.js?v=20261203-1';
     perfisScript.dataset.perfis = 'true';
     document.body.appendChild(perfisScript);
   }
@@ -288,6 +288,13 @@ window.addEventListener('load', () => {
     termoScript.src = 'js/termo.js?v=20261117-50';
     termoScript.dataset.termo = 'true';
     document.body.appendChild(termoScript);
+  }
+
+  if (!document.querySelector('script[data-checklist]')) {
+    const checklistScript = document.createElement('script');
+    checklistScript.src = 'js/checklist.js?v=20261203-1';
+    checklistScript.dataset.checklist = 'true';
+    document.body.appendChild(checklistScript);
   }
 
   if (!document.querySelector('script[data-termo-captura]')) {

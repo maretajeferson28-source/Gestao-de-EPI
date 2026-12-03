@@ -28,7 +28,8 @@
     { sec: 'entregas', nome: 'Entregas', icone: 'package', telas: [
       { k: 'programar', nome: 'Programar entrega', icone: 'calendar-plus', acoes: [C, ['programar', 'Programar'], ['cancelar', 'Cancelar programação']] },
       { k: 'entregar', nome: 'Entregar', icone: 'hand-helping', acoes: [C, ['entregar', 'Entregar (Fila do celular e entrega avulsa)']] },
-      { k: 'movimentacoes', nome: 'Movimentações', icone: 'arrow-left-right', acoes: [C, ['lancar', 'Lançar'], ['editar', 'Editar'], ['excluir', 'Excluir'], ['exportar', 'Exportar Excel']] }] },
+      { k: 'movimentacoes', nome: 'Movimentações', icone: 'arrow-left-right', acoes: [C, ['lancar', 'Lançar'], ['editar', 'Editar'], ['excluir', 'Excluir'], ['exportar', 'Exportar Excel']] },
+      { k: 'checklist', nome: 'Check-list de EPI', icone: 'clipboard-check', acoes: [['consultar', 'Preencher check-list no celular']] }] },
     { sec: 'cadastros', nome: 'Cadastros', icone: 'users', telas: [
       { k: 'colaboradores', nome: 'Colaboradores', icone: 'users', acoes: [C, ['cadastrar', 'Cadastrar'], ['editar', 'Editar'], ['desativar', 'Desativar / Ativar'], ['excluir', 'Excluir']] },
       { k: 'epis', nome: 'EPIs / Itens', icone: 'hard-hat', acoes: [C, ['cadastrar', 'Cadastrar'], ['editar', 'Editar'], ['desativar', 'Desativar / Ativar'], ['excluir', 'Excluir']] },

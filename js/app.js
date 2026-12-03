@@ -34,7 +34,7 @@ window.epiTrava = trava;
 // Tela do menu → permissão para ver. null = só administrador.
 const PAGINA_PERM = {dashboard:'dashboard.consultar',movimentacoes:'movimentacoes.consultar',caepi:'caepi.consultar',
   nova:'entregar.consultar',fila:'entregar.consultar',programar:'programar.consultar',pendencias:'pendencias.consultar',
-  colaboradores:'colaboradores.consultar',epis:'epis.consultar',ciepi:'ciepi.consultar',autorizacoes:null,dados:null,checklist:null};
+  colaboradores:'colaboradores.consultar',epis:'epis.consultar',ciepi:'ciepi.consultar',autorizacoes:null,dados:null,checklist:'checklist.consultar'};
 function podePagina(p){ if(currentIsAdmin===true || !(p in PAGINA_PERM)) return true; return !!PAGINA_PERM[p] && pode(PAGINA_PERM[p]); }
 function aplicarPermissoes(){
   document.querySelectorAll('.nav button[data-page]').forEach(b=>{ if(b.dataset.page in PAGINA_PERM) b.hidden=!podePagina(b.dataset.page); });
