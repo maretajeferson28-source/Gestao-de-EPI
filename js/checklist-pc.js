@@ -1,14 +1,16 @@
 (() => {
   'use strict';
   // Check-list de EPI — painel de controle no PC (só administrador).
-  // Cartões seletores no padrão da Pendências: check-lists feitos, EPIs a
-  // trocar (do último check-list de cada motorista), motoristas vencidos
-  // (último check-list há mais de 60 dias) e motoristas que nunca fizeram.
+  // Cartões seletores no padrão da Pendências: check-lists feitos, EPIs
+  // trocados, bolsas vencidas e bolsas em dia (o controle de bolsas do Excel:
+  // próxima inspeção = última avaliação + 60 dias + 7 de tolerância).
   // Clicar numa linha abre o check-list completo, com as assinaturas.
   if (window.__EPI_CHECKLIST_PC__) return;
   window.__EPI_CHECKLIST_PC__ = true;
 
-  const PRAZO = 60;
+  const PRAZO = 60, TOLERANCIA = 7;
+  const somaDias = (iso, n) => { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00'); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const SIT = { ok: ['OK', 'ok'], vencendo: ['Vencendo', 'vencendo'], vencida: ['Inspeção vencida', 'vencida'], sem: ['Sem avaliação', 'sem'], livre: ['Sem dono', 'livre'] };
   const $ = (sel, r = document) => r.querySelector(sel);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const db = () => { try { return typeof sb !== 'undefined' ? sb : null; } catch (_) { return null; } };
@@ -19,7 +21,6 @@
   const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const dias = (iso) => Math.round((Date.parse(hojeISO()) - Date.parse(String(iso).slice(0, 10))) / 86400000);
   const colaboradores = () => { try { return Array.isArray(collaborators) ? collaborators : []; } catch (_) { return []; } };
-  const ehMotorista = (c) => c.ativo !== false && /motorista/i.test(`${c.funcao || ''} ${c.cargo || ''}`);
   const COND = { ok: ['OK', 'ok'], trocar: ['Trocar', 'trocar'], na: ['N/A', 'na'] };
 
   const GRUPOS = [
@@ -27,40 +28,55 @@
       titulo: 'Check-lists feitos', dica: 'Todos os check-lists enviados pelo celular, do mais novo para o mais antigo. Clique numa linha para ver o check-list completo.', ok: 'Nenhum check-list feito ainda.' },
     { id: 'trocar', cor: 'red', icone: 'repeat', rot: 'EPIs trocados',
       titulo: 'EPIs trocados nas inspeções', dica: 'Todos os EPIs marcados como Trocar nos check-lists, do mais novo para o mais antigo.', ok: 'Nenhum EPI trocado ainda.' },
-    { id: 'vencidos', cor: 'orange', icone: 'calendar-x', rot: 'Check-list vencido',
-      titulo: `Motoristas com check-list vencido`, dica: `O último check-list tem mais de ${PRAZO} dias. Precisa inspecionar a bolsa de novo.`, ok: 'Nenhum check-list vencido.' },
-    { id: 'nunca', cor: 'purple', icone: 'user-x', rot: 'Nunca fizeram',
-      titulo: 'Motoristas que nunca fizeram check-list', dica: 'Motoristas ativos sem nenhum check-list de EPI registrado.', ok: 'Todos os motoristas já têm check-list.' }
+    { id: 'vencidas', cor: 'orange', icone: 'calendar-x', rot: 'Bolsas vencidas',
+      titulo: 'Bolsas com inspeção vencida', dica: `Passou de ${PRAZO} dias + ${TOLERANCIA} de tolerância desde a última avaliação. Precisa fazer o check-list de novo.`, ok: 'Nenhuma bolsa vencida.' },
+    { id: 'bolsas', cor: 'green', icone: 'briefcase', rot: 'Bolsas em dia',
+      titulo: 'Controle de bolsas', dica: `Todas as bolsas, como na planilha. Próxima inspeção = última avaliação + ${PRAZO} dias + ${TOLERANCIA} de tolerância. Clique numa bolsa para ver o último check-list.`, ok: 'Nenhuma bolsa cadastrada.' }
   ];
   const TOM = { red: '#F0444F', orange: '#FF7A1A', purple: '#AD79ED', blue: '#25A3F5', yellow: '#FFB800', green: '#1BD66A' };
 
-  let lista = null, carregando = null, erro = '';
-  let grupoSel = 'feitos', pag = 1, menos = 0;
+  let lista = null, bolsas = [], carregando = null, erro = '';
+  let grupoSel = 'bolsas', pag = 1, menos = 0;
 
   async function carregar() {
     if (!admin() || !db()) return;
     if (!carregando) carregando = (async () => {
-      const { data, error } = await db().from('checklists_epi')
-        .select('id,data,colaborador_id,motorista_nome,numero_bolsa,responsavel_nome,observacoes,assinatura_responsavel_path,assinatura_motorista_path,created_by_email,created_at,checklists_epi_itens(ordem,descricao,extra,observacao,ca,quantidade,condicao)')
-        .order('data', { ascending: false }).order('created_at', { ascending: false });
-      erro = error ? error.message : '';
+      const [b, { data, error }] = await Promise.all([
+        db().from('bolsas_epi').select('id,numero,colaborador_id,ultima_avaliacao_papel,nome_planilha,ativa,colaboradores(nome)').order('numero'),
+        db().from('checklists_epi')
+        .select('id,data,colaborador_id,motorista_nome,bolsa_id,numero_bolsa,responsavel_nome,observacoes,assinatura_responsavel_path,assinatura_motorista_path,created_by_email,created_at,checklists_epi_itens(ordem,descricao,extra,observacao,ca,quantidade,condicao)')
+        .order('data', { ascending: false }).order('created_at', { ascending: false })]);
+      erro = error ? error.message : (b.error ? b.error.message : '');
       if (!error) lista = data || [];
+      if (!b.error) bolsas = (b.data || []).filter((x) => x.ativa !== false);
     })().finally(() => { carregando = null; });
     await carregando;
   }
 
   function calcular() {
     const todos = lista || [];
-    const ultimo = new Map();
-    todos.forEach((c) => { if (!ultimo.has(c.colaborador_id)) ultimo.set(c.colaborador_id, c); });
-    const motoristas = colaboradores().filter(ehMotorista);
     const mes = hojeISO().slice(0, 7);
     const trocar = [];
     todos.forEach((c) => (c.checklists_epi_itens || []).filter((i) => i.condicao === 'trocar')
       .sort((a, b) => a.ordem - b.ordem).forEach((i) => trocar.push({ c, i })));
-    const vencidos = [...ultimo.values()].filter((c) => dias(c.data) > PRAZO && colaboradores().some((x) => x.id === c.colaborador_id && x.ativo !== false));
-    const nunca = motoristas.filter((m) => !ultimo.has(m.id)).sort((a, b) => String(a.nome).localeCompare(b.nome, 'pt-BR'));
-    const emDia = motoristas.filter((m) => ultimo.has(m.id) && dias(ultimo.get(m.id).data) <= PRAZO).length;
+    // Bolsas: a última avaliação é o check-list mais novo da bolsa (ou a data do papel).
+    const doApp = new Map();
+    todos.forEach((c) => { if (c.bolsa_id && !doApp.has(c.bolsa_id)) doApp.set(c.bolsa_id, c); });
+    const hoje = hojeISO();
+    const bs = bolsas.map((b) => {
+      const ck = doApp.get(b.id) || null;
+      const ultima = [ck?.data, b.ultima_avaliacao_papel].filter(Boolean).sort().pop() || null;
+      const prazo = ultima ? somaDias(ultima, PRAZO + TOLERANCIA) : null;
+      const dono = b.colaboradores?.nome || '';
+      const sit = !b.colaborador_id ? 'livre' : !ultima ? 'sem' : prazo < hoje ? 'vencida' : dias(prazo) >= -TOLERANCIA ? 'vencendo' : 'ok';
+      return { b, ck, ultima, prazo, dono, sit };
+    });
+    const comDono = bs.filter((x) => x.b.colaborador_id);
+    const emDia = comDono.filter((x) => x.sit === 'ok' || x.sit === 'vencendo').length;
+    const vencidas = comDono.filter((x) => x.sit === 'vencida' || x.sit === 'sem').sort((a, b) => String(a.prazo || '').localeCompare(String(b.prazo || '')));
+    const vencendo = comDono.filter((x) => x.sit === 'vencendo').length;
+    const tag = (x) => `<span class="ckp-sit is-${SIT[x.sit][1]}">${SIT[x.sit][0]}</span>`;
+    const linhaBolsa = (x) => ({ id: x.ck?.id, cel: [`<b class="ckp-num">${String(x.b.numero).padStart(2, '0')}</b>`, x.dono ? esc(x.dono) : '<em class="ckp-vazio">sem dono</em>', dataBR(x.ultima) + (x.ultima && !x.ck ? ' <em class="ckp-extra" title="Data da planilha">papel</em>' : ''), tag(x), x.prazo && x.b.colaborador_id ? dataBR(x.prazo) : '—'] });
     return {
       feitos: { n: todos.length, sub: `${fmt(todos.filter((c) => String(c.data).startsWith(mes)).length)} este mês`,
         cab: ['Data', 'Motorista', 'Bolsa', 'Responsável', 'Resultado'],
@@ -73,14 +89,13 @@
       trocar: { n: trocar.length, sub: `${fmt(trocar.filter((x) => String(x.c.data).startsWith(mes)).length)} este mês`,
         cab: ['Data', 'Motorista', 'EPI', 'C.A.', 'Observação'],
         linhas: trocar.map(({ c, i }) => ({ id: c.id, cel: [dataBR(c.data), esc(c.motorista_nome), esc(i.descricao) + (i.extra ? ' <em class="ckp-extra">extra</em>' : ''), esc(i.ca || '—'), esc(i.observacao || '—')] })) },
-      vencidos: { n: vencidos.length, sub: `mais de ${PRAZO} dias`,
-        cab: ['Motorista', 'Último check-list', 'Há quantos dias', 'Bolsa'],
-        linhas: vencidos.sort((a, b) => String(a.data).localeCompare(String(b.data)))
-          .map((c) => ({ id: c.id, cel: [esc(c.motorista_nome), dataBR(c.data), `${fmt(dias(c.data))} dias`, esc(c.numero_bolsa || '—')] })) },
-      nunca: { n: nunca.length, sub: motoristas.length ? `${Math.round((emDia / motoristas.length) * 100)}% em dia` : 'sem motoristas',
-        barra: motoristas.length ? Math.round((emDia / motoristas.length) * 100) : null,
-        cab: ['Motorista', 'Cargo', 'Admissão'],
-        linhas: nunca.map((m) => ({ cel: [esc(m.nome), esc(m.cargo || m.funcao || '—'), dataBR(m.data_admissao)] })) }
+      vencidas: { n: vencidas.length, sub: vencendo ? `${fmt(vencendo)} vencendo em ${TOLERANCIA} dias` : 'nenhuma vencendo',
+        cab: ['Bolsa', 'Pertencente a', 'Última avaliação', 'Situação', 'Prazo da próxima'],
+        linhas: vencidas.map(linhaBolsa) },
+      bolsas: { n: emDia, sub: `de ${fmt(comDono.length)} com dono`,
+        barra: comDono.length ? Math.round((emDia / comDono.length) * 100) : null,
+        cab: ['Bolsa', 'Pertencente a', 'Última avaliação', 'Situação', 'Prazo da próxima (com tolerância)'],
+        linhas: bs.map(linhaBolsa) }
     };
   }
 
@@ -93,7 +108,7 @@
       <div class="estq-head pnd-head">
         <span class="estq-head-ic" aria-hidden="true"><i data-lucide="clipboard-check"></i></span>
         <h2>Check-list de EPI</h2>
-        <p>Inspeção da bolsa dos motoristas, feita no celular a cada ${PRAZO} dias. Clique num cartão para ver a lista.</p>
+        <p>Inspeção da bolsa dos motoristas a cada 2 meses, com ${TOLERANCIA} dias de tolerância. Clique num cartão para ver a lista.</p>
       </div>
       <section class="kpi-grid estq-kpis pnd-kpis" data-ckp-kpis aria-label="Check-list por situação"></section>
       <div class="pnd-barra" data-ckp-barra></div>
@@ -152,7 +167,7 @@
     const daPagina = s.linhas.slice((pag - 1) * por, pag * por);
     raiz.querySelector('[data-ckp-tab]').innerHTML = `
       <thead><tr>${s.cab.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
-      <tbody>${daPagina.map((l) => `<tr${l.id ? ` data-ckp-id="${esc(l.id)}" tabindex="0" class="ckp-linha"` : ''}>${l.cel.map((v, i) => `<td>${i === (grupoSel === 'feitos' || grupoSel === 'trocar' ? 1 : 0) ? `<strong class="epi-tab-nome">${v}</strong>` : v}</td>`).join('')}</tr>`).join('')
+      <tbody>${daPagina.map((l) => `<tr${l.id ? ` data-ckp-id="${esc(l.id)}" tabindex="0" class="ckp-linha"` : ''}>${l.cel.map((v, i) => `<td>${i === 1 ? `<strong class="epi-tab-nome">${v}</strong>` : v}</td>`).join('')}</tr>`).join('')
         || `<tr><td colspan="${s.cab.length}" class="epi-tab-nada"><i data-lucide="${lista ? 'circle-check' : 'loader'}"></i> ${lista ? esc(g.ok) : 'Carregando…'}</td></tr>`}</tbody>`;
     let ini = Math.max(1, pag - 2); const fim = Math.min(paginas, ini + 4); ini = Math.max(1, fim - 4);
     let nums = '';
@@ -192,7 +207,7 @@
       <td><span class="ckd-cond is-${i.condicao}">${COND[i.condicao]?.[0] || '—'}</span></td>
       <td>${esc(i.ca || '—')}</td><td>${i.quantidade != null ? fmt(i.quantidade) : '—'}</td><td>${esc(i.observacao || '—')}</td></tr>`;
     const tabela = (arr) => `<table class="ckd-tab"><thead><tr><th>Descrição</th><th>Condição</th><th>C.A.</th><th>Qtde.</th><th>Observação</th></tr></thead><tbody>${arr.map(linha).join('')}</tbody></table>`;
-    const venc = new Date(Date.parse(String(c.data).slice(0, 10) + 'T12:00:00') + PRAZO * 86400000).toLocaleDateString('pt-BR');
+    const venc = dataBR(somaDias(c.data, PRAZO + TOLERANCIA));
     janela.innerHTML = `<div class="ckd-caixa">
       <header class="ckd-topo">
         <div><p class="ckd-kicker">Check-list de EPI · ${dataBR(c.data)}</p><h3>${esc(c.motorista_nome)}</h3></div>

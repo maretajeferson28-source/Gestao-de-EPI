@@ -27,6 +27,17 @@
   const MAX_EXTRAS = 5;
 
   let estado = null;
+  // Bolsas cadastradas (supabase/checklist-bolsas.sql). Escolher a bolsa já
+  // traz o motorista dono.
+  let bolsas = null, buscandoBolsas = null;
+  async function carregarBolsas() {
+    if (bolsas || !db()) return;
+    if (!buscandoBolsas) buscandoBolsas = db().from('bolsas_epi').select('id,numero,colaborador_id,ativa').order('numero')
+      .then(({ data, error }) => { if (!error) bolsas = (data || []).filter((b) => b.ativa !== false); })
+      .finally(() => { buscandoBolsas = null; });
+    await buscandoBolsas;
+  }
+  const nomeDe = (id) => colaboradores().find((c) => c.id === id)?.nome || '';
   function novoEstado() {
     return {
       id: crypto.randomUUID(),
@@ -67,6 +78,7 @@
     if (!mostrarForm) { box.innerHTML = ''; return window.EPI_CHECKLIST_PC?.abrir(pg); }
     if (!pode()) { box.innerHTML = '<p class="ckl-aviso">Você não tem permissão para fazer check-list.</p>'; return; }
     if (!estado) estado = novoEstado();
+    if (!bolsas && !buscandoBolsas) carregarBolsas().then(() => { if (bolsas && pg.classList.contains('active')) desenhar(); });
     const fixos = estado.itens.filter((i) => !i.extra).length;
     const extras = estado.itens.length - fixos;
     const nomeResp = $('#sideUserName')?.textContent?.trim() || '';
@@ -80,7 +92,10 @@
         </label>
         <datalist id="cklColabs">${colaboradores().map((c) => `<option value="${esc(c.nome)}"></option>`).join('')}</datalist>
         <label class="ckl-campo">Número da bolsa
-          <input data-ckl-bolsa value="${esc(estado.bolsa || '')}" inputmode="numeric" autocomplete="off">
+          <select data-ckl-bolsa>
+            <option value="">${bolsas ? 'Escolha a bolsa' : 'Carregando bolsas…'}</option>
+            ${(bolsas || []).map((b) => `<option value="${esc(b.id)}"${b.id === estado.bolsaId ? ' selected' : ''}>${String(b.numero).padStart(2, '0')}${b.colaborador_id ? ` — ${esc(nomeDe(b.colaborador_id) || 'motorista inativo')}` : ' — sem dono'}</option>`).join('')}
+          </select>
         </label>
       </section>
 
@@ -132,6 +147,7 @@
 
   function conferir() {
     if (!estado.colab) return 'Escolha o motorista da lista.';
+    if (bolsas && bolsas.length && !estado.bolsaId) return 'Escolha o número da bolsa.';
     const falta = estado.itens.find((i) => (i.descricao.trim() || !i.extra) && !i.condicao);
     if (falta) return `Marque a condição de: ${falta.descricao.trim() || 'outro EPI'}.`;
     const semNome = estado.itens.find((i) => i.extra && i.condicao && !i.descricao.trim());
@@ -162,7 +178,7 @@
       const { error } = await db().rpc('epi_salvar_checklist', { p: {
         id: estado.id,
         colaborador_id: estado.colab.id,
-        numero_bolsa: estado.bolsa || '',
+        bolsa_id: estado.bolsaId || '',
         responsavel_nome: estado.resp ?? $('[data-ckl-resp]')?.value ?? '',
         observacoes: estado.obs || '',
         assinatura_responsavel_path: caminhos.responsavel,
@@ -191,13 +207,21 @@
     pg.addEventListener('input', (e) => {
       const t = e.target;
       if (t.matches('[data-ckl-colab]')) return lerColab(t.value);
-      if (t.matches('[data-ckl-bolsa]')) { estado.bolsa = t.value; return; }
+
       if (t.matches('[data-ckl-obs]')) { estado.obs = t.value; return; }
       if (t.matches('[data-ckl-resp]')) { estado.resp = t.value; return; }
       const card = t.closest('[data-ckl-item]');
       if (card && t.dataset.campo) estado.itens[Number(card.dataset.cklItem)][t.dataset.campo] = t.value;
     });
-    pg.addEventListener('change', (e) => { if (e.target.matches('[data-ckl-colab]')) lerColab(e.target.value); });
+    pg.addEventListener('change', (e) => {
+      if (e.target.matches('[data-ckl-colab]')) return lerColab(e.target.value);
+      if (e.target.matches('[data-ckl-bolsa]')) {
+        estado.bolsaId = e.target.value || null;
+        const b = (bolsas || []).find((x) => x.id === estado.bolsaId);
+        const dono = b?.colaborador_id && colaboradores().find((c) => c.id === b.colaborador_id);
+        if (dono) { estado.colab = dono; const inp = $('[data-ckl-colab]', pg); if (inp) inp.value = dono.nome; }
+      }
+    });
     pg.addEventListener('click', (e) => {
       const card = e.target.closest('[data-ckl-item]');
       const cond = e.target.closest('[data-cond]');
