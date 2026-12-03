@@ -107,6 +107,8 @@
     renderSino();
   }
   function fecharPainel() { painel.hidden = true; }
+  // O sininho do Dashboard (js/dash-hero.js) abre o mesmo painel, ancorado nele.
+  window.epiAlternarNotificacoes = (botao) => { if (isAdmin()) alternarPainel(botao); };
   painel.addEventListener('click', (e) => {
     if (!e.target.closest('[data-notif-abrir]')) return;
     fecharPainel();

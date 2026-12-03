@@ -125,7 +125,7 @@
         const chave = $('#mpToggle input');
         if (chave) { chave.checked = !chave.checked; chave.dispatchEvent(new Event('change', { bubbles: true })); }
       }
-      if (acao === 'notif') $('.topbar [data-notif-btn="pc"]')?.click();
+      if (acao === 'notif') { e.stopPropagation(); window.epiAlternarNotificacoes?.(b); }
       if (acao === 'perfil') { menu.hidden = !menu.hidden; perfil.setAttribute('aria-expanded', String(!menu.hidden)); }
       if (acao === 'editar') { fecharMenu(); $('#sideUserProfile')?.click(); }
       if (acao === 'sair') { fecharMenu(); $('#signOutBtn')?.click(); }

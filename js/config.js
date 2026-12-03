@@ -188,7 +188,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-fila]')) {
     const filaScript = document.createElement('script');
-    filaScript.src = 'js/fila.js?v=20261117-50';
+    filaScript.src = 'js/fila.js?v=20261203-1';
     filaScript.dataset.fila = 'true';
     document.body.appendChild(filaScript);
   }
@@ -216,7 +216,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-dash-hero]')) {
     const dashHeroScript = document.createElement('script');
-    dashHeroScript.src = 'js/dash-hero.js?v=20261118-1';
+    dashHeroScript.src = 'js/dash-hero.js?v=20261203-1';
     dashHeroScript.dataset.dashHero = 'true';
     document.body.appendChild(dashHeroScript);
   }
