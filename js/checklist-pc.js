@@ -31,7 +31,7 @@
     { id: 'vencidas', cor: 'orange', icone: 'calendar-x', rot: 'Bolsas vencidas',
       titulo: 'Bolsas com inspeção vencida', dica: `Passou de ${PRAZO} dias + ${TOLERANCIA} de tolerância desde a última avaliação. Precisa fazer o check-list de novo.`, ok: 'Nenhuma bolsa vencida.' },
     { id: 'bolsas', cor: 'green', icone: 'briefcase', rot: 'Bolsas em dia',
-      titulo: 'Controle de bolsas', dica: `Todas as bolsas, como na planilha. Próxima inspeção = última avaliação + ${PRAZO} dias + ${TOLERANCIA} de tolerância. Clique numa bolsa para ver o último check-list.`, ok: 'Nenhuma bolsa cadastrada.' }
+      titulo: 'Controle de bolsas', dica: '', ok: 'Nenhuma bolsa cadastrada.' }
   ];
   const TOM = { red: '#F0444F', orange: '#FF7A1A', purple: '#AD79ED', blue: '#25A3F5', yellow: '#FFB800', green: '#1BD66A' };
 
@@ -159,7 +159,7 @@
     raiz.querySelector('[data-ckp-barra]').innerHTML = `
       <div class="pnd-problema" style="--tone:${TOM[g.cor]}">
         <h3><span class="pnd-problema-n">${lista ? fmt(s.n) : ''}</span>${esc(g.titulo)}</h3>
-        <p>${esc(erro ? 'Não foi possível carregar: ' + erro : g.dica)}</p>
+        ${erro || g.dica ? `<p>${esc(erro ? 'Não foi possível carregar: ' + erro : g.dica)}</p>` : ''}
       </div>`;
     const por = porPagina(raiz);
     const paginas = Math.max(1, Math.ceil(s.linhas.length / por));
