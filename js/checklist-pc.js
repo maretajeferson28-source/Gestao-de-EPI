@@ -231,6 +231,7 @@
   async function abrirDetalhe(id) {
     const c = (lista || []).find((x) => x.id === id);
     if (!c) return;
+    if (c.origem === 'papel' && window.EPI_CHECKLIST_FOLHA?.ver) return window.EPI_CHECKLIST_FOLHA.ver(c);
     if (!janela.isConnected) document.body.appendChild(janela);
     const itens = [...(c.checklists_epi_itens || [])].sort((a, b) => a.ordem - b.ordem);
     const fixos = itens.filter((i) => !i.extra), extras = itens.filter((i) => i.extra);

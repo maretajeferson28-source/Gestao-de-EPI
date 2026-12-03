@@ -164,7 +164,7 @@
     window.EPI_CHECKLIST_PC?.abrir?.();
   }
 
-  function fechar() { janela.hidden = true; janela.innerHTML = ''; }
+  function fechar() { janela.hidden = true; janela.innerHTML = ''; janela.classList.remove('is-leitura'); }
 
   janela.addEventListener('click', (e) => {
     if (e.target === janela || e.target.closest('[data-ckf-fechar]')) return fechar();
@@ -210,5 +210,46 @@
     $('[data-ckf-data]', janela)?.focus();
   }
 
-  window.EPI_CHECKLIST_FOLHA = { abrir };
+  // Check-list do papel já salvo: a mesma folha, preenchida e só para leitura.
+  function ver(c) {
+    if (!c) return;
+    if (!janela.isConnected) document.body.appendChild(janela);
+    bolsas = c.numero_bolsa ? [{ id: 'salva', numero: c.numero_bolsa }] : [];
+    montar();
+    const f = $('[data-ckf-form]', janela);
+    const num = (v) => v == null || v === '' ? '' : String(v).replace('.', ',');
+    $('[data-ckf-data]', f).value = c.data || '';
+    $('[data-ckf-colab]', f).value = c.motorista_nome || '';
+    $('[data-ckf-bolsa]', f).value = c.numero_bolsa ? 'salva' : '';
+    $('[data-ckf-resp]', f).value = c.responsavel_nome || '';
+    $('[data-ckf-obs]', f).value = c.observacoes || '';
+    const itens = [...(c.checklists_epi_itens || [])].sort((a, b) => a.ordem - b.ordem);
+    const extras = itens.filter((i) => i.extra);
+    const corpo = $('[data-ckf-extras]', f);
+    while (corpo.children.length < extras.length) corpo.insertAdjacentHTML('beforeend', linhaExtra(corpo.children.length));
+    const preenche = (tr, i) => {
+      if (!tr || !i) return;
+      const r = tr.querySelector(`input[type="radio"][value="${i.condicao}"]`);
+      if (r) r.checked = true;
+      tr.classList.toggle('is-na', i.condicao === 'na');
+      $('[data-ckf="obs"]', tr).value = i.observacao || '';
+      $('[data-ckf="ca"]', tr).value = i.ca || '';
+      $('[data-ckf="qtd"]', tr).value = num(i.quantidade);
+    };
+    f.querySelectorAll('[data-ckf-linha]:not([data-extra])').forEach((tr) => preenche(tr, itens.find((i) => !i.extra && i.descricao === tr.dataset.desc)));
+    [...corpo.children].forEach((tr, k) => { if (extras[k]) { $('[data-ckf="desc"]', tr).value = extras[k].descricao; preenche(tr, extras[k]); } });
+    // inert trava tudo sem deixar as marcações apagadas como no disabled.
+    f.inert = true;
+    janela.classList.add('is-leitura');
+    $('[data-ckf-mais]', f)?.remove();
+    $('.ckf-barra strong', janela).innerHTML = `<i data-lucide="file-text"></i>Check-list lançado do papel`;
+    $('[data-ckf-salvar]', janela)?.remove();
+    const fechar = $('.ckf-rodape [data-ckf-fechar]', janela);
+    if (fechar) fechar.textContent = 'Fechar';
+    icons();
+    janela.hidden = false;
+    fechar?.focus();
+  }
+
+  window.EPI_CHECKLIST_FOLHA = { abrir, ver };
 })();

@@ -5262,6 +5262,9 @@
 .ckf-pergunta{margin:0;padding:3px 4px;font-size:11px}
 .ckf-folha .ckf-mais{display:inline-flex;align-items:center;gap:4px;margin:4px 0 6px;padding:3px 8px;border:1px dashed #888;border-radius:4px;background:#fff;color:#111!important;font-size:11px;cursor:pointer}
 .ckf-folha .ckf-mais:hover{background:#F1F1F1}
+.ckf.is-leitura .ckf-folha .ckf-in,.ckf.is-leitura .ckf-folha textarea,.ckf.is-leitura .ckf-data input{background:transparent}
+.ckf.is-leitura .ckf-folha select{appearance:none;-webkit-appearance:none}
+.ckf.is-leitura .ckf-folha input[type=date]::-webkit-calendar-picker-indicator{display:none}
 .ckf-folha .ckf-mais svg{width:13px;height:13px}
 .ckf-declara{margin:-1px 0 0;padding:5px 6px;border:1px solid #222;font-weight:700;font-size:12px}
 .ckf-assinado{display:inline-flex;align-items:center;gap:5px;font-style:italic;color:#5B6670}
