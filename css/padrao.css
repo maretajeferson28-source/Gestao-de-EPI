@@ -5277,6 +5277,7 @@
 .ckf-msg.is-erro{color:#FF7C84}
 .ckf-cancelar{height:32px;padding:0 14px;border-radius:8px;border:1px solid #2E3844;background:#0E1319;color:#C9D3DD;font:600 13px/1 Inter,sans-serif;cursor:pointer}
 .ckf-rodape .colab-novo:disabled{opacity:.6}
+.ckp-filtros{padding-top:10px}
 .ckp-filtros .epi-novo{margin-left:auto}
 .ckf-folha,.ckf-folha *{letter-spacing:normal!important;text-transform:none}
 .ckf-folha td,.ckf-folha th,.ckf-folha span,.ckf-folha p,.ckf-folha div,.ckf-folha label{color:#111!important;opacity:1!important}
