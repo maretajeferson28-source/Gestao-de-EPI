@@ -12,7 +12,8 @@
   const db = () => { try { return typeof sb !== 'undefined' ? sb : null; } catch (_) { return null; } };
   const admin = () => { try { return currentIsAdmin === true; } catch (_) { return false; } };
   const icons = () => window.lucide?.createIcons?.({ attrs: { 'aria-hidden': 'true' } });
-  const colaboradores = () => { try { return (Array.isArray(collaborators) ? collaborators : []).filter((c) => c.ativo !== false); } catch (_) { return []; } };
+  // Todos, inclusive desligados: folha antiga pode ser de quem já saiu.
+  const colaboradores = () => { try { return Array.isArray(collaborators) ? collaborators : []; } catch (_) { return []; } };
   const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
   // [descrição, tem "não aplicável"] — mesma ordem da folha.
@@ -75,7 +76,7 @@
           <div class="ckf-faixa">Item 01 – DADOS DA BOLSA</div>
           <div class="ckf-linha"><span>Nome do motorista:</span>
             <input class="ckf-in" list="ckfColabs" data-ckf-colab placeholder="Digite o nome" aria-label="Nome do motorista">
-            <datalist id="ckfColabs">${colaboradores().map((c) => `<option value="${esc(c.nome)}"></option>`).join('')}</datalist>
+            <datalist id="ckfColabs">${colaboradores().map((c) => `<option value="${esc(c.nome)}">${c.ativo === false ? 'desligado' : ''}</option>`).join('')}</datalist>
           </div>
           <div class="ckf-linha"><span>Número da bolsa:</span>
             <select class="ckf-in" data-ckf-bolsa aria-label="Número da bolsa"><option value="">—</option>${bolsas.map((b) => `<option value="${esc(b.id)}">${String(b.numero).padStart(2, '0')}</option>`).join('')}</select>
@@ -84,7 +85,8 @@
           <div class="ckf-faixa">Item 02 – EQUIPAMENTOS DE PROTEÇÃO INDIVIDUAL</div>
           <table class="ckf-tab">${cabTabela}<tbody>${FIXOS.map(linhaFixa).join('')}</tbody></table>
           <p class="ckf-pergunta">Além dos equipamentos listados, possui outro equipamento de proteção individual?</p>
-          <table class="ckf-tab">${cabTabela}<tbody>${Array.from({ length: EXTRAS }, (_, i) => linhaExtra(i)).join('')}</tbody></table>
+          <table class="ckf-tab">${cabTabela}<tbody data-ckf-extras>${Array.from({ length: EXTRAS }, (_, i) => linhaExtra(i)).join('')}</tbody></table>
+          <button type="button" class="ckf-mais" data-ckf-mais><i data-lucide="plus"></i>Adicionar linha</button>
 
           <div class="ckf-faixa ckf-centro">RESULTADO DA AVALIAÇÃO</div>
           <p class="ckf-declara">Declaro serem verdadeiras todas as informações contidas no presente documento, assim como, permaneço ciente que, em 60 (sessenta) dias, devo inspecionar novamente os itens aqui tratados.</p>
@@ -118,6 +120,7 @@
     });
     return {
       data: $('[data-ckf-data]', f).value,
+      nome: $('[data-ckf-colab]', f).value.trim().replace(/\s+/g, ' '),
       colab: achaColab($('[data-ckf-colab]', f).value),
       bolsaId: $('[data-ckf-bolsa]', f).value,
       resp: $('[data-ckf-resp]', f).value.trim(),
@@ -131,7 +134,7 @@
     const marca = (el) => { el?.classList.add('is-falta'); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
     if (!d.data) { marca($('[data-ckf-data]', janela)); return 'Preencha a data da folha.'; }
     if (d.data > hojeISO()) { marca($('[data-ckf-data]', janela)); return 'A data da folha não pode ser no futuro.'; }
-    if (!d.colab) { marca($('[data-ckf-colab]', janela)); return 'Escolha o motorista da lista.'; }
+    if (!d.nome) { marca($('[data-ckf-colab]', janela)); return 'Escreva o nome do motorista.'; }
     if (!d.bolsaId) { marca($('[data-ckf-bolsa]', janela)); return 'Escolha o número da bolsa.'; }
     const falta = d.itens.find((i) => (!i.extra || i.descricao) && !i.condicao);
     if (falta) { marca(falta.tr); return `Marque a condição de: ${falta.descricao}.`; }
@@ -149,7 +152,7 @@
     botao.disabled = true;
     msg('Salvando…');
     const { error } = await db().rpc('epi_salvar_checklist', { p: {
-      origem: 'papel', data: d.data, colaborador_id: d.colab.id, bolsa_id: d.bolsaId,
+      origem: 'papel', data: d.data, colaborador_id: d.colab?.id || null, motorista_nome: d.nome, bolsa_id: d.bolsaId,
       responsavel_nome: d.resp, observacoes: d.obs,
       itens: d.itens.filter((i) => i.descricao).map((i) => ({
         descricao: i.descricao, extra: i.extra, condicao: i.condicao,
@@ -166,6 +169,11 @@
   janela.addEventListener('click', (e) => {
     if (e.target === janela || e.target.closest('[data-ckf-fechar]')) return fechar();
     if (e.target.closest('[data-ckf-salvar]')) salvar();
+    if (e.target.closest('[data-ckf-mais]')) {
+      const corpo = $('[data-ckf-extras]', janela);
+      corpo.insertAdjacentHTML('beforeend', linhaExtra(corpo.children.length));
+      corpo.lastElementChild.querySelector('[data-ckf="desc"]').focus();
+    }
   });
   janela.addEventListener('change', (e) => {
     const t = e.target;
