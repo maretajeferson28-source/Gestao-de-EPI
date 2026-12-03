@@ -37,6 +37,10 @@
 
   let lista = null, bolsas = [], carregando = null, erro = '';
   let grupoSel = 'bolsas', pag = 1, menos = 0;
+  const filtro = { q: '', sit: '', mes: '' };
+  const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const mesBR = (ym) => { const [a, m] = ym.split('-'); return `${MESES[Number(m) - 1]}/${a}`; };
 
   async function carregar() {
     if (!admin() || !db()) return;
@@ -76,19 +80,19 @@
     const vencidas = comDono.filter((x) => x.sit === 'vencida' || x.sit === 'sem').sort((a, b) => String(a.prazo || '').localeCompare(String(b.prazo || '')));
     const vencendo = comDono.filter((x) => x.sit === 'vencendo').length;
     const tag = (x) => `<span class="ckp-sit is-${SIT[x.sit][1]}">${SIT[x.sit][0]}</span>`;
-    const linhaBolsa = (x) => ({ id: x.ck?.id, cel: [`<b class="ckp-num">${String(x.b.numero).padStart(2, '0')}</b>`, x.dono ? esc(x.dono) : '<em class="ckp-vazio">sem dono</em>', dataBR(x.ultima) + (x.ultima && !x.ck ? ' <em class="ckp-extra" title="Data da planilha">papel</em>' : ''), tag(x), x.prazo && x.b.colaborador_id ? dataBR(x.prazo) : '—'] });
+    const linhaBolsa = (x) => ({ id: x.ck?.id, sit: x.sit, txt: `${x.b.numero} ${String(x.b.numero).padStart(2, '0')} ${x.dono}`, cel: [`<b class="ckp-num">${String(x.b.numero).padStart(2, '0')}</b>`, x.dono ? esc(x.dono) : '<em class="ckp-vazio">sem dono</em>', dataBR(x.ultima) + (x.ultima && !x.ck ? ' <em class="ckp-extra" title="Data da planilha">papel</em>' : ''), tag(x), x.prazo && x.b.colaborador_id ? dataBR(x.prazo) : '—'] });
     return {
       feitos: { n: todos.length, sub: `${fmt(todos.filter((c) => String(c.data).startsWith(mes)).length)} este mês`,
         cab: ['Data', 'Motorista', 'Bolsa', 'Responsável', 'Resultado'],
         linhas: todos.map((c) => {
           const it = c.checklists_epi_itens || [];
           const t = it.filter((i) => i.condicao === 'trocar').length, o = it.filter((i) => i.condicao === 'ok').length;
-          return { id: c.id, cel: [dataBR(c.data), esc(c.motorista_nome), esc(c.numero_bolsa || '—'), esc(c.responsavel_nome),
+          return { id: c.id, mes: String(c.data).slice(0, 7), txt: `${c.motorista_nome} ${c.numero_bolsa || ''} ${c.responsavel_nome}`, cel: [dataBR(c.data), esc(c.motorista_nome), esc(c.numero_bolsa || '—'), esc(c.responsavel_nome),
             `<span class="ckp-res"><b class="is-ok">${fmt(o)} OK</b>${t ? `<b class="is-trocar">${fmt(t)} trocar</b>` : ''}</span>`] };
         }) },
       trocar: { n: trocar.length, sub: `${fmt(trocar.filter((x) => String(x.c.data).startsWith(mes)).length)} este mês`,
         cab: ['Data', 'Motorista', 'EPI', 'C.A.', 'Observação'],
-        linhas: trocar.map(({ c, i }) => ({ id: c.id, cel: [dataBR(c.data), esc(c.motorista_nome), esc(i.descricao) + (i.extra ? ' <em class="ckp-extra">extra</em>' : ''), esc(i.ca || '—'), esc(i.observacao || '—')] })) },
+        linhas: trocar.map(({ c, i }) => ({ id: c.id, mes: String(c.data).slice(0, 7), txt: `${c.motorista_nome} ${c.numero_bolsa || ''} ${i.descricao} ${i.ca || ''}`, cel: [dataBR(c.data), esc(c.motorista_nome), esc(i.descricao) + (i.extra ? ' <em class="ckp-extra">extra</em>' : ''), esc(i.ca || '—'), esc(i.observacao || '—')] })) },
       vencidas: { n: vencidas.length, sub: vencendo ? `${fmt(vencendo)} vencendo em ${TOLERANCIA} dias` : 'nenhuma vencendo',
         cab: ['Bolsa', 'Pertencente a', 'Última avaliação', 'Situação', 'Prazo da próxima'],
         linhas: vencidas.map(linhaBolsa) },
@@ -111,10 +115,22 @@
         <p>Inspeção da bolsa dos motoristas a cada 2 meses, com ${TOLERANCIA} dias de tolerância. Clique num cartão para ver a lista.</p>
       </div>
       <section class="kpi-grid estq-kpis pnd-kpis" data-ckp-kpis aria-label="Check-list por situação"></section>
+      <div class="epi-barra ckp-filtros">
+        <label class="colab-busca epi-busca"><i data-lucide="search" aria-hidden="true"></i><input type="search" data-ckp-busca placeholder="Buscar motorista ou bolsa" autocomplete="off" aria-label="Buscar motorista ou bolsa"></label>
+        <div class="colab-filtros">
+          <label class="colab-filtro" data-ckp-f="sit"><select data-ckp-sit aria-label="Filtrar por situação"><option value="">Situação</option><option value="ok">OK</option><option value="vencendo">Vencendo</option><option value="vencida">Inspeção vencida</option><option value="sem">Sem avaliação</option><option value="livre">Sem dono</option></select><i data-lucide="chevron-down" aria-hidden="true"></i></label>
+          <label class="colab-filtro" data-ckp-f="mes"><select data-ckp-mes aria-label="Filtrar por período"><option value="">Período</option></select><i data-lucide="chevron-down" aria-hidden="true"></i></label>
+        </div>
+      </div>
       <div class="pnd-barra" data-ckp-barra></div>
       <div class="epi-tab-wrap pnd-tab-wrap"><table class="epi-tab pnd-tab ckp-tab" data-ckp-tab></table></div>
       <footer class="g-employee-footer mov-rodape epi-rodape pnd-rodape" data-ckp-rodape></footer>`;
     pg.prepend(raiz);
+    raiz.addEventListener('input', (e) => { if (e.target.matches('[data-ckp-busca]')) { filtro.q = e.target.value; pag = 1; desenhar(); } });
+    raiz.addEventListener('change', (e) => {
+      if (e.target.matches('[data-ckp-sit]')) { filtro.sit = e.target.value; pag = 1; desenhar(); }
+      if (e.target.matches('[data-ckp-mes]')) { filtro.mes = e.target.value; pag = 1; desenhar(); }
+    });
     raiz.addEventListener('click', (e) => {
       const card = e.target.closest('[data-ckp-grupo]');
       if (card) { grupoSel = card.dataset.ckpGrupo; pag = 1; menos = 0; return desenhar(); }
@@ -161,18 +177,35 @@
         <h3><span class="pnd-problema-n">${lista ? fmt(s.n) : ''}</span>${esc(g.titulo)}</h3>
         ${erro || g.dica ? `<p>${esc(erro ? 'Não foi possível carregar: ' + erro : g.dica)}</p>` : ''}
       </div>`;
+    // Filtros: Situação vale para as telas de bolsas; Período para check-lists e EPIs trocados.
+    const deBolsa = grupoSel === 'bolsas' || grupoSel === 'vencidas';
+    raiz.querySelector('[data-ckp-f="sit"]').hidden = !deBolsa;
+    raiz.querySelector('[data-ckp-f="mes"]').hidden = deBolsa;
+    const selMes = raiz.querySelector('[data-ckp-mes]');
+    const meses = [...new Set((lista || []).map((c) => String(c.data).slice(0, 7)))].sort().reverse();
+    const chaveMes = meses.join(',');
+    if (selMes.dataset.meses !== chaveMes) {
+      selMes.dataset.meses = chaveMes;
+      selMes.innerHTML = '<option value="">Período</option>' + meses.map((m) => `<option value="${m}">${mesBR(m)}</option>`).join('');
+      if (!meses.includes(filtro.mes)) filtro.mes = '';
+      selMes.value = filtro.mes;
+    }
+    const q = semAcento(filtro.q).trim();
+    const linhas = s.linhas.filter((l) => (!q || semAcento(l.txt).includes(q))
+      && (!deBolsa || !filtro.sit || l.sit === filtro.sit)
+      && (deBolsa || !filtro.mes || l.mes === filtro.mes));
     const por = porPagina(raiz);
-    const paginas = Math.max(1, Math.ceil(s.linhas.length / por));
+    const paginas = Math.max(1, Math.ceil(linhas.length / por));
     if (pag > paginas) pag = paginas;
-    const daPagina = s.linhas.slice((pag - 1) * por, pag * por);
+    const daPagina = linhas.slice((pag - 1) * por, pag * por);
     raiz.querySelector('[data-ckp-tab]').innerHTML = `
       <thead><tr>${s.cab.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
       <tbody>${daPagina.map((l) => `<tr${l.id ? ` data-ckp-id="${esc(l.id)}" tabindex="0" class="ckp-linha"` : ''}>${l.cel.map((v, i) => `<td>${i === 1 ? `<strong class="epi-tab-nome">${v}</strong>` : v}</td>`).join('')}</tr>`).join('')
-        || `<tr><td colspan="${s.cab.length}" class="epi-tab-nada"><i data-lucide="${lista ? 'circle-check' : 'loader'}"></i> ${lista ? esc(g.ok) : 'Carregando…'}</td></tr>`}</tbody>`;
+        || `<tr><td colspan="${s.cab.length}" class="epi-tab-nada"><i data-lucide="${lista ? 'circle-check' : 'loader'}"></i> ${!lista ? 'Carregando…' : s.linhas.length ? 'Nada encontrado com esses filtros.' : esc(g.ok)}</td></tr>`}</tbody>`;
     let ini = Math.max(1, pag - 2); const fim = Math.min(paginas, ini + 4); ini = Math.max(1, fim - 4);
     let nums = '';
     for (let p = ini; p <= fim; p++) nums += `<button type="button" class="g-employee-page${p === pag ? ' is-current' : ''}" data-ckp-pagina="${p}"${p === pag ? ' aria-current="page"' : ''} aria-label="Página ${p}">${p}</button>`;
-    raiz.querySelector('[data-ckp-rodape]').innerHTML = `<span class="g-employee-count">Exibindo ${fmt(daPagina.length)} de ${fmt(s.linhas.length)}</span>` + (paginas > 1 ? `<nav class="g-employee-pagination" aria-label="Páginas">
+    raiz.querySelector('[data-ckp-rodape]').innerHTML = `<span class="g-employee-count">Exibindo ${fmt(daPagina.length)} de ${fmt(linhas.length)}</span>` + (paginas > 1 ? `<nav class="g-employee-pagination" aria-label="Páginas">
       <button type="button" class="g-employee-page" data-ckp-pagina="${pag - 1}"${pag <= 1 ? ' disabled' : ''} aria-label="Página anterior"><i data-lucide="chevron-left"></i></button>${nums}
       <button type="button" class="g-employee-page" data-ckp-pagina="${pag + 1}"${pag >= paginas ? ' disabled' : ''} aria-label="Próxima página"><i data-lucide="chevron-right"></i></button></nav>` : '');
     icons();

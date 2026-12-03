@@ -299,7 +299,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-checklist-pc]')) {
     const checklistPcScript = document.createElement('script');
-    checklistPcScript.src = 'js/checklist-pc.js?v=20261203-6';
+    checklistPcScript.src = 'js/checklist-pc.js?v=20261203-7';
     checklistPcScript.dataset.checklistPc = 'true';
     document.body.appendChild(checklistPcScript);
   }
