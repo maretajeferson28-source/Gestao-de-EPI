@@ -26,10 +26,10 @@
   const GRUPOS = [
     { id: 'feitos', cor: 'blue', icone: 'clipboard-check', rot: 'Check-lists feitos',
       titulo: 'Check-lists feitos', dica: 'Todos os check-lists enviados pelo celular, do mais novo para o mais antigo. Clique numa linha para ver o check-list completo.', ok: 'Nenhum check-list feito ainda.' },
-    { id: 'trocar', cor: 'red', icone: 'repeat', rot: 'EPIs trocados',
-      titulo: 'EPIs trocados nas inspeções', dica: 'Todos os EPIs marcados como Trocar nos check-lists, do mais novo para o mais antigo.', ok: 'Nenhum EPI trocado ainda.' },
     { id: 'vencidas', cor: 'orange', icone: 'calendar-x', rot: 'Bolsas vencidas',
       titulo: 'Bolsas com inspeção vencida', dica: `Passou de ${PRAZO} dias + ${TOLERANCIA} de tolerância desde a última avaliação. Precisa fazer o check-list de novo.`, ok: 'Nenhuma bolsa vencida.' },
+    { id: 'trocar', cor: 'red', icone: 'repeat', rot: 'EPIs trocados',
+      titulo: 'EPIs trocados nas inspeções', dica: 'Todos os EPIs marcados como Trocar nos check-lists, do mais novo para o mais antigo.', ok: 'Nenhum EPI trocado ainda.' },
     { id: 'bolsas', cor: 'green', icone: 'briefcase', rot: 'Bolsas em dia',
       titulo: 'Controle de bolsas', dica: '', ok: 'Nenhuma bolsa cadastrada.' }
   ];
