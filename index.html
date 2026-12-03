@@ -132,6 +132,7 @@
       <button data-page="programar" data-admin-only hidden><span class="ico"><i data-lucide="calendar-clock" aria-hidden="true"></i></span><span class="text">Programar</span></button>
       <button data-page="fila" data-admin-only hidden><span class="ico"><i data-lucide="list-checks" aria-hidden="true"></i></span><span class="text">Fila de entregas</span><span class="nav-badge" data-fila-badge hidden></span></button>
       <button data-page="movimentacoes"><span class="ico"><i data-lucide="arrow-right-left" aria-hidden="true"></i></span><span class="text">Movimentações</span></button>
+      <button data-page="checklist" data-admin-only hidden><span class="ico"><i data-lucide="clipboard-check" aria-hidden="true"></i></span><span class="text">Check - List</span></button>
       <button data-page="colaboradores" data-admin-only hidden><span class="ico"><i data-lucide="users" aria-hidden="true"></i></span><span class="text">Colaboradores</span></button>
       <button data-page="epis" data-admin-only hidden><span class="ico"><i data-lucide="hard-hat" aria-hidden="true"></i></span><span class="text">EPIs / Itens</span></button>
       <button data-page="caepi"><span class="ico"><i data-lucide="badge-check" aria-hidden="true"></i></span><span class="text">Consulta C.A.</span></button>
@@ -300,6 +301,10 @@
             <button class="btn primary" id="filaConfirmar" type="button" disabled><i data-lucide="package-check"></i>Confirmar entrega</button>
           </div>
         </div>
+      </section>
+
+      <section class="page" data-page-content="checklist">
+        <div class="section-title"><div><h2>Check - List</h2></div></div>
       </section>
 
       <section class="page" data-page-content="movimentacoes">
@@ -882,7 +887,7 @@
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="js/config.js?v=20261202-2"></script>
 <script src="js/pdf-export.js?v=20261116-1"></script>
-<script src="js/app.js?v=20261119-1"></script>
+<script src="js/app.js?v=20261203-1"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=epiTurnstilePronto" async defer></script>
 <script src="js/mobile.js?v=20261117-50"></script>
 <script src="js/pwa.js"></script>

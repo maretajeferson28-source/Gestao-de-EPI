@@ -7,7 +7,7 @@
   'use strict';
 
   const GRUPOS = [
-    { id: 'entregas', nome: 'Entregas', icone: 'package', depois: 'dashboard', paginas: ['nova', 'programar', 'fila', 'movimentacoes'] },
+    { id: 'entregas', nome: 'Entregas', icone: 'package', depois: 'dashboard', paginas: ['nova', 'programar', 'fila', 'movimentacoes', 'checklist'] },
     { id: 'cadastros', nome: 'Cadastros', icone: 'users', depois: 'entregas', paginas: ['colaboradores', 'epis', 'ciepi'] },
     { id: 'estoque', nome: 'Estoque', icone: 'layers', depois: 'cadastros', paginas: ['estoque', 'notas'] },
     { id: 'admin', nome: 'Administração', icone: 'settings', depois: null, paginas: ['autorizacoes', 'dados'] }

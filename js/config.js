@@ -258,13 +258,13 @@ window.addEventListener('load', () => {
   }
   if (!document.querySelector('script[data-moldura]')) {
     const molduraScript = document.createElement('script');
-    molduraScript.src = 'js/moldura.js?v=20261117-1';
+    molduraScript.src = 'js/moldura.js?v=20261203-1';
     molduraScript.dataset.moldura = 'true';
     document.body.appendChild(molduraScript);
   }
   if (!document.querySelector('script[data-menu-grupos]')) {
     const menuGruposScript = document.createElement('script');
-    menuGruposScript.src = 'js/menu-grupos.js?v=20261117-1';
+    menuGruposScript.src = 'js/menu-grupos.js?v=20261203-1';
     menuGruposScript.dataset.menuGrupos = 'true';
     document.body.appendChild(menuGruposScript);
   }
