@@ -5054,8 +5054,6 @@
   .pnd-kpi:not(.is-ativo):hover{opacity:1}
   .pnd-kpi .kpi-card__label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pnd-kpi .kpi-card__sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pnd-kpi.is-zerado .kpi-card__value{color:#1BD66A}
-  .pnd-kpi.is-zerado .kpi-card__value svg{width:26px;height:26px;stroke-width:2.2}
   .pnd-barrinha{display:block;height:4px;margin-top:9px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
   .pnd-barrinha > span{display:block;height:100%;border-radius:4px;background:var(--tone)}
 

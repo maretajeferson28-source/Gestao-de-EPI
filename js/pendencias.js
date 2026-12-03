@@ -215,7 +215,7 @@
       return `<article class="kpi-card kpi-card--${g.cor} pnd-kpi${g.id === grupoSel ? ' is-ativo' : ''}${n ? '' : ' is-zerado'}" data-pnd-grupo="${g.id}" role="button" tabindex="0" aria-pressed="${g.id === grupoSel}">
         <div class="kpi-card__icon" aria-hidden="true"><i data-lucide="${g.icone}"></i></div>
         <div class="kpi-card__body"><p class="kpi-card__label">${esc(g.rot)}</p>
-          <div class="kpi-card__value-row"><strong class="kpi-card__value">${n ? fmt(n) : '<i data-lucide="circle-check"></i>'}</strong></div>
+          <div class="kpi-card__value-row"><strong class="kpi-card__value">${fmt(n)}</strong></div>
           <p class="kpi-card__sub">${esc(sub)}</p>
           ${p != null ? `<span class="pnd-barrinha" aria-hidden="true"><span style="width:${p}%"></span></span>` : ''}</div>
       </article>`;
