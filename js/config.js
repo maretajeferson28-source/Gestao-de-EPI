@@ -299,9 +299,16 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-checklist-pc]')) {
     const checklistPcScript = document.createElement('script');
-    checklistPcScript.src = 'js/checklist-pc.js?v=20261203-8';
+    checklistPcScript.src = 'js/checklist-pc.js?v=20261203-9';
     checklistPcScript.dataset.checklistPc = 'true';
     document.body.appendChild(checklistPcScript);
+  }
+
+  if (!document.querySelector('script[data-checklist-folha]')) {
+    const checklistFolhaScript = document.createElement('script');
+    checklistFolhaScript.src = 'js/checklist-folha.js?v=20261203-1';
+    checklistFolhaScript.dataset.checklistFolha = 'true';
+    document.body.appendChild(checklistFolhaScript);
   }
 
   if (!document.querySelector('script[data-termo-captura]')) {

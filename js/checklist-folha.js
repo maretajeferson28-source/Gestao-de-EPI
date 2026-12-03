@@ -1,0 +1,206 @@
+(() => {
+  'use strict';
+  // Check-list do papel lançado no PC: a folha "Check-list EPI's" desenhada
+  // igual ao papel (cabeçalho com logo e data, Item 01, Item 02 com a tabela,
+  // outros EPIs, resultado e observações), já pronta para digitar.
+  // As assinaturas ficaram na folha física; grava com origem "papel".
+  if (window.__EPI_CHECKLIST_FOLHA__) return;
+  window.__EPI_CHECKLIST_FOLHA__ = true;
+
+  const $ = (sel, r = document) => r.querySelector(sel);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const db = () => { try { return typeof sb !== 'undefined' ? sb : null; } catch (_) { return null; } };
+  const admin = () => { try { return currentIsAdmin === true; } catch (_) { return false; } };
+  const icons = () => window.lucide?.createIcons?.({ attrs: { 'aria-hidden': 'true' } });
+  const colaboradores = () => { try { return (Array.isArray(collaborators) ? collaborators : []).filter((c) => c.ativo !== false); } catch (_) { return []; } };
+  const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+  // [descrição, tem "não aplicável"] — mesma ordem da folha.
+  const FIXOS = [
+    ['Protetor auricular', false], ['Capacete', false], ['Óculos de segurança', false], ['Bota de borracha', false],
+    ['Luva de PVC', false], ['Máscara facial', true], ['Filtro', true], ['Máscara panorâmica', true],
+    ['Capa de chuva', true], ['Macacão de trevira', true], ['Avental de raspas', true], ['Cinto para quedas', true]
+  ];
+  const EXTRAS = 5;
+
+  let bolsas = [];
+  const janela = document.createElement('div');
+  janela.className = 'ckf';
+  janela.hidden = true;
+  janela.setAttribute('role', 'dialog');
+  janela.setAttribute('aria-modal', 'true');
+  janela.setAttribute('aria-label', 'Lançar check-list do papel');
+
+  const cond = (nome) => `
+    <td class="ckf-c-cond">
+      <label class="ckf-op"><input type="radio" name="${nome}" value="ok"><span>OK</span></label>
+      <label class="ckf-op is-trocar"><input type="radio" name="${nome}" value="trocar"><span>Trocar</span></label>
+    </td>`;
+
+  function linhaFixa([desc, na], i) {
+    return `<tr data-ckf-linha data-desc="${esc(desc)}">
+      <td class="ckf-c-desc">${esc(desc)}</td>
+      <td class="ckf-c-obs">${na ? `<label class="ckf-na"><input type="radio" name="ckf${i}" value="na"><span>Não aplicável</span></label>` : ''}<input class="ckf-in" data-ckf="obs" aria-label="Observação de ${esc(desc)}"></td>
+      <td class="ckf-c-ca"><input class="ckf-in" data-ckf="ca" inputmode="numeric" aria-label="C.A. de ${esc(desc)}"></td>
+      <td class="ckf-c-qtd"><input class="ckf-in" data-ckf="qtd" inputmode="decimal" aria-label="Quantidade de ${esc(desc)}"></td>
+      ${cond(`ckf${i}`)}
+    </tr>`;
+  }
+  function linhaExtra(i) {
+    return `<tr data-ckf-linha data-extra>
+      <td class="ckf-c-desc"><input class="ckf-in" data-ckf="desc" aria-label="Outro EPI ${i + 1}"></td>
+      <td class="ckf-c-obs"><input class="ckf-in" data-ckf="obs" aria-label="Observação do outro EPI ${i + 1}"></td>
+      <td class="ckf-c-ca"><input class="ckf-in" data-ckf="ca" inputmode="numeric" aria-label="C.A. do outro EPI ${i + 1}"></td>
+      <td class="ckf-c-qtd"><input class="ckf-in" data-ckf="qtd" inputmode="decimal" aria-label="Quantidade do outro EPI ${i + 1}"></td>
+      ${cond(`ckfx${i}`)}
+    </tr>`;
+  }
+  const cabTabela = '<thead><tr><th>Descrição</th><th>Observação</th><th>CA</th><th>Qtde.</th><th>Condições</th></tr></thead>';
+
+  function montar() {
+    const nomeResp = $('#sideUserName')?.textContent?.trim() || '';
+    janela.innerHTML = `
+      <div class="ckf-caixa">
+        <div class="ckf-barra">
+          <strong><i data-lucide="file-pen-line"></i>Lançar check-list do papel</strong>
+          <button type="button" class="ckf-x" data-ckf-fechar aria-label="Fechar"><i data-lucide="x"></i></button>
+        </div>
+        <form class="ckf-folha" data-ckf-form autocomplete="off" novalidate>
+          <table class="ckf-topo"><tr>
+            <td class="ckf-logo"><img src="/assets/pdf-brand/transbochnia.png?v=1" alt="Transbochnia"></td>
+            <td class="ckf-titulo">CHECK-LIST EPI's</td>
+            <td class="ckf-data"><span>Data:</span><input type="date" data-ckf-data max="${hojeISO()}" value="" required aria-label="Data da folha"></td>
+          </tr></table>
+
+          <div class="ckf-faixa">Item 01 – DADOS DA BOLSA</div>
+          <div class="ckf-linha"><span>Nome do motorista:</span>
+            <input class="ckf-in" list="ckfColabs" data-ckf-colab placeholder="Digite o nome" aria-label="Nome do motorista">
+            <datalist id="ckfColabs">${colaboradores().map((c) => `<option value="${esc(c.nome)}"></option>`).join('')}</datalist>
+          </div>
+          <div class="ckf-linha"><span>Número da bolsa:</span>
+            <select class="ckf-in" data-ckf-bolsa aria-label="Número da bolsa"><option value="">—</option>${bolsas.map((b) => `<option value="${esc(b.id)}">${String(b.numero).padStart(2, '0')}</option>`).join('')}</select>
+          </div>
+
+          <div class="ckf-faixa">Item 02 – EQUIPAMENTOS DE PROTEÇÃO INDIVIDUAL</div>
+          <table class="ckf-tab">${cabTabela}<tbody>${FIXOS.map(linhaFixa).join('')}</tbody></table>
+          <p class="ckf-pergunta">Além dos equipamentos listados, possui outro equipamento de proteção individual?</p>
+          <table class="ckf-tab">${cabTabela}<tbody>${Array.from({ length: EXTRAS }, (_, i) => linhaExtra(i)).join('')}</tbody></table>
+
+          <div class="ckf-faixa ckf-centro">RESULTADO DA AVALIAÇÃO</div>
+          <p class="ckf-declara">Declaro serem verdadeiras todas as informações contidas no presente documento, assim como, permaneço ciente que, em 60 (sessenta) dias, devo inspecionar novamente os itens aqui tratados.</p>
+          <div class="ckf-linha ckf-forte"><span>Nome por extenso do responsável pelo check-list:</span><input class="ckf-in" data-ckf-resp value="${esc(nomeResp)}" aria-label="Responsável pelo check-list"></div>
+          <div class="ckf-linha ckf-forte"><span>Ass. do responsável:</span><em class="ckf-assinado"><i data-lucide="pen-line"></i>assinado no papel</em></div>
+          <div class="ckf-linha ckf-forte"><span>Ass. do motorista:</span><em class="ckf-assinado"><i data-lucide="pen-line"></i>assinado no papel</em></div>
+
+          <div class="ckf-faixa ckf-centro">OBSERVAÇÕES GERAIS</div>
+          <textarea class="ckf-obs-gerais" data-ckf-obs rows="4" aria-label="Observações gerais"></textarea>
+        </form>
+        <div class="ckf-rodape">
+          <p class="ckf-msg" data-ckf-msg role="status"></p>
+          <button type="button" class="ckf-cancelar" data-ckf-fechar>Cancelar</button>
+          <button type="button" class="colab-novo epi-novo" data-ckf-salvar><i data-lucide="save"></i>Salvar check-list</button>
+        </div>
+      </div>`;
+    icons();
+  }
+
+  const msg = (t, erro = false) => { const m = $('[data-ckf-msg]', janela); if (m) { m.textContent = t; m.classList.toggle('is-erro', !!erro); } };
+  const achaColab = (nome) => { const v = String(nome || '').trim().toLowerCase(); return colaboradores().find((c) => String(c.nome || '').trim().toLowerCase() === v) || null; };
+
+  function ler() {
+    const f = $('[data-ckf-form]', janela);
+    const itens = [...f.querySelectorAll('[data-ckf-linha]')].map((tr) => {
+      const extra = tr.hasAttribute('data-extra');
+      const descricao = extra ? $('[data-ckf="desc"]', tr).value.trim() : tr.dataset.desc;
+      const marcado = tr.querySelector('input[type="radio"]:checked');
+      return { tr, descricao, extra, condicao: marcado ? marcado.value : '',
+        observacao: $('[data-ckf="obs"]', tr).value.trim(), ca: $('[data-ckf="ca"]', tr).value.trim(), quantidade: $('[data-ckf="qtd"]', tr).value.trim() };
+    });
+    return {
+      data: $('[data-ckf-data]', f).value,
+      colab: achaColab($('[data-ckf-colab]', f).value),
+      bolsaId: $('[data-ckf-bolsa]', f).value,
+      resp: $('[data-ckf-resp]', f).value.trim(),
+      obs: $('[data-ckf-obs]', f).value.trim(),
+      itens
+    };
+  }
+
+  function conferir(d) {
+    janela.querySelectorAll('.is-falta').forEach((x) => x.classList.remove('is-falta'));
+    const marca = (el) => { el?.classList.add('is-falta'); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+    if (!d.data) { marca($('[data-ckf-data]', janela)); return 'Preencha a data da folha.'; }
+    if (d.data > hojeISO()) { marca($('[data-ckf-data]', janela)); return 'A data da folha não pode ser no futuro.'; }
+    if (!d.colab) { marca($('[data-ckf-colab]', janela)); return 'Escolha o motorista da lista.'; }
+    if (!d.bolsaId) { marca($('[data-ckf-bolsa]', janela)); return 'Escolha o número da bolsa.'; }
+    const falta = d.itens.find((i) => (!i.extra || i.descricao) && !i.condicao);
+    if (falta) { marca(falta.tr); return `Marque a condição de: ${falta.descricao}.`; }
+    const semNome = d.itens.find((i) => i.extra && !i.descricao && (i.condicao || i.observacao || i.ca || i.quantidade));
+    if (semNome) { marca(semNome.tr); return 'Escreva a descrição do outro EPI.'; }
+    if (!d.resp) { marca($('[data-ckf-resp]', janela)); return 'Escreva o nome do responsável.'; }
+    return '';
+  }
+
+  async function salvar() {
+    const botao = $('[data-ckf-salvar]', janela);
+    const d = ler();
+    const problema = conferir(d);
+    if (problema) return msg(problema, true);
+    botao.disabled = true;
+    msg('Salvando…');
+    const { error } = await db().rpc('epi_salvar_checklist', { p: {
+      origem: 'papel', data: d.data, colaborador_id: d.colab.id, bolsa_id: d.bolsaId,
+      responsavel_nome: d.resp, observacoes: d.obs,
+      itens: d.itens.filter((i) => i.descricao).map((i) => ({
+        descricao: i.descricao, extra: i.extra, condicao: i.condicao,
+        observacao: i.condicao === 'na' ? '' : i.observacao, ca: i.condicao === 'na' ? '' : i.ca, quantidade: i.condicao === 'na' ? '' : i.quantidade
+      }))
+    } });
+    if (error) { botao.disabled = false; return msg('Não foi possível salvar: ' + error.message, true); }
+    fechar();
+    window.EPI_CHECKLIST_PC?.abrir?.();
+  }
+
+  function fechar() { janela.hidden = true; janela.innerHTML = ''; }
+
+  janela.addEventListener('click', (e) => {
+    if (e.target === janela || e.target.closest('[data-ckf-fechar]')) return fechar();
+    if (e.target.closest('[data-ckf-salvar]')) salvar();
+  });
+  janela.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.matches('[data-ckf-bolsa]')) {
+      const b = bolsas.find((x) => x.id === t.value);
+      const dono = b?.colaborador_id && colaboradores().find((c) => c.id === b.colaborador_id);
+      const inp = $('[data-ckf-colab]', janela);
+      if (dono && !inp.value.trim()) inp.value = dono.nome;
+    }
+    if (t.matches('[data-ckf-colab]') && !$('[data-ckf-bolsa]', janela).value) {
+      const c = achaColab(t.value);
+      const b = c && bolsas.find((x) => x.colaborador_id === c.id);
+      if (b) $('[data-ckf-bolsa]', janela).value = b.id;
+    }
+    // "Não aplicável" apaga e trava os campos da linha.
+    if (t.matches('input[type="radio"]')) {
+      const tr = t.closest('tr');
+      const na = t.value === 'na';
+      tr.classList.toggle('is-na', na);
+      tr.querySelectorAll('.ckf-in').forEach((i) => { if (i.dataset.ckf !== 'desc') { i.disabled = na; if (na) i.value = ''; } });
+    }
+    if (t.closest('.is-falta')) t.closest('.is-falta').classList.remove('is-falta');
+    if (t.classList.contains('is-falta')) t.classList.remove('is-falta');
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !janela.hidden) fechar(); });
+
+  async function abrir() {
+    if (!admin() || !db()) return;
+    if (!janela.isConnected) document.body.appendChild(janela);
+    const { data } = await db().from('bolsas_epi').select('id,numero,colaborador_id,ativa').order('numero');
+    bolsas = (data || []).filter((b) => b.ativa !== false);
+    montar();
+    janela.hidden = false;
+    $('[data-ckf-data]', janela)?.focus();
+  }
+
+  window.EPI_CHECKLIST_FOLHA = { abrir };
+})();

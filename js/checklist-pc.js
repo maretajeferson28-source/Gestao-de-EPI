@@ -48,7 +48,7 @@
       const [b, { data, error }] = await Promise.all([
         db().from('bolsas_epi').select('id,numero,colaborador_id,ultima_avaliacao_papel,nome_planilha,ativa,colaboradores(nome)').order('numero'),
         db().from('checklists_epi')
-        .select('id,data,colaborador_id,motorista_nome,bolsa_id,numero_bolsa,responsavel_nome,observacoes,assinatura_responsavel_path,assinatura_motorista_path,created_by_email,created_at,checklists_epi_itens(ordem,descricao,extra,observacao,ca,quantidade,condicao)')
+        .select('id,data,origem,colaborador_id,motorista_nome,bolsa_id,numero_bolsa,responsavel_nome,observacoes,assinatura_responsavel_path,assinatura_motorista_path,created_by_email,created_at,checklists_epi_itens(ordem,descricao,extra,observacao,ca,quantidade,condicao)')
         .order('data', { ascending: false }).order('created_at', { ascending: false })]);
       erro = error ? error.message : (b.error ? b.error.message : '');
       if (!error) lista = data || [];
@@ -120,6 +120,7 @@
         <div class="colab-filtros">
           <label class="colab-filtro" data-ckp-f="mes"><select data-ckp-mes aria-label="Filtrar por período"><option value="">Período</option></select><i data-lucide="chevron-down" aria-hidden="true"></i></label>
         </div>
+        <button class="colab-novo epi-novo" type="button" data-ckp-lancar><i data-lucide="file-pen-line" aria-hidden="true"></i>Lançar do papel</button>
       </div>
       <div class="pnd-barra" data-ckp-barra></div>
       <div class="epi-tab-wrap pnd-tab-wrap"><table class="epi-tab pnd-tab ckp-tab" data-ckp-tab></table></div>
@@ -134,6 +135,7 @@
       if (card) { grupoSel = card.dataset.ckpGrupo; pag = 1; menos = 0; return desenhar(); }
       const p = e.target.closest('[data-ckp-pagina]');
       if (p && !p.disabled) { pag = Number(p.dataset.ckpPagina); return desenhar(); }
+      if (e.target.closest('[data-ckp-lancar]')) return window.EPI_CHECKLIST_FOLHA?.abrir();
       const tr = e.target.closest('tr[data-ckp-id]');
       if (tr) abrirDetalhe(tr.dataset.ckpId);
     });
@@ -239,7 +241,7 @@
     const venc = dataBR(somaDias(c.data, PRAZO + TOLERANCIA));
     janela.innerHTML = `<div class="ckd-caixa">
       <header class="ckd-topo">
-        <div><p class="ckd-kicker">Check-list de EPI · ${dataBR(c.data)}</p><h3>${esc(c.motorista_nome)}</h3></div>
+        <div><p class="ckd-kicker">Check-list de EPI · ${dataBR(c.data)}${c.origem === 'papel' ? ' · lançado do papel' : ''}</p><h3>${esc(c.motorista_nome)}</h3></div>
         <button type="button" class="ckd-x" data-ckd-fechar aria-label="Fechar"><i data-lucide="x"></i></button>
       </header>
       <dl class="ckd-dados">
@@ -264,7 +266,8 @@
     const [r, m] = await Promise.all([assinatura(c.assinatura_responsavel_path), assinatura(c.assinatura_motorista_path)]);
     [['r', r], ['m', m]].forEach(([k, url]) => {
       const box = $(`[data-ckd-ass="${k}"]`, janela);
-      if (box) box.innerHTML = url ? `<img src="${esc(url)}" alt="Assinatura">` : '<span>Assinatura indisponível</span>';
+      const papel = !(k === 'r' ? c.assinatura_responsavel_path : c.assinatura_motorista_path);
+      if (box) box.innerHTML = url ? `<img src="${esc(url)}" alt="Assinatura">` : `<span>${papel ? 'Assinado no papel' : 'Assinatura indisponível'}</span>`;
     });
   }
 
