@@ -292,9 +292,16 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-checklist]')) {
     const checklistScript = document.createElement('script');
-    checklistScript.src = 'js/checklist.js?v=20261203-1';
+    checklistScript.src = 'js/checklist.js?v=20261203-2';
     checklistScript.dataset.checklist = 'true';
     document.body.appendChild(checklistScript);
+  }
+
+  if (!document.querySelector('script[data-checklist-pc]')) {
+    const checklistPcScript = document.createElement('script');
+    checklistPcScript.src = 'js/checklist-pc.js?v=20261203-1';
+    checklistPcScript.dataset.checklistPc = 'true';
+    document.body.appendChild(checklistPcScript);
   }
 
   if (!document.querySelector('script[data-termo-captura]')) {

@@ -1,0 +1,237 @@
+(() => {
+  'use strict';
+  // Check-list de EPI — painel de controle no PC (só administrador).
+  // Cartões seletores no padrão da Pendências: check-lists feitos, EPIs a
+  // trocar (do último check-list de cada motorista), motoristas vencidos
+  // (último check-list há mais de 60 dias) e motoristas que nunca fizeram.
+  // Clicar numa linha abre o check-list completo, com as assinaturas.
+  if (window.__EPI_CHECKLIST_PC__) return;
+  window.__EPI_CHECKLIST_PC__ = true;
+
+  const PRAZO = 60;
+  const $ = (sel, r = document) => r.querySelector(sel);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const db = () => { try { return typeof sb !== 'undefined' ? sb : null; } catch (_) { return null; } };
+  const admin = () => { try { return currentIsAdmin === true; } catch (_) { return false; } };
+  const icons = () => window.lucide?.createIcons?.({ attrs: { 'aria-hidden': 'true' } });
+  const fmt = (n) => new Intl.NumberFormat('pt-BR').format(Number(n) || 0);
+  const dataBR = (iso) => { if (!iso) return '—'; const [a, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}/${a}`; };
+  const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const dias = (iso) => Math.round((Date.parse(hojeISO()) - Date.parse(String(iso).slice(0, 10))) / 86400000);
+  const colaboradores = () => { try { return Array.isArray(collaborators) ? collaborators : []; } catch (_) { return []; } };
+  const ehMotorista = (c) => c.ativo !== false && /motorista/i.test(`${c.funcao || ''} ${c.cargo || ''}`);
+  const COND = { ok: ['OK', 'ok'], trocar: ['Trocar', 'trocar'], na: ['N/A', 'na'] };
+
+  const GRUPOS = [
+    { id: 'feitos', cor: 'blue', icone: 'clipboard-check', rot: 'Check-lists feitos',
+      titulo: 'Check-lists feitos', dica: 'Todos os check-lists enviados pelo celular, do mais novo para o mais antigo. Clique numa linha para ver o check-list completo.', ok: 'Nenhum check-list feito ainda.' },
+    { id: 'trocar', cor: 'red', icone: 'repeat', rot: 'EPIs a trocar',
+      titulo: 'EPIs marcados para trocar', dica: 'Do último check-list de cada motorista: o que estava faltando ou ruim na bolsa.', ok: 'Nenhum EPI marcado para trocar.' },
+    { id: 'vencidos', cor: 'orange', icone: 'calendar-x', rot: 'Check-list vencido',
+      titulo: `Motoristas com check-list vencido`, dica: `O último check-list tem mais de ${PRAZO} dias. Precisa inspecionar a bolsa de novo.`, ok: 'Nenhum check-list vencido.' },
+    { id: 'nunca', cor: 'purple', icone: 'user-x', rot: 'Nunca fizeram',
+      titulo: 'Motoristas que nunca fizeram check-list', dica: 'Motoristas ativos sem nenhum check-list de EPI registrado.', ok: 'Todos os motoristas já têm check-list.' }
+  ];
+  const TOM = { red: '#F0444F', orange: '#FF7A1A', purple: '#AD79ED', blue: '#25A3F5', yellow: '#FFB800', green: '#1BD66A' };
+
+  let lista = null, carregando = null, erro = '';
+  let grupoSel = 'feitos', pag = 1, menos = 0;
+
+  async function carregar() {
+    if (!admin() || !db()) return;
+    if (!carregando) carregando = (async () => {
+      const { data, error } = await db().from('checklists_epi')
+        .select('id,data,colaborador_id,motorista_nome,numero_bolsa,responsavel_nome,observacoes,assinatura_responsavel_path,assinatura_motorista_path,created_by_email,created_at,checklists_epi_itens(ordem,descricao,extra,observacao,ca,quantidade,condicao)')
+        .order('data', { ascending: false }).order('created_at', { ascending: false });
+      erro = error ? error.message : '';
+      if (!error) lista = data || [];
+    })().finally(() => { carregando = null; });
+    await carregando;
+  }
+
+  function calcular() {
+    const todos = lista || [];
+    const ultimo = new Map();
+    todos.forEach((c) => { if (!ultimo.has(c.colaborador_id)) ultimo.set(c.colaborador_id, c); });
+    const motoristas = colaboradores().filter(ehMotorista);
+    const mes = hojeISO().slice(0, 7);
+    const trocar = [];
+    ultimo.forEach((c) => (c.checklists_epi_itens || []).filter((i) => i.condicao === 'trocar')
+      .sort((a, b) => a.ordem - b.ordem).forEach((i) => trocar.push({ c, i })));
+    const vencidos = [...ultimo.values()].filter((c) => dias(c.data) > PRAZO && colaboradores().some((x) => x.id === c.colaborador_id && x.ativo !== false));
+    const nunca = motoristas.filter((m) => !ultimo.has(m.id)).sort((a, b) => String(a.nome).localeCompare(b.nome, 'pt-BR'));
+    const emDia = motoristas.filter((m) => ultimo.has(m.id) && dias(ultimo.get(m.id).data) <= PRAZO).length;
+    return {
+      feitos: { n: todos.length, sub: `${fmt(todos.filter((c) => String(c.data).startsWith(mes)).length)} este mês`,
+        cab: ['Data', 'Motorista', 'Bolsa', 'Responsável', 'Resultado'],
+        linhas: todos.map((c) => {
+          const it = c.checklists_epi_itens || [];
+          const t = it.filter((i) => i.condicao === 'trocar').length, o = it.filter((i) => i.condicao === 'ok').length;
+          return { id: c.id, cel: [dataBR(c.data), esc(c.motorista_nome), esc(c.numero_bolsa || '—'), esc(c.responsavel_nome),
+            `<span class="ckp-res"><b class="is-ok">${fmt(o)} OK</b>${t ? `<b class="is-trocar">${fmt(t)} trocar</b>` : ''}</span>`] };
+        }) },
+      trocar: { n: trocar.length, sub: `em ${fmt(new Set(trocar.map((x) => x.c.id)).size)} bolsa(s)`,
+        cab: ['Motorista', 'EPI', 'C.A.', 'Observação', 'Check-list'],
+        linhas: trocar.map(({ c, i }) => ({ id: c.id, cel: [esc(c.motorista_nome), esc(i.descricao) + (i.extra ? ' <em class="ckp-extra">extra</em>' : ''), esc(i.ca || '—'), esc(i.observacao || '—'), dataBR(c.data)] })) },
+      vencidos: { n: vencidos.length, sub: `mais de ${PRAZO} dias`,
+        cab: ['Motorista', 'Último check-list', 'Há quantos dias', 'Bolsa'],
+        linhas: vencidos.sort((a, b) => String(a.data).localeCompare(String(b.data)))
+          .map((c) => ({ id: c.id, cel: [esc(c.motorista_nome), dataBR(c.data), `${fmt(dias(c.data))} dias`, esc(c.numero_bolsa || '—')] })) },
+      nunca: { n: nunca.length, sub: motoristas.length ? `${Math.round((emDia / motoristas.length) * 100)}% em dia` : 'sem motoristas',
+        barra: motoristas.length ? Math.round((emDia / motoristas.length) * 100) : null,
+        cab: ['Motorista', 'Cargo', 'Admissão'],
+        linhas: nunca.map((m) => ({ cel: [esc(m.nome), esc(m.cargo || m.funcao || '—'), dataBR(m.data_admissao)] })) }
+    };
+  }
+
+  function montar(pg) {
+    let raiz = $('.ckp', pg);
+    if (raiz) return raiz;
+    raiz = document.createElement('div');
+    raiz.className = 'pnd ckp';
+    raiz.innerHTML = `
+      <div class="estq-head pnd-head">
+        <span class="estq-head-ic" aria-hidden="true"><i data-lucide="clipboard-check"></i></span>
+        <h2>Check-list de EPI</h2>
+        <p>Inspeção da bolsa dos motoristas, feita no celular a cada ${PRAZO} dias. Clique num cartão para ver a lista.</p>
+      </div>
+      <section class="kpi-grid estq-kpis pnd-kpis" data-ckp-kpis aria-label="Check-list por situação"></section>
+      <div class="pnd-barra" data-ckp-barra></div>
+      <div class="epi-tab-wrap pnd-tab-wrap"><table class="epi-tab pnd-tab ckp-tab" data-ckp-tab></table></div>
+      <footer class="g-employee-footer mov-rodape epi-rodape pnd-rodape" data-ckp-rodape></footer>`;
+    pg.prepend(raiz);
+    raiz.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-ckp-grupo]');
+      if (card) { grupoSel = card.dataset.ckpGrupo; pag = 1; menos = 0; return desenhar(); }
+      const p = e.target.closest('[data-ckp-pagina]');
+      if (p && !p.disabled) { pag = Number(p.dataset.ckpPagina); return desenhar(); }
+      const tr = e.target.closest('tr[data-ckp-id]');
+      if (tr) abrirDetalhe(tr.dataset.ckpId);
+    });
+    raiz.addEventListener('keydown', (e) => {
+      const alvo = e.target.closest('[data-ckp-grupo], tr[data-ckp-id]');
+      if (alvo && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alvo.click(); }
+    });
+    return raiz;
+  }
+
+  function porPagina(raiz) {
+    const wrap = $('.pnd-tab-wrap', raiz);
+    const topo = wrap && wrap.offsetParent ? wrap.getBoundingClientRect().top : 330;
+    const tr = wrap && $('tbody tr', wrap);
+    const alt = Math.max(34, (tr && tr.getBoundingClientRect().height) || 40);
+    return Math.max(5, Math.floor((window.innerHeight - topo - 38 - 50 - 16) / alt) - menos);
+  }
+
+  function desenhar() {
+    const pg = $('.page[data-page-content="checklist"]');
+    if (!pg || !admin()) return;
+    pg.classList.add('ckp-pronta');
+    const raiz = montar(pg);
+    const d = calcular();
+    raiz.querySelector('[data-ckp-kpis]').innerHTML = GRUPOS.map((g) => {
+      const x = d[g.id];
+      return `<article class="kpi-card kpi-card--${g.cor} pnd-kpi${g.id === grupoSel ? ' is-ativo' : ''}" data-ckp-grupo="${g.id}" role="button" tabindex="0" aria-pressed="${g.id === grupoSel}">
+        <div class="kpi-card__icon" aria-hidden="true"><i data-lucide="${g.icone}"></i></div>
+        <div class="kpi-card__body"><p class="kpi-card__label">${esc(g.rot)}</p>
+          <div class="kpi-card__value-row"><strong class="kpi-card__value">${lista ? fmt(x.n) : '…'}</strong></div>
+          <p class="kpi-card__sub">${lista ? esc(x.sub) : 'carregando'}</p>
+          ${x.barra != null && lista ? `<span class="pnd-barrinha" aria-hidden="true"><span style="width:${x.barra}%"></span></span>` : ''}</div>
+      </article>`;
+    }).join('');
+    const g = GRUPOS.find((x) => x.id === grupoSel);
+    const s = d[g.id];
+    raiz.querySelector('[data-ckp-barra]').innerHTML = `
+      <div class="pnd-problema" style="--tone:${TOM[g.cor]}">
+        <h3><span class="pnd-problema-n">${lista ? fmt(s.n) : ''}</span>${esc(g.titulo)}</h3>
+        <p>${esc(erro ? 'Não foi possível carregar: ' + erro : g.dica)}</p>
+      </div>`;
+    const por = porPagina(raiz);
+    const paginas = Math.max(1, Math.ceil(s.linhas.length / por));
+    if (pag > paginas) pag = paginas;
+    const daPagina = s.linhas.slice((pag - 1) * por, pag * por);
+    raiz.querySelector('[data-ckp-tab]').innerHTML = `
+      <thead><tr>${s.cab.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+      <tbody>${daPagina.map((l) => `<tr${l.id ? ` data-ckp-id="${esc(l.id)}" tabindex="0" class="ckp-linha"` : ''}>${l.cel.map((v, i) => `<td>${i === (grupoSel === 'feitos' ? 1 : 0) ? `<strong class="epi-tab-nome">${v}</strong>` : v}</td>`).join('')}</tr>`).join('')
+        || `<tr><td colspan="${s.cab.length}" class="epi-tab-nada"><i data-lucide="${lista ? 'circle-check' : 'loader'}"></i> ${lista ? esc(g.ok) : 'Carregando…'}</td></tr>`}</tbody>`;
+    let ini = Math.max(1, pag - 2); const fim = Math.min(paginas, ini + 4); ini = Math.max(1, fim - 4);
+    let nums = '';
+    for (let p = ini; p <= fim; p++) nums += `<button type="button" class="g-employee-page${p === pag ? ' is-current' : ''}" data-ckp-pagina="${p}"${p === pag ? ' aria-current="page"' : ''} aria-label="Página ${p}">${p}</button>`;
+    raiz.querySelector('[data-ckp-rodape]').innerHTML = `<span class="g-employee-count">Exibindo ${fmt(daPagina.length)} de ${fmt(s.linhas.length)}</span>` + (paginas > 1 ? `<nav class="g-employee-pagination" aria-label="Páginas">
+      <button type="button" class="g-employee-page" data-ckp-pagina="${pag - 1}"${pag <= 1 ? ' disabled' : ''} aria-label="Página anterior"><i data-lucide="chevron-left"></i></button>${nums}
+      <button type="button" class="g-employee-page" data-ckp-pagina="${pag + 1}"${pag >= paginas ? ' disabled' : ''} aria-label="Próxima página"><i data-lucide="chevron-right"></i></button></nav>` : '');
+    icons();
+    const c = $('.content');
+    if (c && pg.classList.contains('active') && c.scrollHeight > c.clientHeight + 1 && por > 5 && menos < 6) { menos++; desenhar(); }
+  }
+
+  // ---- Detalhe: o check-list inteiro, com as assinaturas ----
+  const janela = document.createElement('div');
+  janela.className = 'ckd';
+  janela.hidden = true;
+  janela.setAttribute('role', 'dialog');
+  janela.setAttribute('aria-modal', 'true');
+  janela.setAttribute('aria-label', 'Check-list de EPI');
+  janela.addEventListener('click', (e) => { if (e.target === janela || e.target.closest('[data-ckd-fechar]')) fecharDetalhe(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !janela.hidden) fecharDetalhe(); });
+  function fecharDetalhe() { janela.hidden = true; janela.innerHTML = ''; }
+
+  async function assinatura(path) {
+    if (!path) return '';
+    const { data } = await db().storage.from('checklists-epi').createSignedUrl(path, 600);
+    return data?.signedUrl || '';
+  }
+
+  async function abrirDetalhe(id) {
+    const c = (lista || []).find((x) => x.id === id);
+    if (!c) return;
+    if (!janela.isConnected) document.body.appendChild(janela);
+    const itens = [...(c.checklists_epi_itens || [])].sort((a, b) => a.ordem - b.ordem);
+    const fixos = itens.filter((i) => !i.extra), extras = itens.filter((i) => i.extra);
+    const linha = (i) => `<tr class="is-${i.condicao}"><td><strong>${esc(i.descricao)}</strong></td>
+      <td><span class="ckd-cond is-${i.condicao}">${COND[i.condicao]?.[0] || '—'}</span></td>
+      <td>${esc(i.ca || '—')}</td><td>${i.quantidade != null ? fmt(i.quantidade) : '—'}</td><td>${esc(i.observacao || '—')}</td></tr>`;
+    const tabela = (arr) => `<table class="ckd-tab"><thead><tr><th>Descrição</th><th>Condição</th><th>C.A.</th><th>Qtde.</th><th>Observação</th></tr></thead><tbody>${arr.map(linha).join('')}</tbody></table>`;
+    const venc = new Date(Date.parse(String(c.data).slice(0, 10) + 'T12:00:00') + PRAZO * 86400000).toLocaleDateString('pt-BR');
+    janela.innerHTML = `<div class="ckd-caixa">
+      <header class="ckd-topo">
+        <div><p class="ckd-kicker">Check-list de EPI · ${dataBR(c.data)}</p><h3>${esc(c.motorista_nome)}</h3></div>
+        <button type="button" class="ckd-x" data-ckd-fechar aria-label="Fechar"><i data-lucide="x"></i></button>
+      </header>
+      <dl class="ckd-dados">
+        <div><dt>Número da bolsa</dt><dd>${esc(c.numero_bolsa || '—')}</dd></div>
+        <div><dt>Responsável</dt><dd>${esc(c.responsavel_nome)}</dd></div>
+        <div><dt>Próxima inspeção</dt><dd>${venc}</dd></div>
+        <div><dt>Enviado por</dt><dd>${esc(c.created_by_email || '—')}</dd></div>
+      </dl>
+      <h4>Equipamentos de proteção individual</h4>
+      ${tabela(fixos)}
+      ${extras.length ? `<h4>Outros EPIs na bolsa</h4>${tabela(extras)}` : ''}
+      ${c.observacoes ? `<h4>Observações gerais</h4><p class="ckd-obs">${esc(c.observacoes)}</p>` : ''}
+      <h4>Assinaturas</h4>
+      <div class="ckd-assina">
+        <figure><div class="ckd-img" data-ckd-ass="r"></div><figcaption>${esc(c.responsavel_nome)}<small>Responsável</small></figcaption></figure>
+        <figure><div class="ckd-img" data-ckd-ass="m"></div><figcaption>${esc(c.motorista_nome)}<small>Motorista</small></figcaption></figure>
+      </div>
+    </div>`;
+    janela.hidden = false;
+    icons();
+    $('.ckd-x', janela)?.focus();
+    const [r, m] = await Promise.all([assinatura(c.assinatura_responsavel_path), assinatura(c.assinatura_motorista_path)]);
+    [['r', r], ['m', m]].forEach(([k, url]) => {
+      const box = $(`[data-ckd-ass="${k}"]`, janela);
+      if (box) box.innerHTML = url ? `<img src="${esc(url)}" alt="Assinatura">` : '<span>Assinatura indisponível</span>';
+    });
+  }
+
+  async function abrir() {
+    desenhar();
+    await carregar();
+    desenhar();
+  }
+
+  window.addEventListener('epi:data-loaded', () => { if ($('.page[data-page-content="checklist"].active') && window.matchMedia('(min-width:721px)').matches) abrir(); });
+  let t = null;
+  window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if ($('.page[data-page-content="checklist"].active .ckp')) { menos = 0; desenhar(); } }, 150); });
+  window.EPI_CHECKLIST_PC = { abrir };
+})();

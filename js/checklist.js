@@ -64,7 +64,7 @@
     if (!box) { box = document.createElement('div'); box.className = 'ckl'; pg.appendChild(box); }
     const mostrarForm = celular.matches || !admin();
     pg.classList.toggle('ckl-form-on', mostrarForm);
-    if (!mostrarForm) { box.innerHTML = ''; return; }
+    if (!mostrarForm) { box.innerHTML = ''; return window.EPI_CHECKLIST_PC?.abrir(pg); }
     if (!pode()) { box.innerHTML = '<p class="ckl-aviso">Você não tem permissão para fazer check-list.</p>'; return; }
     if (!estado) estado = novoEstado();
     const fixos = estado.itens.filter((i) => !i.extra).length;
