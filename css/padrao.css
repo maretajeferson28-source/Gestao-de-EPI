@@ -5212,7 +5212,7 @@
 
 /* ---- Check-list: folha do papel lançada no PC (js/checklist-folha.js) ---- */
 .ckf{position:fixed;inset:0;z-index:3200;display:flex;justify-content:center;align-items:flex-start;padding:18px 24px;overflow:auto;background:rgba(3,6,9,.78);backdrop-filter:blur(3px)}
-.ckf[hidden]{display:none}
+.ckf[hidden],.ckf [hidden]{display:none!important}
 .ckf-caixa{width:min(900px,100%);display:flex;flex-direction:column;border-radius:14px;overflow:clip;box-shadow:0 24px 60px rgba(0,0,0,.6);background:#0F1419;border:1px solid rgba(255,255,255,.08)}
 .ckf-barra{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font:600 14px/1 Inter,"Segoe UI",sans-serif;color:#fff}
 .ckf-barra strong{display:inline-flex;align-items:center;gap:8px}

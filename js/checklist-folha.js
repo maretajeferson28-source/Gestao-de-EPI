@@ -25,6 +25,7 @@
   const EXTRAS = 5;
 
   let bolsas = [];
+  let editId = null; // id do check-list do papel em edição
   const janela = document.createElement('div');
   janela.className = 'ckf';
   janela.hidden = true;
@@ -79,7 +80,7 @@
             <datalist id="ckfColabs">${colaboradores().map((c) => `<option value="${esc(c.nome)}">${c.ativo === false ? 'desligado' : ''}</option>`).join('')}</datalist>
           </div>
           <div class="ckf-linha"><span>Número da bolsa:</span>
-            <select class="ckf-in" data-ckf-bolsa aria-label="Número da bolsa"><option value="">—</option>${bolsas.map((b) => `<option value="${esc(b.id)}">${String(b.numero).padStart(2, '0')}</option>`).join('')}</select>
+            <select class="ckf-in" data-ckf-bolsa aria-label="Número da bolsa"><option value="">Sem número</option>${bolsas.map((b) => `<option value="${esc(b.id)}">${String(b.numero).padStart(2, '0')}</option>`).join('')}</select>
           </div>
 
           <div class="ckf-faixa">Item 02 – EQUIPAMENTOS DE PROTEÇÃO INDIVIDUAL</div>
@@ -135,7 +136,6 @@
     if (!d.data) { marca($('[data-ckf-data]', janela)); return 'Preencha a data da folha.'; }
     if (d.data > hojeISO()) { marca($('[data-ckf-data]', janela)); return 'A data da folha não pode ser no futuro.'; }
     if (!d.nome) { marca($('[data-ckf-colab]', janela)); return 'Escreva o nome do motorista.'; }
-    if (!d.bolsaId) { marca($('[data-ckf-bolsa]', janela)); return 'Escolha o número da bolsa.'; }
     const falta = d.itens.find((i) => (!i.extra || i.descricao) && !i.condicao);
     if (falta) { marca(falta.tr); return `Marque a condição de: ${falta.descricao}.`; }
     const semNome = d.itens.find((i) => i.extra && !i.descricao && (i.condicao || i.observacao || i.ca || i.quantidade));
@@ -152,7 +152,7 @@
     botao.disabled = true;
     msg('Salvando…');
     const { error } = await db().rpc('epi_salvar_checklist', { p: {
-      origem: 'papel', data: d.data, colaborador_id: d.colab?.id || null, motorista_nome: d.nome, bolsa_id: d.bolsaId,
+      ...(editId ? { id: editId } : {}), origem: 'papel', data: d.data, colaborador_id: d.colab?.id || null, motorista_nome: d.nome, bolsa_id: d.bolsaId || null,
       responsavel_nome: d.resp, observacoes: d.obs,
       itens: d.itens.filter((i) => i.descricao).map((i) => ({
         descricao: i.descricao, extra: i.extra, condicao: i.condicao,
@@ -164,7 +164,7 @@
     window.EPI_CHECKLIST_PC?.abrir?.();
   }
 
-  function fechar() { janela.hidden = true; janela.innerHTML = ''; janela.classList.remove('is-leitura'); }
+  function fechar() { janela.hidden = true; janela.innerHTML = ''; janela.classList.remove('is-leitura'); editId = null; }
 
   janela.addEventListener('click', (e) => {
     // Lançando: clicar fora não fecha; X e Cancelar perguntam antes de descartar.
@@ -175,6 +175,7 @@
     if (e.target === janela) return leitura ? fechar() : undefined;
     if (e.target.closest('[data-ckf-fechar]')) return leitura ? fechar() : perguntarDescartar();
     if (e.target.closest('[data-ckf-salvar]')) salvar();
+    if (e.target.closest('[data-ckf-editar]')) editar();
     if (e.target.closest('[data-ckf-mais]')) {
       const corpo = $('[data-ckf-extras]', janela);
       corpo.insertAdjacentHTML('beforeend', linhaExtra(corpo.children.length));
@@ -217,9 +218,9 @@
       <div class="ckf-conf" data-ckf-conf role="alertdialog" aria-modal="true" aria-labelledby="ckfConfTit">
         <div class="ckf-conf-caixa">
           <h4 id="ckfConfTit">Sair sem salvar?</h4>
-          <p>O que você preencheu nesta folha vai ser perdido.</p>
+          <p>${editId ? 'As alterações desta folha vão ser perdidas.' : 'O que você preencheu nesta folha vai ser perdido.'}</p>
           <div class="ckf-conf-botoes">
-            <button type="button" class="ckf-cancelar" data-ckf-conf-nao>Continuar preenchendo</button>
+            <button type="button" class="ckf-cancelar" data-ckf-conf-nao>${editId ? 'Continuar editando' : 'Continuar preenchendo'}</button>
             <button type="button" class="ckf-conf-sair" data-ckf-conf-sim>Sair sem salvar</button>
           </div>
         </div>
@@ -227,27 +228,32 @@
     $('[data-ckf-conf-nao]', janela)?.focus();
   }
 
+  async function carregarBolsas(manter) {
+    const { data } = await db().from('bolsas_epi').select('id,numero,colaborador_id,ativa').order('numero');
+    bolsas = (data || []).filter((b) => b.ativa !== false || b.id === manter);
+  }
+
   async function abrir() {
     if (!admin() || !db()) return;
     if (!janela.isConnected) document.body.appendChild(janela);
-    const { data } = await db().from('bolsas_epi').select('id,numero,colaborador_id,ativa').order('numero');
-    bolsas = (data || []).filter((b) => b.ativa !== false);
+    await carregarBolsas();
     montar();
     janela.hidden = false;
     $('[data-ckf-data]', janela)?.focus();
   }
 
   // Check-list do papel já salvo: a mesma folha, preenchida e só para leitura.
-  function ver(c) {
-    if (!c) return;
+  async function ver(c) {
+    if (!c || !db()) return;
     if (!janela.isConnected) document.body.appendChild(janela);
-    bolsas = c.numero_bolsa ? [{ id: 'salva', numero: c.numero_bolsa }] : [];
+    await carregarBolsas(c.bolsa_id);
+    editId = null;
     montar();
     const f = $('[data-ckf-form]', janela);
     const num = (v) => v == null || v === '' ? '' : String(v).replace('.', ',');
     $('[data-ckf-data]', f).value = c.data || '';
     $('[data-ckf-colab]', f).value = c.motorista_nome || '';
-    $('[data-ckf-bolsa]', f).value = c.numero_bolsa ? 'salva' : '';
+    $('[data-ckf-bolsa]', f).value = c.bolsa_id || '';
     $('[data-ckf-resp]', f).value = c.responsavel_nome || '';
     $('[data-ckf-obs]', f).value = c.observacoes || '';
     const itens = [...(c.checklists_epi_itens || [])].sort((a, b) => a.ordem - b.ordem);
@@ -268,14 +274,32 @@
     // inert trava tudo sem deixar as marcações apagadas como no disabled.
     f.inert = true;
     janela.classList.add('is-leitura');
-    $('[data-ckf-mais]', f)?.remove();
+    janela.dataset.ckfId = c.id;
+    $('[data-ckf-mais]', f).hidden = true;
     $('.ckf-barra strong', janela).innerHTML = `<i data-lucide="file-text"></i>Check-list lançado do papel`;
-    $('[data-ckf-salvar]', janela)?.remove();
+    $('[data-ckf-salvar]', janela).hidden = true;
     const fechar = $('.ckf-rodape [data-ckf-fechar]', janela);
     if (fechar) fechar.textContent = 'Fechar';
+    if (admin()) fechar?.insertAdjacentHTML('afterend', '<button type="button" class="colab-novo epi-novo" data-ckf-editar><i data-lucide="pencil"></i>Editar</button>');
     icons();
     janela.hidden = false;
     fechar?.focus();
+  }
+
+  // Da leitura para a edição: destrava a folha e o salvar regrava o mesmo check-list.
+  function editar() {
+    const f = $('[data-ckf-form]', janela);
+    editId = janela.dataset.ckfId;
+    f.inert = false;
+    janela.classList.remove('is-leitura');
+    f.querySelectorAll('tr.is-na .ckf-in').forEach((i) => { if (i.dataset.ckf !== 'desc') i.disabled = true; });
+    $('[data-ckf-mais]', f).hidden = false;
+    $('[data-ckf-editar]', janela)?.remove();
+    $('[data-ckf-salvar]', janela).hidden = false;
+    $('.ckf-rodape [data-ckf-fechar]', janela).textContent = 'Cancelar';
+    $('.ckf-barra strong', janela).innerHTML = `<i data-lucide="file-pen-line"></i>Editar check-list do papel`;
+    icons();
+    $('[data-ckf-data]', f)?.focus();
   }
 
   window.EPI_CHECKLIST_FOLHA = { abrir, ver };
