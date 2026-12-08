@@ -167,7 +167,13 @@
   function fechar() { janela.hidden = true; janela.innerHTML = ''; janela.classList.remove('is-leitura'); }
 
   janela.addEventListener('click', (e) => {
-    if (e.target === janela || e.target.closest('[data-ckf-fechar]')) return fechar();
+    // Lançando: clicar fora não fecha; X e Cancelar perguntam antes de descartar.
+    // Só leitura: fecha direto, não há nada a perder.
+    const leitura = janela.classList.contains('is-leitura');
+    if (e.target.closest('[data-ckf-conf-nao]')) return $('[data-ckf-conf]', janela)?.remove();
+    if (e.target.closest('[data-ckf-conf-sim]')) return fechar();
+    if (e.target === janela) return leitura ? fechar() : undefined;
+    if (e.target.closest('[data-ckf-fechar]')) return leitura ? fechar() : perguntarDescartar();
     if (e.target.closest('[data-ckf-salvar]')) salvar();
     if (e.target.closest('[data-ckf-mais]')) {
       const corpo = $('[data-ckf-extras]', janela);
@@ -198,7 +204,28 @@
     if (t.closest('.is-falta')) t.closest('.is-falta').classList.remove('is-falta');
     if (t.classList.contains('is-falta')) t.classList.remove('is-falta');
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !janela.hidden) fechar(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || janela.hidden) return;
+    if (janela.classList.contains('is-leitura')) return fechar();
+    const conf = $('[data-ckf-conf]', janela);
+    if (conf) conf.remove(); else perguntarDescartar();
+  });
+
+  function perguntarDescartar() {
+    if ($('[data-ckf-conf]', janela)) return;
+    janela.insertAdjacentHTML('beforeend', `
+      <div class="ckf-conf" data-ckf-conf role="alertdialog" aria-modal="true" aria-labelledby="ckfConfTit">
+        <div class="ckf-conf-caixa">
+          <h4 id="ckfConfTit">Sair sem salvar?</h4>
+          <p>O que você preencheu nesta folha vai ser perdido.</p>
+          <div class="ckf-conf-botoes">
+            <button type="button" class="ckf-cancelar" data-ckf-conf-nao>Continuar preenchendo</button>
+            <button type="button" class="ckf-conf-sair" data-ckf-conf-sim>Sair sem salvar</button>
+          </div>
+        </div>
+      </div>`);
+    $('[data-ckf-conf-nao]', janela)?.focus();
+  }
 
   async function abrir() {
     if (!admin() || !db()) return;

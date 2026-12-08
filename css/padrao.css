@@ -5275,6 +5275,13 @@
 .ckf-rodape{display:flex;align-items:center;gap:10px;padding:12px 14px}
 .ckf-msg{flex:1;margin:0;font:500 13px/1.3 Inter,sans-serif;color:#5BEA98}
 .ckf-msg.is-erro{color:#FF7C84}
+.ckf-conf{position:fixed;inset:0;z-index:3300;display:grid;place-items:center;padding:16px;background:rgba(3,6,9,.6)}
+.ckf-conf-caixa{width:min(380px,100%);padding:20px;border-radius:12px;background:#121820;border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.ckf-conf-caixa h4{margin:0 0 6px;color:#F3F6F9;font:700 16px/1.3 Inter,sans-serif}
+.ckf-conf-caixa p{margin:0 0 16px;color:#AEB9C5;font:400 13px/1.45 Inter,sans-serif}
+.ckf-conf-botoes{display:flex;justify-content:flex-end;gap:8px}
+.ckf-conf-sair{height:32px;padding:0 14px;border-radius:8px;border:1px solid #E53945;background:#E53945;color:#fff;font:600 13px/1 Inter,sans-serif;cursor:pointer}
+.ckf-conf-sair:hover{background:#C92F3B}
 .ckf-cancelar{height:32px;padding:0 14px;border-radius:8px;border:1px solid #2E3844;background:#0E1319;color:#C9D3DD;font:600 13px/1 Inter,sans-serif;cursor:pointer}
 .ckf-rodape .colab-novo:disabled{opacity:.6}
 .ckp-filtros{padding-top:10px}
