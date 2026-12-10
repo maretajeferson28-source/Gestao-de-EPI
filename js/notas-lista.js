@@ -35,12 +35,12 @@
     const cli = db();
     if (!cli) return;
     const { data, error } = await cli.from('nfe_entradas')
-      .select('id,numero,serie,emitente_nome,emitente_documento,chave_acesso,data_emissao,valor_total,status,created_at,nfe_entrada_itens(quantidade_estoque,epi_id)')
+      .select('id,numero,serie,emitente_nome,emitente_documento,chave_acesso,data_emissao,valor_total,status,created_at,nfe_entrada_itens(quantidade_estoque,epi_id,dados)')
       .order('data_emissao', { ascending: false });
     if (error) { console.error('[Notas]', error); }
     notas = (data || []).map((n) => {
       const itens = n.nfe_entrada_itens || [];
-      return { ...n, linhas: itens.length, noEstoque: itens.reduce((t, i) => t + (Number(i.quantidade_estoque) || 0), 0), pendentes: itens.filter((i) => !i.epi_id).length };
+      return { ...n, linhas: itens.length, noEstoque: itens.reduce((t, i) => t + (Number(i.quantidade_estoque) || 0), 0), pendentes: itens.filter((i) => !i.epi_id && !i.dados?.fora).length };
     });
     carregado = true;
     desenhar();
@@ -203,17 +203,18 @@
   const salva = { id: null, itens: [], original: '', editando: false, salvando: false, pendentes: 0, msg: '' };
   const fmtQ = (n) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 }).format(Number(n) || 0);
   const codigo = (c) => (c ? (/^CI-/i.test(c) ? c : 'C.A. ' + c) : '');
-  const retrato = () => JSON.stringify(salva.itens.map((i) => [i.id, i.epi_id || null, i.ca || null, i.qtd ?? null]));
+  const retrato = () => JSON.stringify(salva.itens.map((i) => [i.id, i.epi_id || null, i.ca || null, i.qtd ?? null, !!i.fora]));
+  const FORA = '__fora__'; // valor da opção "Não é EPI / fica fora" no select de EPI
   const mudou = () => retrato() !== salva.original;
   async function carregarSalva(id) {
     salva.id = id; salva.editando = false; salva.msg = '';
     const { data, error } = await db().from('nfe_entrada_itens')
-      .select('id,indice,codigo_produto,descricao,unidade,quantidade,quantidade_estoque,ca_detectado,epi_id')
+      .select('id,indice,codigo_produto,descricao,unidade,quantidade,quantidade_estoque,ca_detectado,epi_id,dados')
       .eq('nfe_entrada_id', id).order('indice');
     if (error) throw error;
-    salva.itens = (data || []).map((i) => ({ ...i, ca: i.ca_detectado || '', qtd: i.quantidade_estoque }));
+    salva.itens = (data || []).map((i) => ({ ...i, ca: i.ca_detectado || '', qtd: i.quantidade_estoque, fora: !i.epi_id && !!i.dados?.fora }));
     salva.original = retrato();
-    salva.pendentes = salva.itens.filter((i) => !i.epi_id).length;
+    salva.pendentes = salva.itens.filter((i) => !i.epi_id && !i.fora).length;
     desenharSalva();
   }
   function desenharSalva() {
@@ -222,21 +223,21 @@
     if (!salva.id) { box.innerHTML = ''; return; }
     const ed = salva.editando, cat = catalogo();
     const total = salva.itens.reduce((t, i) => t + (i.epi_id ? Number(i.qtd) || 0 : 0), 0);
-    const pend = salva.itens.filter((i) => !i.epi_id).length;
+    const pend = salva.itens.filter((i) => !i.epi_id && !i.fora).length;
     const linhas = salva.itens.map((i, k) => {
       const epi = cat.find((e) => e.id === i.epi_id) || (i.epi_id ? { id: i.epi_id, nome: 'EPI desativado' } : null);
       const vars = i.epi_id ? variantesDe(i.epi_id) : [];
       const falta = i.epi_id && !(Number(i.qtd) > 0);
-      const sit = !i.epi_id ? ['sem', 'Fora do estoque'] : falta ? ['atencao', 'Falta quantidade'] : ['ok', 'Ligado'];
+      const sit = i.fora ? ['naoepi', 'Não é EPI'] : !i.epi_id ? ['sem', 'Sem vínculo'] : falta ? ['atencao', 'Falta quantidade'] : ['ok', 'Ligado'];
       let cEpi, cCa, cQtd;
       if (ed) {
         const opEpi = cat.some((e) => e.id === i.epi_id) || !epi ? '' : `<option value="${esc(epi.id)}" selected>${esc(epi.nome)}</option>`;
-        cEpi = `<select data-nfl-s-epi="${k}" aria-label="EPI da linha ${i.indice}"><option value="">Sem vínculo / fora do estoque</option>${opEpi}${cat.map((e) => `<option value="${esc(e.id)}"${e.id === i.epi_id ? ' selected' : ''}>${esc(e.nome)}</option>`).join('')}</select>`;
+        cEpi = `<select data-nfl-s-epi="${k}" aria-label="EPI da linha ${i.indice}"><option value="">Sem vínculo</option><option value="${FORA}"${i.fora ? ' selected' : ''}>Não é EPI / fica fora</option>${opEpi}${cat.map((e) => `<option value="${esc(e.id)}"${e.id === i.epi_id ? ' selected' : ''}>${esc(e.nome)}</option>`).join('')}</select>`;
         const extra = i.ca && !vars.some((v) => String(v.ca) === i.ca) ? `<option value="${esc(i.ca)}" selected>${esc(codigo(i.ca))}</option>` : '';
         cCa = `<select data-nfl-s-ca="${k}" aria-label="C.A. da linha ${i.indice}"${i.epi_id ? '' : ' disabled'}><option value="">Sem C.A.</option>${extra}${vars.map((v) => `<option value="${esc(v.ca)}"${String(v.ca) === i.ca ? ' selected' : ''}>${esc(codigo(String(v.ca)))}${v.ativo === false ? ' (desativado)' : ''}</option>`).join('')}</select>`;
         cQtd = `<input type="number" min="0.0001" step="any" data-nfl-s-qtd="${k}" value="${i.epi_id ? esc(i.qtd ?? '') : ''}" placeholder="Informar" aria-label="Quantidade para estoque da linha ${i.indice}"${i.epi_id ? '' : ' disabled'}>`;
       } else {
-        cEpi = epi ? esc(epi.nome) : '<span class="nfe-conf-vazio">Sem vínculo</span>';
+        cEpi = epi ? esc(epi.nome) : `<span class="nfe-conf-vazio">${i.fora ? 'Não é EPI' : 'Sem vínculo'}</span>`;
         cCa = i.ca ? esc(codigo(i.ca)) : '<span class="nfe-conf-vazio">—</span>';
         cQtd = i.epi_id && i.qtd != null ? fmtQ(i.qtd) : '<span class="nfe-conf-vazio">—</span>';
       }
@@ -265,7 +266,8 @@
       const s = e.target;
       if (s.dataset.nflSEpi != null) {
         const i = salva.itens[Number(s.dataset.nflSEpi)];
-        i.epi_id = s.value || null;
+        i.fora = s.value === FORA;
+        i.epi_id = s.value && !i.fora ? s.value : null;
         const vars = i.epi_id ? variantesDe(i.epi_id).filter((v) => v.ativo !== false) : [];
         i.ca = vars.length === 1 ? String(vars[0].ca) : '';
         i.qtd = i.epi_id ? (i.qtd ?? i.quantidade) : null;
@@ -292,7 +294,7 @@
       if (salva.itens.some((i) => i.epi_id && !(Number(i.qtd) > 0))) { salva.msg = '!Informe a quantidade para estoque de cada linha ligada a um EPI.'; return desenharSalva(); }
       salva.salvando = true; desenharSalva();
       try {
-        const { data, error } = await db().rpc('epi_nfe_editar_itens', { p_nota: salva.id, p_itens: salva.itens.map((i) => ({ id: i.id, epi_id: i.epi_id || null, ca: i.epi_id ? (i.ca || null) : null, quantidade_estoque: i.epi_id ? i.qtd : null })) });
+        const { data, error } = await db().rpc('epi_nfe_editar_itens', { p_nota: salva.id, p_itens: salva.itens.map((i) => ({ id: i.id, epi_id: i.epi_id || null, ca: i.epi_id ? (i.ca || null) : null, quantidade_estoque: i.epi_id ? i.qtd : null, fora: !i.epi_id && !!i.fora })) });
         if (error) throw error;
         salva.salvando = false;
         await carregarSalva(salva.id);
