@@ -5,7 +5,8 @@
   // 4 cards à esquerda, barra com busca e filtros, tabela com páginas).
   // "Importar XML" mostra a importação de sempre (js/nfe.js), com "Voltar às
   // notas". "Ver nota" abre a DANFE de uma nota já importada (XML guardado).
-  // Só lê dados.
+  // Ao ver uma nota, a aba Conferência mostra o que está salvo (EPI, C.A./C.I.
+  // e quantidade por linha) e o admin pode editar (epi_nfe_editar_itens).
   if (window.__EPI_NOTAS_LISTA__) return;
   window.__EPI_NOTAS_LISTA__ = true;
 
@@ -16,6 +17,9 @@
   const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const db = () => { try { return typeof sb !== 'undefined' ? sb : null; } catch (_) { return null; } };
   const icons = () => window.lucide?.createIcons?.({ attrs: { 'aria-hidden': 'true' } });
+  const admin = () => { try { return currentIsAdmin === true; } catch (_) { return false; } };
+  const catalogo = () => { try { return epiCatalog.filter((e) => e.ativo !== false); } catch (_) { return []; } };
+  const variantesDe = (id) => { try { return epiVariants.filter((v) => v.epi_id === id); } catch (_) { return []; } };
   const pagina = () => document.querySelector('.page[data-page-content="notas"]');
   const cnpj = (v) => { const d = String(v || '').replace(/\D/g, ''); return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : (v || ''); };
   const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -66,7 +70,7 @@
     if (layout && stage) {
       const dir = document.createElement('div');
       dir.className = 'nfl-imp-dir';
-      dir.innerHTML = '<div class="nfl-aviso" id="nfeAvisoSlot" hidden></div><div class="nfl-review" id="nfeReviewSlot"></div>';
+      dir.innerHTML = '<div class="nfl-aviso" id="nfeAvisoSlot" hidden></div><div class="nfl-review" id="nfeReviewSlot"></div><div class="nfl-review nfl-salva" data-nfl-salva></div>';
       stage.before(dir);
       dir.appendChild(stage);
     }
@@ -113,7 +117,12 @@
     const alternaSem = () => { if (semCard.classList.contains('is-vazio')) return; filtro.sem = !filtro.sem; pag = 1; menos = 0; desenhar(); };
     semCard.addEventListener('click', alternaSem);
     semCard.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternaSem(); } });
-    $('[data-nfl-voltar]', imp).addEventListener('click', () => { irPara('lista'); carregar(); });
+    $('[data-nfl-voltar]', imp).addEventListener('click', () => {
+      if (salva.editando && mudou() && !confirm('Sair sem salvar as alterações desta nota?')) return;
+      salva.id = null; salva.editando = false;
+      irPara('lista'); carregar();
+    });
+    ligarSalva($('[data-nfl-salva]', imp));
     $('[data-nfl-rodape]', lista).addEventListener('click', (e) => { const b = e.target.closest('[data-nfl-pagina]'); if (b && !b.disabled) { pag = Number(b.dataset.nflPagina); desenhar(); } });
     $('[data-nfl-body]', lista).addEventListener('click', (e) => {
       const ver = e.target.closest('[data-nfl-ver]');
@@ -148,7 +157,7 @@
       aviso.hidden = !ja || vista === 'ver';
       aviso.innerHTML = ja ? `<i data-lucide="info"></i><span><b>Esta nota já foi importada</b> em ${dataTxt(ja.created_at)} (NF ${esc(ja.numero || '')}, ${dinheiro(ja.valor_total)}). Salvar de novo só atualiza a entrada, não soma o estoque duas vezes.</span>` : '';
     }
-    if (tem) aba(vista === 'ver' ? 'nota' : 'conf');
+    if (tem) aba(vista === 'ver' && !salva.pendentes ? 'nota' : 'conf');
     icons();
   }
   window.addEventListener('epi:nfe-selected', () => setTimeout(notaCarregada, 0));
@@ -179,6 +188,7 @@
   }
   async function verNota(id) {
     try {
+      await carregarSalva(id);
       const n = await xmlDa(id);
       const inp = document.getElementById('nfeFileInput');
       if (!inp || !n?.xml_original) return;
@@ -189,6 +199,114 @@
       inp.dispatchEvent(new Event('change', { bubbles: true }));
     } catch (err) { console.error(err); alert('Não foi possível abrir a nota: ' + (err.message || err)); }
   }
+  // ---- Conferência salva de uma nota já importada (ver / editar) ----
+  const salva = { id: null, itens: [], original: '', editando: false, salvando: false, pendentes: 0, msg: '' };
+  const fmtQ = (n) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 }).format(Number(n) || 0);
+  const codigo = (c) => (c ? (/^CI-/i.test(c) ? c : 'C.A. ' + c) : '');
+  const retrato = () => JSON.stringify(salva.itens.map((i) => [i.id, i.epi_id || null, i.ca || null, i.qtd ?? null]));
+  const mudou = () => retrato() !== salva.original;
+  async function carregarSalva(id) {
+    salva.id = id; salva.editando = false; salva.msg = '';
+    const { data, error } = await db().from('nfe_entrada_itens')
+      .select('id,indice,codigo_produto,descricao,unidade,quantidade,quantidade_estoque,ca_detectado,epi_id')
+      .eq('nfe_entrada_id', id).order('indice');
+    if (error) throw error;
+    salva.itens = (data || []).map((i) => ({ ...i, ca: i.ca_detectado || '', qtd: i.quantidade_estoque }));
+    salva.original = retrato();
+    salva.pendentes = salva.itens.filter((i) => !i.epi_id).length;
+    desenharSalva();
+  }
+  function desenharSalva() {
+    const box = $('[data-nfl-salva]', pagina());
+    if (!box) return;
+    if (!salva.id) { box.innerHTML = ''; return; }
+    const ed = salva.editando, cat = catalogo();
+    const total = salva.itens.reduce((t, i) => t + (i.epi_id ? Number(i.qtd) || 0 : 0), 0);
+    const pend = salva.itens.filter((i) => !i.epi_id).length;
+    const linhas = salva.itens.map((i, k) => {
+      const epi = cat.find((e) => e.id === i.epi_id) || (i.epi_id ? { id: i.epi_id, nome: 'EPI desativado' } : null);
+      const vars = i.epi_id ? variantesDe(i.epi_id) : [];
+      const falta = i.epi_id && !(Number(i.qtd) > 0);
+      const sit = !i.epi_id ? ['sem', 'Fora do estoque'] : falta ? ['atencao', 'Falta quantidade'] : ['ok', 'Ligado'];
+      let cEpi, cCa, cQtd;
+      if (ed) {
+        const opEpi = cat.some((e) => e.id === i.epi_id) || !epi ? '' : `<option value="${esc(epi.id)}" selected>${esc(epi.nome)}</option>`;
+        cEpi = `<select data-nfl-s-epi="${k}" aria-label="EPI da linha ${i.indice}"><option value="">Sem vínculo / fora do estoque</option>${opEpi}${cat.map((e) => `<option value="${esc(e.id)}"${e.id === i.epi_id ? ' selected' : ''}>${esc(e.nome)}</option>`).join('')}</select>`;
+        const extra = i.ca && !vars.some((v) => String(v.ca) === i.ca) ? `<option value="${esc(i.ca)}" selected>${esc(codigo(i.ca))}</option>` : '';
+        cCa = `<select data-nfl-s-ca="${k}" aria-label="C.A. da linha ${i.indice}"${i.epi_id ? '' : ' disabled'}><option value="">Sem C.A.</option>${extra}${vars.map((v) => `<option value="${esc(v.ca)}"${String(v.ca) === i.ca ? ' selected' : ''}>${esc(codigo(String(v.ca)))}${v.ativo === false ? ' (desativado)' : ''}</option>`).join('')}</select>`;
+        cQtd = `<input type="number" min="0.0001" step="any" data-nfl-s-qtd="${k}" value="${i.epi_id ? esc(i.qtd ?? '') : ''}" placeholder="Informar" aria-label="Quantidade para estoque da linha ${i.indice}"${i.epi_id ? '' : ' disabled'}>`;
+      } else {
+        cEpi = epi ? esc(epi.nome) : '<span class="nfe-conf-vazio">Sem vínculo</span>';
+        cCa = i.ca ? esc(codigo(i.ca)) : '<span class="nfe-conf-vazio">—</span>';
+        cQtd = i.epi_id && i.qtd != null ? fmtQ(i.qtd) : '<span class="nfe-conf-vazio">—</span>';
+      }
+      return `<tr${falta ? ' class="is-pendente"' : ''}>
+        <td><strong class="nfe-conf-prod" title="${esc(i.descricao)}">${esc(i.descricao)}</strong><small>${i.codigo_produto ? 'Cód. ' + esc(i.codigo_produto) : ''}</small></td>
+        <td class="num">${fmtQ(i.quantidade)} ${esc(i.unidade || '')}</td>
+        <td>${cEpi}</td><td>${cCa}</td><td class="num">${cQtd}</td>
+        <td><span class="epi-sit epi-sit--${sit[0]}">${sit[1]}</span></td></tr>`;
+    }).join('');
+    const botoes = ed
+      ? `<button type="button" class="btn ecn-btn" data-nfl-s-cancelar${salva.salvando ? ' disabled' : ''}>Cancelar</button><button type="button" class="colab-novo epi-novo" data-nfl-s-salvar${salva.salvando ? ' disabled' : ''}><i data-lucide="check"></i>${salva.salvando ? 'Salvando…' : 'Salvar alterações'}</button>`
+      : admin() ? '<button type="button" class="colab-novo epi-novo" data-nfl-s-editar><i data-lucide="pencil"></i>Editar</button>' : '';
+    box.innerHTML = `<section class="nfe-stock-review">
+      <div class="nfe-conf-head nfl-salva-head"><div><h3>Conferência para estoque</h3><p class="nfe-stock-summary">${fmtQ(total)} item(ns) no estoque · ${pend} linha(s) sem vínculo</p></div><div class="nfl-salva-acoes">${botoes}</div></div>
+      <p class="nfe-stock-hint">${ed ? 'Escolha o EPI, o C.A./C.I. e a quantidade que entra no estoque. Pares e pacotes contam como 1. Só esses campos mudam; a nota fica como está.' : 'O que ficou salvo desta nota no estoque.'}</p>
+      ${salva.msg ? `<p class="nfl-salva-msg${salva.msg.startsWith('!') ? ' is-erro' : ''}">${esc(salva.msg.replace(/^!/, ''))}</p>` : ''}
+      <div class="nfe-conf-wrap"><table class="nfe-conf">
+        <colgroup><col><col class="c-nf"><col class="c-epi"><col class="c-ca2"><col class="c-qtd"><col class="c-sit"></colgroup>
+        <thead><tr><th>Produto da nota</th><th class="num">NF</th><th>EPI / Item</th><th>C.A. / C.I.</th><th class="num">Qtd. estoque</th><th>Situação</th></tr></thead>
+        <tbody>${linhas}</tbody></table></div></section>`;
+    icons();
+  }
+  function ligarSalva(box) {
+    if (!box) return;
+    box.addEventListener('change', (e) => {
+      const s = e.target;
+      if (s.dataset.nflSEpi != null) {
+        const i = salva.itens[Number(s.dataset.nflSEpi)];
+        i.epi_id = s.value || null;
+        const vars = i.epi_id ? variantesDe(i.epi_id).filter((v) => v.ativo !== false) : [];
+        i.ca = vars.length === 1 ? String(vars[0].ca) : '';
+        i.qtd = i.epi_id ? (i.qtd ?? i.quantidade) : null;
+        desenharSalva();
+      } else if (s.dataset.nflSCa != null) {
+        salva.itens[Number(s.dataset.nflSCa)].ca = s.value;
+      }
+    });
+    box.addEventListener('input', (e) => {
+      const s = e.target;
+      if (s.dataset.nflSQtd == null) return;
+      salva.itens[Number(s.dataset.nflSQtd)].qtd = s.value === '' ? null : Number(s.value);
+      const tr = s.closest('tr'), falta = !(Number(s.value) > 0), p = tr && tr.querySelector('.epi-sit');
+      tr?.classList.toggle('is-pendente', falta);
+      if (p) { p.className = 'epi-sit epi-sit--' + (falta ? 'atencao' : 'ok'); p.textContent = falta ? 'Falta quantidade' : 'Ligado'; }
+    });
+    box.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-nfl-s-editar]')) { salva.editando = true; salva.msg = ''; desenharSalva(); return; }
+      if (e.target.closest('[data-nfl-s-cancelar]')) {
+        if (mudou() && !confirm('Descartar as alterações desta nota?')) return;
+        return carregarSalva(salva.id);
+      }
+      if (!e.target.closest('[data-nfl-s-salvar]') || salva.salvando) return;
+      if (salva.itens.some((i) => i.epi_id && !(Number(i.qtd) > 0))) { salva.msg = '!Informe a quantidade para estoque de cada linha ligada a um EPI.'; return desenharSalva(); }
+      salva.salvando = true; desenharSalva();
+      try {
+        const { data, error } = await db().rpc('epi_nfe_editar_itens', { p_nota: salva.id, p_itens: salva.itens.map((i) => ({ id: i.id, epi_id: i.epi_id || null, ca: i.epi_id ? (i.ca || null) : null, quantidade_estoque: i.epi_id ? i.qtd : null })) });
+        if (error) throw error;
+        salva.salvando = false;
+        await carregarSalva(salva.id);
+        salva.msg = `Alterações salvas. ${fmtQ(data?.quantidade_estoque)} item(ns) desta nota no estoque.`;
+        desenharSalva();
+        window.dispatchEvent(new CustomEvent('epi:stock-changed', { detail: { source: 'nfe-editar', entryId: salva.id } }));
+        carregar();
+      } catch (err) {
+        console.error('[Notas]', err);
+        salva.salvando = false; salva.msg = '!Não foi possível salvar: ' + (err.message || err); desenharSalva();
+      }
+    });
+  }
+
   // PDF da DANFE direto da lista: carrega o XML guardado na tela de ver (que
   // fica escondida) e usa o mesmo "Baixar PDF" de lá (js/nfe.js).
   async function baixarPdf(id, botao) {
@@ -308,7 +426,7 @@
         <td class="num"><b class="epi-tab-saldo">${dinheiro(n.valor_total)}</b></td>
         <td><span class="epi-sit epi-sit--${st[0]}" title="${esc(st[1])}">${esc(st[1])}</span></td>
         <td class="acao"><div class="table-action-group">
-          <button class="btn movement-action-btn" type="button" data-nfl-ver="${esc(n.id)}" title="Ver a nota (DANFE)" aria-label="Ver a nota"><i data-lucide="eye"></i></button>
+          <button class="btn movement-action-btn" type="button" data-nfl-ver="${esc(n.id)}" title="Abrir a nota (conferência e DANFE)" aria-label="Abrir a nota"><i data-lucide="eye"></i></button>
           <button class="btn movement-action-btn" type="button" data-nfl-pdf="${esc(n.id)}" title="Baixar o PDF da nota (DANFE)" aria-label="Baixar o PDF da nota"><i data-lucide="download"></i></button>
         </div></td>
       </tr>`;
