@@ -5258,6 +5258,8 @@
 .ckf-tab tr:has(input[value="ok"]:checked) .ckf-c-cond{background:#E6F7EC}
 .ckf-tab tr:has(input[value="trocar"]:checked) .ckf-c-cond{background:#FDE7E8}
 .ckf-tab tr.is-na td{background:#F1F1F1;color:#777}
+.ckf-tab td.is-ca-vencido{background:#FDE7E8}
+.ckf-tab td.is-ca-vencido .ckf-in:not(:focus){background:transparent;color:#B42318!important}
 .ckf-tab tr.is-falta td,.ckf-in.is-falta,.ckf-data input.is-falta{box-shadow:inset 0 0 0 2px #E53945}
 .ckf-pergunta{margin:0;padding:3px 4px;font-size:11px}
 .ckf-folha .ckf-mais{display:inline-flex;align-items:center;gap:4px;margin:4px 0 6px;padding:3px 8px;border:1px dashed #888;border-radius:4px;background:#fff;color:#111!important;font-size:11px;cursor:pointer}

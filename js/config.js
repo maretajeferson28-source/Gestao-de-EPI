@@ -306,7 +306,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-checklist-folha]')) {
     const checklistFolhaScript = document.createElement('script');
-    checklistFolhaScript.src = 'js/checklist-folha.js?v=20261208-2';
+    checklistFolhaScript.src = 'js/checklist-folha.js?v=20261210-2';
     checklistFolhaScript.dataset.checklistFolha = 'true';
     document.body.appendChild(checklistFolhaScript);
   }

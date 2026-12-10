@@ -107,6 +107,43 @@
     icons();
   }
 
+  // C.A. digitado na folha: consulta a base CAEPI oficial (a mesma da Consulta C.A.)
+  // e pinta de vermelho claro a célula quando o certificado está vencido.
+  const consultasCA = new Map();
+  const consultaCA = (ca) => {
+    if (!consultasCA.has(ca)) {
+      consultasCA.set(ca, fetch(`/api/caepi?ca=${encodeURIComponent(ca)}`, { headers: { Accept: 'application/json' } })
+        .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+        .then((d) => { if (!d) consultasCA.delete(ca); return d; }));
+    }
+    return consultasCA.get(ca);
+  };
+  const dataBR = (iso) => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+  async function checaCA(input) {
+    const td = input?.closest('td');
+    if (!td) return;
+    const ca = String(input.value || '').replace(/\D+/g, '').slice(0, 8);
+    td.classList.remove('is-ca-vencido');
+    td.removeAttribute('title');
+    if (ca.length < 3) return;
+    const d = await consultaCA(ca);
+    if (String(input.value || '').replace(/\D+/g, '').slice(0, 8) !== ca) return; // mudou enquanto consultava
+    const atual = d?.found ? d.current : null;
+    if (!atual) return;
+    const validade = String(atual.data_validade || '').slice(0, 10);
+    const vencido = /VENC/i.test(String(atual.situacao || '')) || (validade && validade < hojeISO());
+    if (!vencido) return;
+    td.classList.add('is-ca-vencido');
+    td.title = `C.A. ${ca} vencido${validade ? ` em ${dataBR(validade)}` : ''} na base CAEPI`;
+  }
+  const checaTodosCA = () => janela.querySelectorAll('[data-ckf="ca"]').forEach((i) => { if (i.value.trim()) checaCA(i); });
+  const esperaCA = new WeakMap(); // um tempo de espera por campo
+  janela.addEventListener('input', (e) => {
+    if (!e.target.matches('[data-ckf="ca"]')) return;
+    clearTimeout(esperaCA.get(e.target));
+    esperaCA.set(e.target, setTimeout(() => checaCA(e.target), 500));
+  });
+
   const msg = (t, erro = false) => { const m = $('[data-ckf-msg]', janela); if (m) { m.textContent = t; m.classList.toggle('is-erro', !!erro); } };
   const achaColab = (nome) => { const v = String(nome || '').trim().toLowerCase(); return colaboradores().find((c) => String(c.nome || '').trim().toLowerCase() === v) || null; };
 
@@ -202,6 +239,8 @@
       tr.classList.toggle('is-na', na);
       tr.querySelectorAll('.ckf-in').forEach((i) => { if (i.dataset.ckf !== 'desc') { i.disabled = na; if (na) i.value = ''; } });
     }
+    if (t.matches('[data-ckf="ca"]')) { clearTimeout(esperaCA.get(t)); checaCA(t); }
+    if (t.matches('input[type="radio"][value="na"]')) t.closest('tr')?.querySelector('.is-ca-vencido')?.classList.remove('is-ca-vencido');
     if (t.closest('.is-falta')) t.closest('.is-falta').classList.remove('is-falta');
     if (t.classList.contains('is-falta')) t.classList.remove('is-falta');
   });
@@ -271,6 +310,7 @@
     };
     f.querySelectorAll('[data-ckf-linha]:not([data-extra])').forEach((tr) => preenche(tr, itens.find((i) => !i.extra && i.descricao === tr.dataset.desc)));
     [...corpo.children].forEach((tr, k) => { if (extras[k]) { $('[data-ckf="desc"]', tr).value = extras[k].descricao; preenche(tr, extras[k]); } });
+    checaTodosCA();
     // inert trava tudo sem deixar as marcações apagadas como no disabled.
     f.inert = true;
     janela.classList.add('is-leitura');
