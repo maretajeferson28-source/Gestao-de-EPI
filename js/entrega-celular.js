@@ -34,6 +34,14 @@
     const t = [...new Set(g('movs').filter((m) => m.epi_id === epiId).map((m) => String(m.tamanho || '').trim()).filter((x) => x && x !== 'N/A'))];
     return t.sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
   };
+  // Último tamanho que o colaborador escolhido recebeu deste EPI.
+  const isoDe = (v) => { const s = String(v || ''); const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : s.slice(0, 10); };
+  function ultimoTamanho(epiId) {
+    if (!colab || colab.bolsa) return '';
+    const m = g('movs').filter((x) => x.epi_id === epiId && x.colaborador_id === colab.id && x.tamanho && x.tamanho !== 'N/A')
+      .sort((a, b) => isoDe(b.data).localeCompare(isoDe(a.data)))[0];
+    return m ? String(m.tamanho).trim() : '';
+  }
   async function saldoDoEpi(epiId) {
     if (saldos.has(epiId)) return saldos.get(epiId);
     let mapa = new Map();
@@ -86,14 +94,15 @@
       const est = s == null ? '<em>consultando…</em>' : s <= 0 ? '<b class="is-ruim">sem estoque</b>' : it.qtd > s ? `<b class="is-aviso">só ${s}</b>` : '<b class="is-ok">disponível</b>';
       const caLinha = it.vars.length > 1
         ? `<select data-ecl-ca="${it.key}" aria-label="C.A.">${it.vars.map((x) => `<option value="${h(x.id)}"${x.id === it.varId ? ' selected' : ''}>C.A. ${h(x.ca)}</option>`).join('')}</select>`
-        : `C.A. <b>${h(v?.ca || 'sem C.A.')}</b>`;
-      const tam = it.tams.length ? `<div class="ecl-campo"><span>Tamanho</span><select data-ecl-tam="${it.key}"><option value="">—</option>${it.tams.map((t) => `<option${t === it.tam ? ' selected' : ''}>${h(t)}</option>`).join('')}</select></div>` : '';
+        : `<span>C.A. <b>${h(v?.ca || 'sem C.A.')}</b></span>`;
+      if (it.tam && !it.tams.includes(it.tam)) it.tams.push(it.tam);
+      const tam = it.tams.length ? `<div class="ecl-campo"><span>Tamanho</span><select data-ecl-tam="${it.key}"><option value="">Escolher</option>${it.tams.map((t) => `<option${t === it.tam ? ' selected' : ''}>${h(t)}</option>`).join('')}</select></div>` : '';
       return `<article class="ecl-item" data-key="${it.key}">
         <div class="ecl-foto" data-ecl-foto="${it.key}"><i data-lucide="hard-hat"></i></div>
         <div class="ecl-info">
           <div class="ecl-item-cab"><strong>${h(it.epi.nome)}</strong><button type="button" data-ecl-tirar="${it.key}" aria-label="Tirar ${h(it.epi.nome)}"><i data-lucide="trash-2"></i></button></div>
           <p class="ecl-linha"><i data-lucide="tag"></i>${caLinha}</p>
-          <p class="ecl-linha"><i data-lucide="layers"></i>Estoque: ${est}</p>
+          <p class="ecl-linha"><i data-lucide="layers"></i><span>Estoque: ${est}</span></p>
           <div class="ecl-campos${tam ? '' : ' so-qtd'}">${tam}
             <div class="ecl-campo"><span>Quantidade</span><div class="ecl-passo"><button type="button" data-ecl-passo="${it.key}" data-d="-1" aria-label="Menos">−</button><output>${it.qtd}</output><button type="button" data-ecl-passo="${it.key}" data-d="1" aria-label="Mais">+</button></div></div>
           </div>
@@ -128,7 +137,7 @@
 
   async function adicionar(epi) {
     const vars = variantes(epi.id), principal = caPrincipal(epi.id);
-    const it = { key: String(++chave), epi, vars, varId: principal?.id || null, tams: tamanhosDe(epi.id), tam: '', qtd: 1 };
+    const it = { key: String(++chave), epi, vars, varId: principal?.id || null, tams: tamanhosDe(epi.id), tam: ultimoTamanho(epi.id), qtd: 1 };
     itens.push(it);
     desenhar();
     await saldoDoEpi(epi.id);
@@ -278,6 +287,7 @@
         const id = b.dataset.eclPegaColab;
         const c = id ? g('colabs').find((x) => x.id === id) : null;
         colab = c ? { id: c.id, nome: c.nome } : { bolsa: true, nome: BOLSA };
+        itens.forEach((it) => { if (!it.tamMao) it.tam = ultimoTamanho(it.epi.id); });
         fecharFolha(); desenhar();
         if (navigator.onLine) window.EPI_FACE?.preparar?.();
         return;
@@ -290,7 +300,7 @@
     });
     el.addEventListener('change', (e) => {
       const s = e.target;
-      if (s.dataset.eclTam) { const it = itens.find((i) => i.key === s.dataset.eclTam); if (it) it.tam = s.value; }
+      if (s.dataset.eclTam) { const it = itens.find((i) => i.key === s.dataset.eclTam); if (it) { it.tam = s.value; it.tamMao = true; } }
       if (s.dataset.eclCa) { const it = itens.find((i) => i.key === s.dataset.eclCa); if (it) { it.varId = s.value; desenhar(); } }
     });
     el.addEventListener('input', (e) => { if (e.target.dataset.eclBusca) listar(e.target.dataset.eclBusca, e.target.value); });
