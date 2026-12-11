@@ -280,7 +280,10 @@
   }
 
   // Bolinha no menu: só o que é grave (C.A. vencido + estoque crítico).
+  let ultimoResumo = null;
   function marcarMenu(d) {
+    ultimoResumo = d.secoes.map((s) => ({ id: s.id, tom: s.tom, icone: s.icone, titulo: s.titulo, n: tamanho(s) }));
+    window.dispatchEvent(new CustomEvent('epi:pendencias'));
     const graves = d.secoes.filter((s) => s.id === 'pVencidos' || s.id === 'pEstoque').reduce((t, s) => t + tamanho(s), 0);
     document.querySelectorAll('[data-pend-badge]').forEach((b) => { b.textContent = graves; b.hidden = !graves; });
   }
@@ -314,5 +317,5 @@
     window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { menos = 0; desenhar(); }, 150); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.EPI_PENDENCIAS = { atualizar };
+  window.EPI_PENDENCIAS = { atualizar, resumo: () => ultimoResumo };
 })();
