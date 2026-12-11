@@ -489,6 +489,20 @@
   .ecl-passo{display:grid;width:max-content;grid-template-columns:30px 34px 30px;height:40px;border:1px solid #444;border-radius:11px;overflow:hidden}
   .ecl-passo button{border:0;background:#1a1a1a;color:#fff;font-size:20px;line-height:1}
   .ecl-passo output{display:grid;place-items:center;border-left:1px solid #444;border-right:1px solid #444;background:#111;font-size:16px;font-weight:800}
+  .ecl-pronto{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid #2a2a2a;border-radius:15px;background:#141414;color:#eee;text-align:left}
+  .ecl-pronto-foto{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:11px;background:#101010;border:1px solid #262626;overflow:hidden;color:#555}
+  .ecl-pronto-foto svg{width:20px;height:20px}
+  .ecl-pronto-foto img{width:100%;height:100%;padding:3px;object-fit:contain}
+  .ecl-pronto-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .ecl-pronto-info b{font-size:15px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ecl-pronto-info small{color:#9a9a9a;font-size:12.5px}
+  .ecl-pronto-info em{color:#F5CF4A;font-style:normal}
+  .ecl-pronto-qtd{flex:none;font-size:15px;font-weight:800;color:#fff}
+  .ecl-pronto-ok{flex:none;width:20px;height:20px;color:#3BE07F}
+  .ecl-costuma{padding:4px 2px 12px;border-bottom:1px solid #222}
+  .ecl-costuma>span{display:block;margin-bottom:8px;color:#9a9a9a;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  .ecl-costuma div{display:flex;flex-wrap:wrap;gap:8px}
+  .ecl-lista .ecl-costuma button{display:inline-flex;width:auto;padding:8px 12px;border:1px solid rgba(255,121,0,.55);border-radius:999px;background:rgba(255,121,0,.1);color:#FF9A3C;font-size:13px;font-weight:700}
   .ecl-add{display:flex;align-items:center;justify-content:center;gap:10px;height:50px;border:1.5px solid rgba(255,121,0,.75);border-radius:14px;background:transparent;color:#FF8A1F;font-size:16px;font-weight:800}
   .ecl-add svg{width:20px;height:20px}
   .ecl-obs{display:flex;flex-direction:column;gap:8px;margin-top:4px}

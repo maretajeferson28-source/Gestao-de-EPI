@@ -21,6 +21,7 @@
   let colab = null;          // { id, nome } ou { bolsa: true, nome }
   let itens = [];            // { key, epi, vars, varId, tam, tams, qtd }
   let chave = 0;
+  let aberto = null;         // key do item em cartão grande; os outros viram linha
   const saldos = new Map();  // epiId -> Map(ca -> saldo)
   const fotos = new Map();   // imagem_path -> url
 
@@ -95,6 +96,13 @@
       const caLinha = it.vars.length > 1
         ? `<select data-ecl-ca="${it.key}" aria-label="C.A.">${it.vars.map((x) => `<option value="${h(x.id)}"${x.id === it.varId ? ' selected' : ''}>C.A. ${h(x.ca)}</option>`).join('')}</select>`
         : `<span>C.A. <b>${h(v?.ca || 'sem C.A.')}</b></span>`;
+      if (it.key !== aberto) {
+        const det = [v?.ca ? `C.A. ${h(v.ca)}` : 'sem C.A.', it.tam ? `tam. ${h(it.tam)}` : (it.tams.length ? '<em>sem tamanho</em>' : '')].filter(Boolean).join(' · ');
+        return `<button type="button" class="ecl-pronto" data-ecl-abrir="${it.key}">
+          <span class="ecl-pronto-foto" data-ecl-foto="${it.key}"><i data-lucide="hard-hat"></i></span>
+          <span class="ecl-pronto-info"><b>${h(it.epi.nome)}</b><small>${det}</small></span>
+          <span class="ecl-pronto-qtd">${it.qtd}×</span><i data-lucide="circle-check" class="ecl-pronto-ok"></i></button>`;
+      }
       if (it.tam && !it.tams.includes(it.tam)) it.tams.push(it.tam);
       const tam = it.tams.length ? `<div class="ecl-campo"><span>Tamanho</span><select data-ecl-tam="${it.key}"><option value="">Escolher</option>${it.tams.map((t) => `<option${t === it.tam ? ' selected' : ''}>${h(t)}</option>`).join('')}</select></div>` : '';
       return `<article class="ecl-item" data-key="${it.key}">
@@ -139,6 +147,7 @@
     const vars = variantes(epi.id), principal = caPrincipal(epi.id);
     const it = { key: String(++chave), epi, vars, varId: principal?.id || null, tams: tamanhosDe(epi.id), tam: ultimoTamanho(epi.id), qtd: 1 };
     itens.push(it);
+    aberto = it.key;
     desenhar();
     await saldoDoEpi(epi.id);
     desenhar();
@@ -177,7 +186,13 @@
       const ja = new Set(itens.map((i) => i.epi.id));
       const lista = g('epis').filter((e) => e.ativo !== false && !ja.has(e.id) && (!t || norm(e.nome).includes(t) || variantes(e.id).some((v) => normCa(v.ca) === t.replace(/\D+/g, '') && t.replace(/\D+/g, ''))))
         .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).slice(0, 80);
-      ul.innerHTML = lista.map((e) => { const v = caPrincipal(e.id); return `<li><button type="button" data-ecl-pega-epi="${h(e.id)}"><span class="ecl-ini is-epi"><i data-lucide="hard-hat"></i></span><span><b>${h(e.nome)}</b><small>${v ? `C.A. ${h(v.ca)}` : 'Sem C.A.'}${e.categoria ? ` · ${h(e.categoria)}` : ''}</small></span></button></li>`; }).join('') ||
+      const costuma = !t && colab && !colab.bolsa ? (() => {
+        const n = new Map();
+        for (const m of g('movs')) if (m.colaborador_id === colab.id && m.epi_id && !ja.has(m.epi_id)) n.set(m.epi_id, (n.get(m.epi_id) || 0) + 1);
+        return [...n].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id]) => g('epis').find((e) => e.id === id)).filter(Boolean);
+      })() : [];
+      const atalhos = costuma.length ? `<li class="ecl-costuma"><span>${h(colab.nome.split(/\s+/)[0])} costuma levar</span><div>${costuma.map((e) => `<button type="button" data-ecl-pega-epi="${h(e.id)}">${h(e.nome)}</button>`).join('')}</div></li>` : '';
+      ul.innerHTML = atalhos + lista.map((e) => { const v = caPrincipal(e.id); return `<li><button type="button" data-ecl-pega-epi="${h(e.id)}"><span class="ecl-ini is-epi"><i data-lucide="hard-hat"></i></span><span><b>${h(e.nome)}</b><small>${v ? `C.A. ${h(v.ca)}` : 'Sem C.A.'}${e.categoria ? ` · ${h(e.categoria)}` : ''}</small></span></button></li>`; }).join('') ||
         '<li class="ecl-nada">Nenhum EPI encontrado.</li>';
     }
     icons();
@@ -251,7 +266,7 @@
       }
       const total = gravados + guardados;
       fecharFolha();
-      colab = null; itens = []; saldos.clear();
+      colab = null; itens = []; aberto = null; saldos.clear();
       $('[data-ecl-obs]').value = '';
       desenhar();
       const fim = $('[data-ecl-msg]');
@@ -277,7 +292,8 @@
       if (b.matches('[data-ecl-registrar]')) { $('[data-ecl-msg]', el).textContent = ''; return abrirValidacao(); }
       if (b.matches('[data-ecl-confirmar]')) return gravar();
       if (b.dataset.eclVal) return validar(b.dataset.eclVal);
-      if (b.dataset.eclTirar) { itens = itens.filter((i) => i.key !== b.dataset.eclTirar); return desenhar(); }
+      if (b.dataset.eclTirar) { itens = itens.filter((i) => i.key !== b.dataset.eclTirar); if (aberto === b.dataset.eclTirar) aberto = null; return desenhar(); }
+      if (b.dataset.eclAbrir) { aberto = b.dataset.eclAbrir; desenhar(); $(`.ecl-item[data-key="${aberto}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
       if (b.dataset.eclPasso) {
         const it = itens.find((i) => i.key === b.dataset.eclPasso);
         if (it) { it.qtd = Math.max(1, Math.min(99, it.qtd + Number(b.dataset.d))); desenhar(); }

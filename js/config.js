@@ -181,7 +181,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-entrega-celular]')) {
     const entregaCelScript = document.createElement('script');
-    entregaCelScript.src = 'js/entrega-celular.js?v=20261211-2';
+    entregaCelScript.src = 'js/entrega-celular.js?v=20261211-3';
     entregaCelScript.dataset.entregaCelular = 'true';
     document.body.appendChild(entregaCelScript);
   }
