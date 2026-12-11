@@ -20,7 +20,8 @@
   const CORES = [['#f97316', 'Laranja'], ['#2563eb', 'Azul'], ['#059669', 'Verde'], ['#dc2626', 'Vermelho'], ['#7c3aed', 'Roxo'], ['#334155', 'Grafite']];
   const VARS = [['{qtd}', 'quantos EPIs'], ['{epis}', '"EPI" ou "EPIs"'], ['{zerados}', 'quantos zerados'], ['{baixos}', 'quantos no mínimo'], ['{data}', 'data de hoje']];
 
-  let cfg = null, salvo = '', ultimo = null, campoTexto = null, pedido = 0, espera = null, ocupado = false;
+  let cfg = null, salvo = '', ultimo = null, campoTexto = null, pedido = 0, espera = null, ocupado = false, aba = 'envio';
+  const ABAS = [['envio', 'send', 'Envio'], ['conteudo', 'list-checks', 'Conteúdo'], ['visual', 'palette', 'Visual'], ['textos', 'type', 'Textos']];
 
   const diasTxt = (d) => (!d?.length ? 'nenhum dia' : d.length === 7 ? 'todo dia' : d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.includes(x)) ? 'segunda a sexta' : d.map((x) => DIAS[x][1].slice(0, 3).toLowerCase()).join(', '));
   const sujo = () => cfg && JSON.stringify(cfg) !== salvo;
@@ -33,29 +34,25 @@
     $('.adm-breve-box', t)?.remove();
     const raiz = document.createElement('div');
     raiz.className = 'avm';
+    // Os avisos viram abas na linha do título da tela.
+    const cab = $('.adm-head', t);
+    if (cab && !$('.avm-avisos', cab)) {
+      cab.insertAdjacentHTML('beforeend', `<nav class="avm-avisos" role="tablist" aria-label="Avisos automáticos (saem às 7h, horário de Brasília)">
+        <button type="button" role="tab" aria-selected="true" class="avm-aviso" data-avm-tipo="estoque"><i class="avm-ponto" data-avm-ponto></i><span><strong>Estoque baixo</strong><small data-avm-sub>Carregando…</small></span></button>
+        <button type="button" role="tab" aria-selected="false" class="avm-aviso" disabled title="O editor deste aviso vem no próximo passo; hoje sai fixo"><i class="avm-ponto is-on"></i><span><strong>C.A. vencendo</strong><small>segunda às 7h · em breve</small></span></button>
+        <button type="button" role="tab" aria-selected="false" class="avm-aviso" disabled title="O editor deste aviso vem no próximo passo; hoje sai fixo"><i class="avm-ponto is-on"></i><span><strong>Resumo da semana</strong><small>segunda às 7h · em breve</small></span></button>
+      </nav>`);
+    }
     raiz.innerHTML = `
-      <aside class="avm-lista" aria-label="Avisos automáticos">
-        <button type="button" class="avm-item is-sel" data-avm-tipo="estoque">
-          <span class="avm-item-ic"><i data-lucide="package-search"></i></span>
-          <span class="avm-item-txt"><strong>Estoque baixo</strong><small data-avm-sub>Carregando…</small></span>
-        </button>
-        <div class="avm-item is-breve" title="O editor deste aviso vem no próximo passo">
-          <span class="avm-item-ic"><i data-lucide="shield-check"></i></span>
-          <span class="avm-item-txt"><strong>C.A. vencendo</strong><small>Segunda às 7h · editor em breve</small></span>
-        </div>
-        <div class="avm-item is-breve" title="O editor deste aviso vem no próximo passo">
-          <span class="avm-item-ic"><i data-lucide="chart-column"></i></span>
-          <span class="avm-item-txt"><strong>Resumo da semana</strong><small>Segunda às 7h · editor em breve</small></span>
-        </div>
-        <p class="avm-lista-nota"><i data-lucide="clock-3"></i>Os avisos saem às 7h (horário de Brasília), nos dias marcados.</p>
-      </aside>
       <section class="avm-editor" aria-label="Configuração do aviso">
         <div class="avm-form" data-avm-form><p class="avm-carregando">Carregando a configuração…</p></div>
         <footer class="avm-acoes">
-          <span class="avm-msg" data-avm-msg role="status"></span>
+          <p class="avm-msg" data-avm-msg role="status"></p>
+          <div class="avm-acoes-btns">
           <button type="button" class="avm-btn avm-btn--link" data-avm-padrao title="Volta todos os campos ao e-mail original"><i data-lucide="rotate-ccw"></i>Padrão</button>
           <button type="button" class="avm-btn" data-avm-teste title="Manda este e-mail, como está na prévia, só para você"><i data-lucide="send"></i>Enviar teste</button>
           <button type="button" class="avm-btn avm-btn--pri" data-avm-salvar><i data-lucide="check"></i>Salvar</button>
+          </div>
         </footer>
       </section>
       <section class="avm-previa" aria-label="Prévia do e-mail">
@@ -85,14 +82,16 @@
   function desenharForm() {
     const f = $('[data-avm-form]', tela());
     if (!f || !cfg) return;
+    const painel = (k) => `<div class="avm-painel" data-avm-painel="${k}"${aba === k ? '' : ' hidden'}>`;
     f.innerHTML = `
       <div class="avm-topo">
-        <div><h3>Estoque baixo</h3><p>EPIs zerados ou no mínimo, para fazer o pedido a tempo.</p></div>
+        <h3>Estoque baixo</h3>
         <span class="avm-estado ${cfg.ativo ? 'is-on' : ''}">${cfg.ativo ? 'Ligado' : 'Desligado'}</span>
+        <span class="avm-ultimo" data-avm-ultimo>${ultimoTxt()}</span>
       </div>
-      <p class="avm-ultimo" data-avm-ultimo>${ultimoTxt()}</p>
+      <div class="avm-seg avm-abas" role="tablist" aria-label="Partes do aviso">${ABAS.map(([k, ic, n]) => `<button type="button" role="tab" data-avm-aba="${k}" aria-selected="${aba === k}"><i data-lucide="${ic}"></i>${n}</button>`).join('')}</div>
 
-      <fieldset class="avm-grupo"><legend><i data-lucide="send"></i>Envio</legend>
+      ${painel('envio')}
         ${sw('ativo', 'Aviso ligado', 'Desligado, o e-mail das 7h não sai.')}
         <div class="avm-campo"><span>Dias da semana</span>
           <div class="avm-dias">${DIAS.map(([l, n], i) => `<button type="button" class="avm-dia${cfg.dias.includes(i) ? ' is-on' : ''}" data-avm-dia="${i}" title="${n}" aria-pressed="${cfg.dias.includes(i)}">${l}</button>`).join('')}</div>
@@ -105,19 +104,20 @@
           </div>
           <small class="avm-dica">${cfg.destinatarios.length ? `${cfg.destinatarios.length} de 10 destinatários.` : 'Vazio: vai para o e-mail de administrador do sistema.'}</small>
         </div>
-      </fieldset>
+      </div>
 
-      <fieldset class="avm-grupo"><legend><i data-lucide="list-checks"></i>O que entra</legend>
+      ${painel('conteudo')}
+        <div class="avm-campo"><span>Quais EPIs entram</span>
         <div class="avm-seg" role="radiogroup" aria-label="Quais EPIs entram">
           <button type="button" role="radio" data-avm-filtro="baixo" aria-checked="${cfg.filtro === 'baixo'}">Zerados e no mínimo</button>
           <button type="button" role="radio" data-avm-filtro="zerados" aria-checked="${cfg.filtro === 'zerados'}">Só zerados</button>
-        </div>
+        </div></div>
         ${sw('quadros', 'Quadros com os números', 'Quantos zerados e quantos no mínimo, no topo.')}
         ${sw('coluna_minimo', 'Coluna "Mínimo" na tabela')}
         ${sw('selo', 'Selo Zerado / Baixo em cada linha')}
-      </fieldset>
+      </div>
 
-      <fieldset class="avm-grupo"><legend><i data-lucide="palette"></i>Visual</legend>
+      ${painel('visual')}
         <div class="avm-campo"><span>Cor de destaque</span>
           <div class="avm-cores">${CORES.map(([c, n]) => `<button type="button" class="avm-cor${cfg.cor === c ? ' is-on' : ''}" style="--c:${c}" data-avm-cor="${c}" title="${n}" aria-label="${n}"></button>`).join('')}
             <label class="avm-cor avm-cor--livre${CORES.some(([c]) => c === cfg.cor) ? '' : ' is-on'}" style="--c:${esc(cfg.cor)}" title="Outra cor"><input type="color" value="${esc(cfg.cor)}" data-avm-cor-livre aria-label="Escolher outra cor"><i data-lucide="pipette"></i></label>
@@ -125,28 +125,29 @@
         </div>
         ${campo('etiqueta', 'Etiqueta (acima do título)', 'input', 40)}
         ${campo('botao', 'Texto do botão', 'input', 40)}
-      </fieldset>
+      </div>
 
-      <fieldset class="avm-grupo"><legend><i data-lucide="type"></i>Textos</legend>
+      ${painel('textos')}
         <div class="avm-vars"><span>Clique para inserir:</span>${VARS.map(([v, d]) => `<button type="button" data-avm-var="${v}" title="${esc(d)}">${v}</button>`).join('')}</div>
         ${campo('assunto', 'Assunto')}
         ${campo('titulo', 'Título')}
         ${campo('intro', 'Texto de abertura', 'area')}
         ${campo('rodape', 'Rodapé', 'area')}
         <small class="avm-dica">Use **assim** para negrito. Os textos valem quando há EPI na lista; sem nada para repor, o e-mail diz só isso.</small>
-      </fieldset>`;
+      </div>`;
     icons();
     marcarSujo();
   }
 
   function ultimoTxt() {
-    if (!ultimo) return '<i data-lucide="inbox"></i>Nenhum envio registrado ainda.';
+    if (!ultimo) return '<i data-lucide="inbox"></i>Nenhum envio ainda';
     const para = (ultimo.para || []).join(', ');
     return `<i data-lucide="${ultimo.ok ? 'mail-check' : 'mail-x'}"></i>${ultimo.teste ? 'Último teste' : 'Último envio'}: <b>${esc(quando(ultimo.enviado_em))}</b>${para ? ` para ${esc(para)}` : ''}${ultimo.ok ? '' : ' · <em>falhou</em>'}`;
   }
   function subLista() {
     const s = $('[data-avm-sub]', tela());
-    if (s && cfg) s.textContent = cfg.ativo ? `Ligado · ${diasTxt(cfg.dias)} às 7h` : 'Desligado';
+    if (s && cfg) s.textContent = cfg.ativo ? `${diasTxt(cfg.dias)} às 7h` : 'desligado';
+    $('[data-avm-ponto]', tela())?.classList.toggle('is-on', !!cfg?.ativo);
   }
   function marcarSujo() {
     const b = $('[data-avm-salvar]', tela());
@@ -156,7 +157,7 @@
   }
   function msg(t, erro = false) {
     const m = $('[data-avm-msg]', tela());
-    if (m) { m.textContent = t || ''; m.classList.toggle('is-erro', !!erro); }
+    if (m) { m.textContent = t || ''; m.classList.toggle('is-erro', !!erro); m.hidden = !t; }
   }
 
   // ---- Prévia (servidor) ----
@@ -312,6 +313,13 @@
         c.focus(); c.setSelectionRange(i + b.dataset.avmVar.length, i + b.dataset.avmVar.length);
         cfg[c.dataset.avmK] = c.value;
         return mudou();
+      }
+      if (b.dataset.avmAba) {
+        aba = b.dataset.avmAba;
+        raiz.querySelectorAll('[data-avm-aba]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+        raiz.querySelectorAll('[data-avm-painel]').forEach((p) => { p.hidden = p.dataset.avmPainel !== aba; });
+        $('[data-avm-form]', raiz).scrollTop = 0;
+        return;
       }
       if (b.matches('[data-avm-salvar]')) return salvar();
       if (b.matches('[data-avm-teste]')) return teste();
