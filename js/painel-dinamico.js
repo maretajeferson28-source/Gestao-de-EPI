@@ -52,7 +52,7 @@
       return d && {
         d, t: d.getTime(), q: Number(m.quantidade) || 0,
         epi: String(m.epi || '—').trim(), colab: String(m.colaborador || '').trim(), colabId: m.colaborador_id || null,
-        setor: setores.get(m.colaborador_id) || 'Sem setor', resp: String(m.responsavel || '—').trim()
+        setor: m.colaborador_id ? setores.get(m.colaborador_id) || 'Sem setor' : 'Sem colaborador', resp: String(m.responsavel || '—').trim()
       };
     }).filter(Boolean).sort((a, b) => a.t - b.t);
     // O que já estava filtrado na tela vira texto no topo.
@@ -166,10 +166,10 @@
         <div class="pdin-tempo-box"><canvas data-pdin-tempo></canvas><div class="pdin-pincel" data-pdin-pincel hidden></div></div>
       </section>
       <section class="pdin-card pdin-calor"><div class="pdin-card-cab"><h2><i data-lucide="grid-3x3"></i>Mapa de calor</h2><span class="pdin-sub">itens por dia · clique num dia da semana para filtrar</span></div>${calor(L)}</section>
-      <section class="pdin-card pdin-setores"><div class="pdin-card-cab"><h2><i data-lucide="pie-chart"></i>Por setor</h2></div><div class="pdin-graf pdin-graf--rosca"><canvas data-pdin-setores></canvas><div class="pdin-rosca-meio"><strong>${fmt(itens)}</strong><span>itens</span></div></div></section>
+      <section class="pdin-card pdin-setores"><div class="pdin-card-cab"><h2><i data-lucide="pie-chart"></i>Por setor</h2></div><div class="pdin-graf pdin-graf--rosca"><canvas data-pdin-setores></canvas><div class="pdin-rosca-meio"><strong>${fmt(itens)}</strong><span>itens</span></div></div>${semSetor(L)}</section>
       <section class="pdin-card pdin-epis"><div class="pdin-card-cab"><h2><i data-lucide="hard-hat"></i>EPIs mais entregues</h2><span class="pdin-sub">clique para filtrar</span></div><div class="pdin-graf"><canvas data-pdin-epis></canvas></div></section>
       <section class="pdin-card pdin-resp"><div class="pdin-card-cab"><h2><i data-lucide="user-check"></i>Quem entregou</h2></div><div class="pdin-graf"><canvas data-pdin-resp></canvas></div></section>
-      <section class="pdin-card pdin-top"><div class="pdin-card-cab"><h2><i data-lucide="medal"></i>Top colaboradores</h2><span class="pdin-sub">últimos 6 meses ao lado</span></div>${topColabs(L)}</section>`;
+      <section class="pdin-card pdin-top"><div class="pdin-card-cab"><h2><i data-lucide="medal"></i>Top colaboradores</h2><span class="pdin-sub">evolução mês a mês ao lado</span></div>${topColabs(L)}</section>`;
   }
 
   // ---- Números com contagem ----
@@ -188,11 +188,19 @@
     const out = [], itens = L.reduce((s, x) => s + x.q, 0);
     const epis = somaPor(L, (x) => x.epi);
     if (epis.length > 1) out.push(`<b>${esc(epis[0][0])}</b> respondeu por <b>${pct(epis[0][1], itens)}%</b> dos itens entregues${epis[1] ? `, seguido de ${esc(epis[1][0])} (${pct(epis[1][1], itens)}%)` : ''}.`);
-    if (!f.setor) {
-      const set = somaPor(L, (x) => x.setor).filter(([s]) => s !== 'Sem setor');
+    if (f.setor === 'Sem setor') {
+      const nomes = [...new Set(L.filter((x) => x.colab).map((x) => x.colab))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      if (nomes.length) out.push(`<b>${fmt(nomes.length)}</b> ${nomes.length === 1 ? 'colaborador recebeu' : 'colaboradores receberam'} EPI sem ter setor no cadastro: ${nomes.slice(0, 12).map(esc).join(', ')}${nomes.length > 12 ? ` e mais ${nomes.length - 12}` : ''}.`);
+    } else if (!f.setor) {
+      // Compara itens por pessoa: setor grande sempre recebe mais no total.
+      const pessoas = new Map();
+      for (const c of g.colabs()) { const s = String(c.setor || '').trim(); if (s && c.ativo !== false) pessoas.set(s, (pessoas.get(s) || 0) + 1); }
+      const set = somaPor(L, (x) => x.setor).filter(([s]) => s !== 'Sem setor' && s !== 'Sem colaborador' && (pessoas.get(s) || 0) >= 2)
+        .map(([s, q]) => [s, q / pessoas.get(s), pessoas.get(s)]).sort((a, b) => b[1] - a[1]);
       if (set.length > 1) {
-        const media = set.reduce((s, [, q]) => s + q, 0) / set.length, r = set[0][1] / media;
-        out.push(r >= 1.4 ? `O setor <b>${esc(set[0][0])}</b> recebeu <b>${fmt(r, 1)}×</b> a média dos setores (${fmt(set[0][1])} itens).` : `As entregas estão bem distribuídas: o maior setor, <b>${esc(set[0][0])}</b>, ficou só ${fmt(r, 1)}× acima da média.`);
+        const media = set.reduce((s, [, pp, n]) => s + pp * n, 0) / set.reduce((s, [, , n]) => s + n, 0);
+        const [nm, pp, n] = set[0], r = pp / media;
+        out.push(r >= 1.3 ? `Por pessoa, o setor <b>${esc(nm)}</b> recebe <b>${fmt(r, 1)}×</b> a média: ${fmt(pp, 1)} itens por colaborador (${fmt(n)} ${n === 1 ? 'pessoa' : 'pessoas'}).` : `Por pessoa, os setores recebem parecido: o maior, <b>${esc(nm)}</b>, fica em ${fmt(pp, 1)} itens por colaborador.`);
       }
     }
     const meses = somaPor(L, (x) => x.d.getUTCFullYear() * 100 + x.d.getUTCMonth()).sort((a, b) => a[0] - b[0]);
@@ -252,8 +260,8 @@
     graficos.tempo = new Chart(cv, {
       type: 'line',
       data: { labels: G.ks.map(G.rot), datasets: [
-        { label: 'Itens', data: G.itens, borderColor: '#FF7900', backgroundColor: grad, fill: true, tension: 0.35, borderWidth: 2.5, pointRadius: G.ks.length > 40 ? 0 : 3, pointHoverRadius: 6, pointBackgroundColor: '#FF7900' },
-        { label: 'Entregas', data: G.entregas, borderColor: '#5AA9FF', backgroundColor: 'transparent', tension: 0.35, borderWidth: 1.6, borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 5 }
+        { label: 'Itens', data: G.itens, borderColor: '#FF7900', backgroundColor: grad, fill: true, cubicInterpolationMode: 'monotone', borderWidth: 2.5, pointRadius: G.ks.length > 40 ? 0 : 3, pointHoverRadius: 6, pointBackgroundColor: '#FF7900' },
+        { label: 'Entregas', data: G.entregas, borderColor: '#5AA9FF', backgroundColor: 'transparent', cubicInterpolationMode: 'monotone', borderWidth: 1.6, borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 5 }
       ] },
       options: o
     });
@@ -301,7 +309,7 @@
     const total = dados.reduce((s, [, q]) => s + q, 0);
     graficos.setores = new Chart(cv, {
       type: 'doughnut',
-      data: { labels: dados.map(([n]) => n), datasets: [{ data: dados.map(([, q]) => q), backgroundColor: dados.map((_, i) => PALETA[i % PALETA.length]), borderColor: 'rgba(9,13,18,1)', borderWidth: 3, hoverOffset: 10 }] },
+      data: { labels: dados.map(([n]) => n), datasets: [{ data: dados.map(([, q]) => q), backgroundColor: (() => { let k = 0; return dados.map(([n]) => (n === 'Sem setor' || n === 'Sem colaborador' ? '#4A5562' : n === 'Outros' ? '#6B7683' : PALETA[k++ % PALETA.length])); })(), borderColor: 'rgba(9,13,18,1)', borderWidth: 3, hoverOffset: 10 }] },
       options: {
         responsive: true, maintainAspectRatio: false, cutout: '68%', animation: { animateRotate: true, duration: 800 },
         plugins: {
@@ -314,6 +322,13 @@
       }
     });
     graficos.setores.options.plugins.tooltip.callbacks = { label: (c) => ` ${fmt(c.parsed)} itens · ${pct(c.parsed, total)}%` };
+  }
+
+  // Aviso de cadastro: quem recebeu EPI sem ter setor.
+  function semSetor(L) {
+    if (f.setor) return '';
+    const n = new Set(L.filter((x) => x.setor === 'Sem setor' && x.colab).map((x) => x.colab)).size;
+    return n ? `<button type="button" class="pdin-semsetor" data-pdin-semsetor><i data-lucide="user-x"></i>${fmt(n)} ${n === 1 ? 'colaborador está' : 'colaboradores estão'} sem setor no cadastro<span>ver quem</span></button>` : '';
   }
 
   // ---- Mapa de calor (dias da semana × semanas) ----
@@ -340,15 +355,19 @@
     const top = somaPor(L.filter((x) => x.colab), (x) => x.colab).slice(0, 8);
     if (!top.length) return '<p class="pdin-sub">Nenhuma entrega com colaborador neste recorte.</p>';
     const max = top[0]?.[1] || 1;
-    const fimT = L[L.length - 1].d, mesesK = [];
-    for (let i = 5; i >= 0; i--) mesesK.push(Date.UTC(fimT.getUTCFullYear(), fimT.getUTCMonth() - i, 1));
+    const fimT = L[L.length - 1].d, iniT = L[0].d, mesesK = [];
+    const nM = Math.max(2, Math.min(6, (fimT.getUTCFullYear() - iniT.getUTCFullYear()) * 12 + fimT.getUTCMonth() - iniT.getUTCMonth() + 1));
+    for (let i = nM - 1; i >= 0; i--) mesesK.push(Date.UTC(fimT.getUTCFullYear(), fimT.getUTCMonth() - i, 1));
     const spark = (nome) => {
       const v = mesesK.map((k, i) => { const fimM = mesesK[i + 1] || Date.UTC(fimT.getUTCFullYear(), fimT.getUTCMonth() + 1, 1); return L.filter((x) => x.colab === nome && x.t >= k && x.t < fimM).reduce((s, x) => s + x.q, 0); });
-      const mx = Math.max(1, ...v), pts = v.map((q, i) => `${(i / 5) * 76 + 2},${22 - (q / mx) * 18}`).join(' ');
-      return `<svg viewBox="0 0 80 24" class="pdin-spark" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#FF9A3C" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="78" cy="${22 - (v[5] / mx) * 18}" r="2.4" fill="#FF7900"/></svg>`;
+      const mx = Math.max(1, ...v), pts = v.map((q, i) => `${(i / (nM - 1)) * 76 + 2},${22 - (q / mx) * 18}`).join(' ');
+      return `<svg viewBox="0 0 80 24" class="pdin-spark" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#FF9A3C" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="78" cy="${22 - (v[nM - 1] / mx) * 18}" r="2.4" fill="#FF7900"/></svg>`;
     };
+    // Empate divide a posição (1, 1, 1, 4...).
+    const pos = top.map(([, q]) => 1 + top.filter(([, o]) => o > q).length);
+    const emp = (p) => pos.filter((x) => x === p).length > 1;
     return `<ol class="pdin-top-lista">${top.map(([n, q], i) => `<li><button type="button" data-pdin-colab="${esc(n)}" title="Filtrar ${esc(n)}">
-      <span class="pdin-pos${i < 3 ? ' is-p' + (i + 1) : ''}">${i + 1}</span>
+      <span class="pdin-pos${pos[i] <= 3 ? ' is-p' + pos[i] : ''}"${emp(pos[i]) ? ` title="${pos[i]}º empatado"` : ''}>${pos[i]}${emp(pos[i]) ? '<sup>=</sup>' : ''}</span>
       <span class="pdin-top-nome"><b>${esc(n)}</b><span class="pdin-top-barra"><i style="width:${Math.max(4, (q / max) * 100)}%"></i></span></span>
       ${spark(n)}<strong>${fmt(q)}</strong></button></li>`).join('')}</ol>`;
   }
@@ -363,6 +382,7 @@
       if (b.matches('[data-pdin-limpa]')) { f = {}; return desenhar(false); }
       if (b.dataset.pdinEscala) { escala = b.dataset.pdinEscala; return desenhar(false); }
       if (b.dataset.pdinDia != null) { const w = Number(b.dataset.pdinDia); if (f.dia === w) delete f.dia; else f.dia = w; return desenhar(false); }
+      if (b.matches('[data-pdin-semsetor]')) { f.setor = 'Sem setor'; return desenhar(false); }
       if (b.dataset.pdinColab) { f.colab = b.dataset.pdinColab; return desenhar(false); }
       if (b.matches('[data-pdin-png]')) return exportar('png', b);
       if (b.matches('[data-pdin-pdf]')) return exportar('pdf', b);

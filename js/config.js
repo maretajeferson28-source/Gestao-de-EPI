@@ -181,7 +181,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-painel-dinamico]')) {
     const painelDinScript = document.createElement('script');
-    painelDinScript.src = 'js/painel-dinamico.js?v=20261211-3';
+    painelDinScript.src = 'js/painel-dinamico.js?v=20261211-4';
     painelDinScript.dataset.painelDinamico = 'true';
     document.body.appendChild(painelDinScript);
   }
