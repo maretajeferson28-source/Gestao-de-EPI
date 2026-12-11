@@ -172,6 +172,13 @@ window.addEventListener('load', () => {
     document.body.appendChild(avisosEmailScript);
   }
 
+  if (!document.querySelector('script[data-historico-alt]')) {
+    const historicoAltScript = document.createElement('script');
+    historicoAltScript.src = 'js/historico.js?v=20261211-2';
+    historicoAltScript.dataset.historicoAlt = 'true';
+    document.body.appendChild(historicoAltScript);
+  }
+
   if (!document.querySelector('script[data-perfis]')) {
     const perfisScript = document.createElement('script');
     perfisScript.src = 'js/perfis.js?v=20261203-1';
