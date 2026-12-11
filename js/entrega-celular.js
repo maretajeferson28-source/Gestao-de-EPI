@@ -1,0 +1,306 @@
+(() => {
+  'use strict';
+  // Entrega avulsa no celular (css/mobile.css, .ecl): colaborador, vários EPIs
+  // com foto, C.A., estoque, tamanho e quantidade, e "Registrar entrega", que
+  // pede a facial ou a assinatura e grava uma saída por item. No computador a
+  // página "nova" segue com o formulário antigo (#saidaForm), que fica escondido
+  // no celular. As regras são as mesmas do formulário: termo assinado, validação
+  // do colaborador e, sem internet, a entrega fica guardada no aparelho.
+  if (window.__EPI_ENTREGA_CELULAR__) return;
+  window.__EPI_ENTREGA_CELULAR__ = true;
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const icons = () => window.lucide?.createIcons?.({ attrs: { 'aria-hidden': 'true' } });
+  const g = (nome) => { try { return { colabs: collaborators, epis: epiCatalog, vars: epiVariants, movs: movements }[nome] || []; } catch (_) { return []; } };
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const normCa = (c) => String(c || '').replace(/\D+/g, '').replace(/^0+/, '');
+  const hojeIso = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  const BOLSA = 'Bolsa Reserva';
+
+  let colab = null;          // { id, nome } ou { bolsa: true, nome }
+  let itens = [];            // { key, epi, vars, varId, tam, tams, qtd }
+  let chave = 0;
+  const saldos = new Map();  // epiId -> Map(ca -> saldo)
+  const fotos = new Map();   // imagem_path -> url
+
+  const variantes = (epiId) => g('vars').filter((v) => v.epi_id === epiId && v.ativo !== false);
+  function caPrincipal(epiId) {
+    const vs = variantes(epiId);
+    const valido = (v) => String(v.situacao || '').toLocaleUpperCase('pt-BR').includes('VÁLID');
+    return vs.slice().sort((a, b) => (valido(b) - valido(a)) || String(b.updated_at || '').localeCompare(String(a.updated_at || '')))[0] || null;
+  }
+  const tamanhosDe = (epiId) => {
+    const t = [...new Set(g('movs').filter((m) => m.epi_id === epiId).map((m) => String(m.tamanho || '').trim()).filter((x) => x && x !== 'N/A'))];
+    return t.sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+  };
+  async function saldoDoEpi(epiId) {
+    if (saldos.has(epiId)) return saldos.get(epiId);
+    let mapa = new Map();
+    try { const { data, error } = await sb.rpc('epi_stock_por_ca', { p_epi: epiId }); if (!error) mapa = new Map((data || []).map((r) => [normCa(r.ca), Number(r.saldo) || 0])); } catch (_) {}
+    saldos.set(epiId, mapa);
+    return mapa;
+  }
+  const fotoPath = (it) => {
+    const v = it.vars.find((x) => x.id === it.varId);
+    return v?.imagem_path || it.vars.find((x) => x.imagem_path)?.imagem_path || null;
+  };
+
+  // ---- Montagem ----
+  function montar() {
+    const pg = $('.page[data-page-content="nova"]');
+    if (!pg || $('.ecl', pg)) return;
+    const el = document.createElement('div');
+    el.className = 'ecl';
+    el.innerHTML = `
+      <header class="ecl-cab"><h2>Entrega avulsa</h2><p>Registre a entrega de EPIs ao colaborador.</p></header>
+      <button type="button" class="ecl-colab" data-ecl-colab><i data-lucide="user"></i><span class="ecl-colab-nome" data-ecl-colab-nome>Escolher colaborador</span><i data-lucide="chevron-down"></i></button>
+      <p class="ecl-aviso" data-ecl-aviso hidden></p>
+      <h3 class="ecl-tit">Itens da entrega</h3>
+      <div class="ecl-itens" data-ecl-itens></div>
+      <button type="button" class="ecl-add" data-ecl-add><i data-lucide="plus"></i>Adicionar outro EPI</button>
+      <label class="ecl-obs"><span>Observação (opcional)</span><input data-ecl-obs placeholder="Ex.: Substituição por desgaste, nova admissão, etc." autocomplete="off"></label>
+      <p class="ecl-conta"><i data-lucide="layers"></i><span data-ecl-conta>Nenhum item selecionado</span></p>
+      <p class="ecl-msg" data-ecl-msg aria-live="polite"></p>
+      <button type="button" class="ecl-registrar" data-ecl-registrar disabled>Registrar entrega</button>
+      <div class="ecl-folha" data-ecl-folha hidden role="dialog" aria-modal="true">
+        <div class="ecl-folha-fundo" data-ecl-fechar></div>
+        <div class="ecl-folha-caixa">
+          <div class="ecl-folha-cab"><strong data-ecl-folha-tit></strong><button type="button" data-ecl-fechar aria-label="Fechar"><i data-lucide="x"></i></button></div>
+          <div data-ecl-folha-corpo></div>
+        </div>
+      </div>`;
+    pg.appendChild(el);
+    ligar(el);
+    desenhar();
+    icons();
+  }
+
+  // ---- Lista de itens ----
+  function desenhar() {
+    const el = $('.ecl'); if (!el) return;
+    const box = $('[data-ecl-itens]', el);
+    box.innerHTML = itens.map((it) => {
+      const v = it.vars.find((x) => x.id === it.varId);
+      const s = !saldos.has(it.epi.id) ? null : v ? saldos.get(it.epi.id).get(normCa(v.ca)) || 0 : 0;
+      const est = s == null ? '<em>consultando…</em>' : s <= 0 ? '<b class="is-ruim">sem estoque</b>' : it.qtd > s ? `<b class="is-aviso">só ${s}</b>` : '<b class="is-ok">disponível</b>';
+      const caLinha = it.vars.length > 1
+        ? `<select data-ecl-ca="${it.key}" aria-label="C.A.">${it.vars.map((x) => `<option value="${h(x.id)}"${x.id === it.varId ? ' selected' : ''}>C.A. ${h(x.ca)}</option>`).join('')}</select>`
+        : `C.A. <b>${h(v?.ca || 'sem C.A.')}</b>`;
+      const tam = it.tams.length ? `<div class="ecl-campo"><span>Tamanho</span><select data-ecl-tam="${it.key}"><option value="">—</option>${it.tams.map((t) => `<option${t === it.tam ? ' selected' : ''}>${h(t)}</option>`).join('')}</select></div>` : '';
+      return `<article class="ecl-item" data-key="${it.key}">
+        <div class="ecl-foto" data-ecl-foto="${it.key}"><i data-lucide="hard-hat"></i></div>
+        <div class="ecl-info">
+          <div class="ecl-item-cab"><strong>${h(it.epi.nome)}</strong><button type="button" data-ecl-tirar="${it.key}" aria-label="Tirar ${h(it.epi.nome)}"><i data-lucide="trash-2"></i></button></div>
+          <p class="ecl-linha"><i data-lucide="tag"></i>${caLinha}</p>
+          <p class="ecl-linha"><i data-lucide="layers"></i>Estoque: ${est}</p>
+          <div class="ecl-campos${tam ? '' : ' so-qtd'}">${tam}
+            <div class="ecl-campo"><span>Quantidade</span><div class="ecl-passo"><button type="button" data-ecl-passo="${it.key}" data-d="-1" aria-label="Menos">−</button><output>${it.qtd}</output><button type="button" data-ecl-passo="${it.key}" data-d="1" aria-label="Mais">+</button></div></div>
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+    const n = itens.reduce((t, it) => t + it.qtd, 0);
+    $('[data-ecl-conta]', el).textContent = !itens.length ? 'Nenhum item selecionado' : `${n} ${n === 1 ? 'item selecionado' : 'itens selecionados'}`;
+    $('[data-ecl-colab-nome]', el).textContent = colab ? colab.nome : 'Escolher colaborador';
+    $('[data-ecl-colab]', el).classList.toggle('is-vazio', !colab);
+    // Termo: quem não assinou não recebe.
+    const semTermo = colab && !colab.bolsa && !window.EPI_TERMO?.temAssinatura?.(colab.id);
+    const aviso = $('[data-ecl-aviso]', el);
+    aviso.textContent = semTermo ? `${colab.nome} não tem termo assinado. Colete o termo na aba Termo antes de entregar.` : '';
+    aviso.hidden = !semTermo;
+    $('[data-ecl-registrar]', el).disabled = !colab || !itens.length || semTermo;
+    icons();
+    pintarFotos();
+  }
+  async function pintarFotos() {
+    if (typeof variantImageUrl !== 'function') return;
+    for (const it of itens) {
+      const p = fotoPath(it), box = $(`[data-ecl-foto="${it.key}"]`);
+      if (!p || !box) continue;
+      try {
+        if (!fotos.has(p)) fotos.set(p, await variantImageUrl(p));
+        const url = fotos.get(p);
+        if (url && box.isConnected) box.innerHTML = `<img src="${h(url)}" alt="">`;
+      } catch (_) {}
+    }
+  }
+
+  async function adicionar(epi) {
+    const vars = variantes(epi.id), principal = caPrincipal(epi.id);
+    const it = { key: String(++chave), epi, vars, varId: principal?.id || null, tams: tamanhosDe(epi.id), tam: '', qtd: 1 };
+    itens.push(it);
+    desenhar();
+    await saldoDoEpi(epi.id);
+    desenhar();
+  }
+
+  // ---- Folha de escolha (colaborador / EPI) e de validação ----
+  function folha(titulo, corpoHtml) {
+    const el = $('.ecl');
+    $('[data-ecl-folha-tit]', el).textContent = titulo;
+    $('[data-ecl-folha-corpo]', el).innerHTML = corpoHtml;
+    $('[data-ecl-folha]', el).hidden = false;
+    document.body.classList.add('ecl-folha-aberta');
+    icons();
+  }
+  function fecharFolha() {
+    const el = $('.ecl'); if (!el) return;
+    $('[data-ecl-folha]', el).hidden = true;
+    document.body.classList.remove('ecl-folha-aberta');
+  }
+  function escolher(tipo) {
+    folha(tipo === 'colab' ? 'Colaborador' : 'Adicionar EPI', `
+      <label class="ecl-busca"><i data-lucide="search"></i><input data-ecl-busca="${tipo}" placeholder="${tipo === 'colab' ? 'Buscar pelo nome' : 'Buscar EPI'}" autocomplete="off"></label>
+      <ul class="ecl-lista" data-ecl-lista></ul>`);
+    listar(tipo, '');
+    setTimeout(() => $('[data-ecl-busca]')?.focus(), 50);
+  }
+  function listar(tipo, termo) {
+    const t = norm(termo), ul = $('[data-ecl-lista]');
+    if (!ul) return;
+    if (tipo === 'colab') {
+      const lista = g('colabs').filter((c) => c.ativo !== false && (!t || norm(c.nome).includes(t))).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).slice(0, 60);
+      ul.innerHTML = (!t || norm(BOLSA).includes(t) ? `<li><button type="button" data-ecl-pega-colab=""><span class="ecl-ini">BR</span><span><b>${BOLSA}</b><small>Sem colaborador</small></span></button></li>` : '') +
+        lista.map((c) => `<li><button type="button" data-ecl-pega-colab="${h(c.id)}"><span class="ecl-ini">${h(c.nome.split(/\s+/).slice(0, 2).map((p) => p[0]).join(''))}</span><span><b>${h(c.nome)}</b><small>${h([c.funcao || c.cargo, c.setor].filter(Boolean).join(' · ') || '—')}</small></span></button></li>`).join('') ||
+        '<li class="ecl-nada">Ninguém com esse nome.</li>';
+    } else {
+      const ja = new Set(itens.map((i) => i.epi.id));
+      const lista = g('epis').filter((e) => e.ativo !== false && !ja.has(e.id) && (!t || norm(e.nome).includes(t) || variantes(e.id).some((v) => normCa(v.ca) === t.replace(/\D+/g, '') && t.replace(/\D+/g, ''))))
+        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).slice(0, 80);
+      ul.innerHTML = lista.map((e) => { const v = caPrincipal(e.id); return `<li><button type="button" data-ecl-pega-epi="${h(e.id)}"><span class="ecl-ini is-epi"><i data-lucide="hard-hat"></i></span><span><b>${h(e.nome)}</b><small>${v ? `C.A. ${h(v.ca)}` : 'Sem C.A.'}${e.categoria ? ` · ${h(e.categoria)}` : ''}</small></span></button></li>`; }).join('') ||
+        '<li class="ecl-nada">Nenhum EPI encontrado.</li>';
+    }
+    icons();
+  }
+
+  // ---- Registrar: validação e gravação ----
+  const val = { facial: null, selfie: null, assinatura: null };
+  function abrirValidacao() {
+    if (colab.bolsa) return gravar();
+    val.facial = val.selfie = val.assinatura = null;
+    folha('Validar a entrega', `
+      <p class="ecl-val-txt">Peça para <b>${h(colab.nome)}</b> confirmar o recebimento de ${$('[data-ecl-conta]').textContent.replace(' selecionados', '').replace(' selecionado', '')}.</p>
+      <div class="ecl-val">
+        <button type="button" data-ecl-val="face"><i data-lucide="scan-face"></i>Facial</button>
+        <button type="button" data-ecl-val="assinatura"><i data-lucide="signature"></i>Assinatura</button>
+      </div>
+      <p class="ecl-msg" data-ecl-val-msg aria-live="polite"></p>
+      <button type="button" class="ecl-registrar" data-ecl-confirmar disabled>Confirmar entrega</button>`);
+  }
+  async function validar(tipo) {
+    const msg = $('[data-ecl-val-msg]'), alvo = g('colabs').find((c) => c.id === colab.id);
+    msg.className = 'ecl-msg';
+    const blob = tipo === 'face' ? await window.EPI_TERMO_CAPTURA?.face(alvo) : await window.EPI_TERMO_CAPTURA?.assinatura(alvo);
+    if (!blob) return;
+    if (tipo === 'assinatura') { val.assinatura = blob; msg.textContent = 'Assinatura registrada.'; }
+    else {
+      msg.textContent = 'Comparando com a foto do termo…';
+      const r = await window.EPI_FACE?.comparar(alvo.id, blob);
+      const pct = r?.semelhanca != null ? Math.round(r.semelhanca * 100) : null;
+      if (r?.pendente) { val.selfie = blob; val.facial = null; msg.textContent = 'Sem internet: o rosto será comparado com o termo ao sincronizar.'; }
+      else if (r?.ok) { val.facial = { ok: true, semelhanca: r.semelhanca, termoId: r.termoId }; val.selfie = null; msg.textContent = `Rosto confere com o termo (semelhança ${pct}%).`; }
+      else { val.facial = null; val.selfie = null; msg.textContent = r?.erro || (pct == null ? 'Não foi possível comparar agora. Tente de novo.' : `Rosto não confere com o termo (semelhança ${pct}%). Tente de novo com mais luz.`); msg.classList.add('is-erro'); }
+    }
+    document.querySelectorAll('[data-ecl-val]').forEach((b) => b.classList.toggle('is-ok', b.dataset.eclVal === 'face' ? Boolean(val.facial?.ok || val.selfie) : Boolean(val.assinatura)));
+    $('[data-ecl-confirmar]').disabled = !(val.facial?.ok || val.selfie || val.assinatura);
+  }
+  async function gravar() {
+    if (typeof pode === 'function' && !pode('entregar.entregar')) return;
+    const msgEl = $('[data-ecl-val-msg]') || $('[data-ecl-msg]');
+    const botao = $('[data-ecl-confirmar]') || $('[data-ecl-registrar]');
+    botao.disabled = true;
+    msgEl.className = 'ecl-msg';
+    msgEl.textContent = 'Gravando…';
+    const obs = $('[data-ecl-obs]').value.trim() || null;
+    const resp = document.getElementById('nResp')?.value.trim() || 'Jeferson';
+    let gravados = 0, guardados = 0;
+    try {
+      for (const it of itens) {
+        const v = it.vars.find((x) => x.id === it.varId);
+        const payload = {
+          id: crypto.randomUUID(), data: hojeIso(),
+          colaborador_id: colab.bolsa ? null : colab.id, colaborador_nome_informado: colab.nome,
+          epi_id: it.epi.id, epi_nome_original: it.epi.nome, quantidade: it.qtd,
+          ca: v?.ca ? String(v.ca) : 'N/A', tamanho: it.tam || 'N/A',
+          responsavel: resp, observacao: obs, origem: 'Site Gestão EPI'
+        };
+        if (!colab.bolsa) aplicarFacial(payload, val.facial);
+        try {
+          if (!navigator.onLine) throw new TypeError('Failed to fetch');
+          if (!colab.bolsa) await enviarValidacao(payload, val);
+          const { error } = await sb.from('movimentacoes_epi').insert(payload);
+          if (error) throw error;
+          gravados++;
+        } catch (err) {
+          if (!erroDeRede(err)) throw err;
+          delete payload.validacao_assinatura_path;
+          const imagens = { selfie: await blobParaTexto(val.selfie), assinatura: await blobParaTexto(val.assinatura) };
+          enfileirar(payload, it.epi.nome, imagens);
+          guardados++;
+        }
+      }
+      const total = gravados + guardados;
+      fecharFolha();
+      colab = null; itens = []; saldos.clear();
+      $('[data-ecl-obs]').value = '';
+      desenhar();
+      const fim = $('[data-ecl-msg]');
+      fim.className = 'ecl-msg is-ok';
+      fim.textContent = guardados ? `Sem internet: ${total} ${total === 1 ? 'saída guardada' : 'saídas guardadas'} no celular. Toque em Sincronizar quando tiver sinal.` : `Entrega registrada: ${total} ${total === 1 ? 'saída' : 'saídas'}.`;
+      if (gravados) await loadAll(false);
+    } catch (err) {
+      console.error('[ENTREGA CELULAR]', err);
+      msgEl.textContent = `Erro: ${err.message || err}${gravados ? ` (${gravados} já gravado${gravados === 1 ? '' : 's'})` : ''}`;
+      msgEl.classList.add('is-erro');
+      botao.disabled = false;
+    }
+  }
+
+  // ---- Eventos ----
+  function ligar(el) {
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button,[data-ecl-fechar]');
+      if (!b) return;
+      if (b.matches('[data-ecl-fechar]')) return fecharFolha();
+      if (b.matches('[data-ecl-colab]')) return escolher('colab');
+      if (b.matches('[data-ecl-add]')) return escolher('epi');
+      if (b.matches('[data-ecl-registrar]')) { $('[data-ecl-msg]', el).textContent = ''; return abrirValidacao(); }
+      if (b.matches('[data-ecl-confirmar]')) return gravar();
+      if (b.dataset.eclVal) return validar(b.dataset.eclVal);
+      if (b.dataset.eclTirar) { itens = itens.filter((i) => i.key !== b.dataset.eclTirar); return desenhar(); }
+      if (b.dataset.eclPasso) {
+        const it = itens.find((i) => i.key === b.dataset.eclPasso);
+        if (it) { it.qtd = Math.max(1, Math.min(99, it.qtd + Number(b.dataset.d))); desenhar(); }
+        return;
+      }
+      if (b.dataset.eclPegaColab != null) {
+        const id = b.dataset.eclPegaColab;
+        const c = id ? g('colabs').find((x) => x.id === id) : null;
+        colab = c ? { id: c.id, nome: c.nome } : { bolsa: true, nome: BOLSA };
+        fecharFolha(); desenhar();
+        if (navigator.onLine) window.EPI_FACE?.preparar?.();
+        return;
+      }
+      if (b.dataset.eclPegaEpi) {
+        const epi = g('epis').find((x) => x.id === b.dataset.eclPegaEpi);
+        fecharFolha();
+        if (epi) adicionar(epi);
+      }
+    });
+    el.addEventListener('change', (e) => {
+      const s = e.target;
+      if (s.dataset.eclTam) { const it = itens.find((i) => i.key === s.dataset.eclTam); if (it) it.tam = s.value; }
+      if (s.dataset.eclCa) { const it = itens.find((i) => i.key === s.dataset.eclCa); if (it) { it.varId = s.value; desenhar(); } }
+    });
+    el.addEventListener('input', (e) => { if (e.target.dataset.eclBusca) listar(e.target.dataset.eclBusca, e.target.value); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('[data-ecl-folha]', el).hidden) fecharFolha(); });
+  }
+
+  function start() {
+    montar();
+    window.addEventListener('epi:data-loaded', () => { montar(); desenhar(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
+})();

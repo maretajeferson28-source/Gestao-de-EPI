@@ -179,6 +179,13 @@ window.addEventListener('load', () => {
     document.body.appendChild(historicoAltScript);
   }
 
+  if (!document.querySelector('script[data-entrega-celular]')) {
+    const entregaCelScript = document.createElement('script');
+    entregaCelScript.src = 'js/entrega-celular.js?v=20261211-1';
+    entregaCelScript.dataset.entregaCelular = 'true';
+    document.body.appendChild(entregaCelScript);
+  }
+
   if (!document.querySelector('script[data-painel-dinamico]')) {
     const painelDinScript = document.createElement('script');
     painelDinScript.src = 'js/painel-dinamico.js?v=20261211-4';
