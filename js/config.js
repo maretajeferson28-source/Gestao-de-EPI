@@ -179,6 +179,13 @@ window.addEventListener('load', () => {
     document.body.appendChild(historicoAltScript);
   }
 
+  if (!document.querySelector('script[data-painel-dinamico]')) {
+    const painelDinScript = document.createElement('script');
+    painelDinScript.src = 'js/painel-dinamico.js?v=20261211-3';
+    painelDinScript.dataset.painelDinamico = 'true';
+    document.body.appendChild(painelDinScript);
+  }
+
   if (!document.querySelector('script[data-perfis]')) {
     const perfisScript = document.createElement('script');
     perfisScript.src = 'js/perfis.js?v=20261203-1';
