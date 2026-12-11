@@ -5454,3 +5454,17 @@
     linear-gradient(100deg,rgba(255,255,255,.30),rgba(255,255,255,.06) 45%,rgba(255,255,255,.22)) border-box;
   border:1px solid transparent!important;color:#E3E7EB}
 .avm-dia:hover:not(.is-on){background:linear-gradient(rgba(30,38,48,.9),rgba(30,38,48,.9)) padding-box,linear-gradient(100deg,rgba(255,255,255,.30),rgba(255,255,255,.06) 45%,rgba(255,255,255,.22)) border-box}
+/* Avisos por e-mail: laranja forte só na navegação (avisos e abas do editor).
+   As opções e os dias ficam discretos: grafite com borda laranja fina. */
+.avm-seg:not(.avm-abas) button[aria-checked="true"]{
+  border:1px solid rgba(255,121,0,.65)!important;
+  background:rgba(38,46,56,.95)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important;
+  color:#fff!important
+}
+.avm-dia.is-on{
+  border:1px solid rgba(255,121,0,.75)!important;
+  background:rgba(255,121,0,.14)!important;
+  box-shadow:none!important;
+  color:#FFD2AD!important
+}
