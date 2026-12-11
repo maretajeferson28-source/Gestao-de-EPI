@@ -160,14 +160,14 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-administracao]')) {
     const admScript = document.createElement('script');
-    admScript.src = 'js/administracao.js?v=20261117-2';
+    admScript.src = 'js/administracao.js?v=20261211-1';
     admScript.dataset.administracao = 'true';
     document.body.appendChild(admScript);
   }
 
   if (!document.querySelector('script[data-avisos-email]')) {
     const avisosEmailScript = document.createElement('script');
-    avisosEmailScript.src = 'js/avisos-email.js?v=20261211-1';
+    avisosEmailScript.src = 'js/avisos-email.js?v=20261211-3';
     avisosEmailScript.dataset.avisosEmail = 'true';
     document.body.appendChild(avisosEmailScript);
   }

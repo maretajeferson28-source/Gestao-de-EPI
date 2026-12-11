@@ -20,7 +20,7 @@
   const CORES = [['#f97316', 'Laranja'], ['#2563eb', 'Azul'], ['#059669', 'Verde'], ['#dc2626', 'Vermelho'], ['#7c3aed', 'Roxo'], ['#334155', 'Grafite']];
   const VARS = [['{qtd}', 'quantos EPIs'], ['{epis}', '"EPI" ou "EPIs"'], ['{zerados}', 'quantos zerados'], ['{baixos}', 'quantos no mínimo'], ['{data}', 'data de hoje']];
 
-  let cfg = null, salvo = '', ultimo = null, campoTexto = null, pedido = 0, espera = null, ocupado = false, aba = 'envio';
+  let cfg = null, salvo = '', ultimo = null, campoTexto = null, pedido = 0, espera = null, ocupado = false, aba = 'envio', modo = 'pc';
   const ABAS = [['envio', 'send', 'Envio'], ['conteudo', 'list-checks', 'Conteúdo'], ['visual', 'palette', 'Visual'], ['textos', 'type', 'Textos']];
 
   const diasTxt = (d) => (!d?.length ? 'nenhum dia' : d.length === 7 ? 'todo dia' : d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.includes(x)) ? 'segunda a sexta' : d.map((x) => DIAS[x][1].slice(0, 3).toLowerCase()).join(', '));
@@ -58,22 +58,43 @@
       <section class="avm-previa" aria-label="Prévia do e-mail">
         <div class="avm-previa-cab">
           <span class="avm-previa-tit"><i data-lucide="eye"></i>Prévia</span>
-          <span class="avm-previa-st" data-avm-st></span>
+          <div class="avm-seg avm-modo" role="radiogroup" aria-label="Ver no computador ou no celular">
+            <button type="button" role="radio" data-avm-modo="pc" aria-checked="true"><i data-lucide="monitor"></i>PC</button>
+            <button type="button" role="radio" data-avm-modo="cel" aria-checked="false"><i data-lucide="smartphone"></i>Celular</button>
+          </div>
+          <span class="avm-previa-st" data-avm-st title="Quando hoje não há nada para repor, a prévia usa uma lista de exemplo"></span>
         </div>
-        <div class="avm-assunto"><span>Assunto</span><strong data-avm-assunto>—</strong></div>
+        <div class="avm-inbox" title="Como aparece na caixa de entrada, antes de abrir">
+          <span class="avm-inbox-av" aria-hidden="true">GE</span>
+          <div class="avm-inbox-txt">
+            <div class="avm-inbox-de"><b>Gestão de EPI</b><time>07:00</time></div>
+            <div class="avm-inbox-l"><strong data-avm-assunto>—</strong><span data-avm-resumo></span></div>
+          </div>
+        </div>
         <div class="avm-frame-box" data-avm-box><iframe class="avm-frame" data-avm-frame title="Prévia do e-mail" sandbox=""></iframe></div>
       </section>`;
     t.appendChild(raiz);
     ligar(raiz);
     // O e-mail aparece na largura real (620 px), reduzido para caber na coluna.
     const box = $('[data-avm-box]', raiz), fr = $('[data-avm-frame]', raiz);
-    const ajusta = () => { const w = box.clientWidth, h = box.clientHeight; if (!w) return; const s = Math.min(1, w / 620); fr.style.transform = `scale(${s})`; fr.style.width = '620px'; fr.style.height = (h / s) + 'px'; };
-    new ResizeObserver(ajusta).observe(box);
+    // No celular, a largura de um telefone (375 px), centralizada, com moldura.
+    ajustaPrevia = () => {
+      const w = box.clientWidth, h = box.clientHeight; if (!w) return;
+      const larg = modo === 'cel' ? 375 : 620, s = Math.min(1, (w - (modo === 'cel' ? 24 : 0)) / larg);
+      const alt = modo === 'cel' ? h - 24 : h;
+      fr.style.transform = `scale(${s})`; fr.style.width = larg + 'px'; fr.style.height = (alt / s) + 'px';
+      fr.style.left = modo === 'cel' ? Math.round((w - larg * s) / 2) + 'px' : '0';
+      fr.style.top = modo === 'cel' ? '12px' : '0';
+      box.classList.toggle('is-cel', modo === 'cel');
+    };
+    new ResizeObserver(() => ajustaPrevia()).observe(box);
     icons();
     return true;
   }
 
+  let ajustaPrevia = () => {};
   // ---- Formulário ----
+  const seg = (k, rotulo, opcoes) => `<div class="avm-campo"><span>${esc(rotulo)}</span><div class="avm-seg" role="radiogroup" aria-label="${esc(rotulo)}">${opcoes.map(([v, n]) => `<button type="button" role="radio" data-avm-opc="${k}" data-avm-v="${v}" aria-checked="${cfg[k] === v}">${esc(n)}</button>`).join('')}</div></div>`;
   const sw = (k, rotulo, dica = '') => `<label class="avm-sw"><input type="checkbox" data-avm-k="${k}"${cfg[k] ? ' checked' : ''}><span class="avm-sw-trilho" aria-hidden="true"></span><span class="avm-sw-txt">${esc(rotulo)}${dica ? `<small>${esc(dica)}</small>` : ''}</span></label>`;
   const campo = (k, rotulo, tipo = 'input', max = 160) => `<label class="avm-campo"><span>${esc(rotulo)}</span>${tipo === 'area'
     ? `<textarea rows="3" maxlength="600" data-avm-k="${k}" data-avm-txt>${esc(cfg[k])}</textarea>`
@@ -123,6 +144,8 @@
             <label class="avm-cor avm-cor--livre${CORES.some(([c]) => c === cfg.cor) ? '' : ' is-on'}" style="--c:${esc(cfg.cor)}" title="Outra cor"><input type="color" value="${esc(cfg.cor)}" data-avm-cor-livre aria-label="Escolher outra cor"><i data-lucide="pipette"></i></label>
           </div>
         </div>
+        ${seg('cabecalho', 'Cabeçalho', [['escuro', 'Escuro'], ['claro', 'Claro'], ['cor', 'Na cor de destaque']])}
+        <div class="avm-dupla">${seg('cantos', 'Cantos', [['redondo', 'Arredondados'], ['reto', 'Retos']])}${seg('espaco', 'Tabela', [['espacado', 'Espaçada'], ['compacto', 'Compacta']])}</div>
         ${campo('etiqueta', 'Etiqueta (acima do título)', 'input', 40)}
         ${campo('botao', 'Texto do botão', 'input', 40)}
       </div>
@@ -178,6 +201,7 @@
       if (n !== pedido) return j;
       $('[data-avm-frame]', tela()).srcdoc = j.html;
       $('[data-avm-assunto]', tela()).textContent = j.assunto;
+      $('[data-avm-resumo]', tela()).textContent = j.previa ? ' — ' + j.previa : '';
       if (st) st.textContent = stTxt(j);
       return j;
     }).catch((e) => {
@@ -185,7 +209,7 @@
       throw e;
     });
   }
-  const stTxt = (j) => (j.exemplo ? 'Hoje não há nada para repor: prévia com exemplo' : `${j.itens} ${j.itens === 1 ? 'EPI' : 'EPIs'} na lista hoje`);
+  const stTxt = (j) => (j.exemplo ? 'Com exemplo' : `${j.itens} ${j.itens === 1 ? 'EPI' : 'EPIs'} na lista hoje`);
   const previa = () => { clearTimeout(espera); espera = setTimeout(() => previaJa().catch(() => {}), 350); };
   const mudou = () => { marcarSujo(); subLista(); previa(); };
 
@@ -207,6 +231,7 @@
       desenharForm(); subLista();
       $('[data-avm-frame]', tela()).srcdoc = j.html;
       $('[data-avm-assunto]', tela()).textContent = j.assunto;
+      $('[data-avm-resumo]', tela()).textContent = j.previa ? ' — ' + j.previa : '';
       const st = $('[data-avm-st]', tela());
       if (st) { st.className = 'avm-previa-st'; st.textContent = stTxt(j); }
     } catch (e) {
@@ -300,6 +325,16 @@
         cfg.filtro = b.dataset.avmFiltro;
         raiz.querySelectorAll('[data-avm-filtro]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
         return mudou();
+      }
+      if (b.dataset.avmOpc) {
+        cfg[b.dataset.avmOpc] = b.dataset.avmV;
+        raiz.querySelectorAll(`[data-avm-opc="${b.dataset.avmOpc}"]`).forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+        return mudou();
+      }
+      if (b.dataset.avmModo) {
+        modo = b.dataset.avmModo;
+        raiz.querySelectorAll('[data-avm-modo]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+        return ajustaPrevia();
       }
       if (b.dataset.avmCor) {
         cfg.cor = b.dataset.avmCor;

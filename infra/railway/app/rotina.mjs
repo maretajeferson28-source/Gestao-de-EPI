@@ -34,31 +34,36 @@ function hojeBrasilia() {
 // Moldura dos e-mails: cabeçalho escuro com o logo, cartão branco e rodapé.
 // Tudo em tabela com estilo inline, que é o que Gmail e Outlook respeitam.
 const LARANJA = '#f97316';
-function moldura({ etiqueta, titulo, intro, conteudo = '', botao = 'Abrir o Gestão de EPI', rodape = '', resumo = '', cor = LARANJA }) {
+// cabecalho: 'escuro' | 'claro' | 'cor'; cantos: 'redondo' | 'reto'.
+function moldura({ etiqueta, titulo, intro, conteudo = '', botao = 'Abrir o Gestão de EPI', rodape = '', resumo = '', cor = LARANJA, cabecalho = 'escuro', cantos = 'redondo' }) {
   const hoje = dataBR(hojeBrasilia().iso);
+  const raio = cantos === 'reto' ? 0 : 16, raioBtn = cantos === 'reto' ? 0 : 10;
+  const cab = cabecalho === 'claro' ? { fundo: '#ffffff', texto: '#111827', epi: cor, sub: '#6b7280', linha: 'border-bottom:1px solid #eceef1;' }
+    : cabecalho === 'cor' ? { fundo: cor, texto: '#ffffff', epi: '#ffffff', sub: 'rgba(255,255,255,.78)', linha: '' }
+    : { fundo: '#141414', texto: '#ffffff', epi: LARANJA, sub: '#9ca3af', linha: '' };
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(titulo)}</title></head>
 <body style="margin:0;padding:0;background:#eef0f3">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(resumo || intro.replace(/<[^>]+>/g, ''))}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef0f3"><tr><td align="center" style="padding:28px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e3e6ea;font-family:Roboto,Arial,Helvetica,sans-serif;color:#1f2937">
-  <tr><td style="background:#141414;padding:18px 28px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#ffffff;border-radius:${raio}px;overflow:hidden;border:1px solid #e3e6ea;font-family:Roboto,Arial,Helvetica,sans-serif;color:#1f2937">
+  <tr><td style="background:${cab.fundo};${cab.linha}padding:18px 28px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
       <td width="44" style="vertical-align:middle"><img src="${esc(APP_URL)}/assets/app-brand/favicon-192.png" width="38" height="38" alt="" style="display:block;border:0"></td>
       <td style="vertical-align:middle;padding-left:10px">
-        <div style="font-size:17px;font-weight:900;letter-spacing:.02em;color:#ffffff">GESTÃO DE <span style="color:${LARANJA}">EPI</span></div>
-        <div style="font-size:10px;letter-spacing:.18em;color:#9ca3af;margin-top:2px">CONTROLE OPERACIONAL</div>
+        <div style="font-size:17px;font-weight:900;letter-spacing:.02em;color:${cab.texto}">GESTÃO DE <span style="color:${cab.epi}">EPI</span></div>
+        <div style="font-size:10px;letter-spacing:.18em;color:${cab.sub};margin-top:2px">CONTROLE OPERACIONAL</div>
       </td>
-      <td align="right" style="vertical-align:middle;font-size:12px;color:#9ca3af">${esc(hoje)}</td>
+      <td align="right" style="vertical-align:middle;font-size:12px;color:${cab.sub}">${esc(hoje)}</td>
     </tr></table>
   </td></tr>
-  <tr><td style="height:4px;line-height:4px;font-size:0;background:${cor}">&nbsp;</td></tr>
+  ${cabecalho === 'cor' ? '' : `<tr><td style="height:4px;line-height:4px;font-size:0;background:${cor}">&nbsp;</td></tr>`}
   <tr><td style="padding:28px 28px 8px">
     <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${cor}">${esc(etiqueta)}</div>
     <h1 style="margin:6px 0 10px;font-size:22px;line-height:1.3;color:#111827">${titulo}</h1>
     <p style="margin:0 0 20px;font-size:15px;line-height:1.55;color:#4b5563">${intro}</p>
     ${conteudo}
-    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 20px"><tr><td style="border-radius:10px;background:${cor}">
-      <a href="${esc(APP_URL)}" style="display:inline-block;padding:13px 24px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px">${esc(botao)} &rarr;</a>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 20px"><tr><td style="border-radius:${raioBtn}px;background:${cor}">
+      <a href="${esc(APP_URL)}" style="display:inline-block;padding:13px 24px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:${raioBtn}px">${esc(botao)} &rarr;</a>
     </td></tr></table>
   </td></tr>
   <tr><td style="background:#f8f9fb;border-top:1px solid #eceef1;padding:16px 28px;font-size:12px;line-height:1.6;color:#6b7280">
@@ -70,17 +75,17 @@ function moldura({ etiqueta, titulo, intro, conteudo = '', botao = 'Abrir o Gest
 }
 
 // Quadros de números lado a lado (no celular continuam numa linha só).
-function quadros(lista) {
+function quadros(lista, raio = 12) {
   const largura = Math.floor(100 / lista.length);
-  const tds = lista.map(([valor, rotulo, cor = '#111827']) => `<td width="${largura}%" style="padding:4px"><div style="background:#f8f9fb;border:1px solid #eceef1;border-radius:12px;padding:14px 8px;text-align:center">
+  const tds = lista.map(([valor, rotulo, cor = '#111827']) => `<td width="${largura}%" style="padding:4px"><div style="background:#f8f9fb;border:1px solid #eceef1;border-radius:${raio}px;padding:14px 8px;text-align:center">
     <div style="font-size:26px;font-weight:900;line-height:1;color:${cor}">${valor}</div>
     <div style="margin-top:6px;font-size:11px;line-height:1.3;color:#6b7280">${esc(rotulo)}</div></div></td>`).join('');
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px;table-layout:fixed"><tr>${tds}</tr></table>`;
 }
 
-function tabela(cabecalho, linhas) {
+function tabela(cabecalho, linhas, pad = 12) {
   const th = cabecalho.map((c, i) => `<th style="text-align:${i ? 'right' : 'left'};padding:0 0 8px;border-bottom:1px solid #e5e7eb;font-size:11px;font-weight:700;letter-spacing:.08em;color:#9ca3af;text-transform:uppercase">${esc(c)}</th>`).join('');
-  const tr = linhas.map((l) => `<tr>${l.map((c, i) => `<td style="text-align:${i ? 'right' : 'left'};padding:12px 0 12px ${i ? '10px' : '0'};border-bottom:1px solid #f1f2f4;font-size:14px;vertical-align:middle">${c}</td>`).join('')}</tr>`).join('');
+  const tr = linhas.map((l) => `<tr>${l.map((c, i) => `<td style="text-align:${i ? 'right' : 'left'};padding:${pad}px 0 ${pad}px ${i ? '10px' : '0'};border-bottom:1px solid #f1f2f4;font-size:14px;vertical-align:middle">${c}</td>`).join('')}</tr>`).join('');
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:8px 0 4px">${th ? `<tr>${th}</tr>` : ''}${tr}</table>`;
 }
 
@@ -94,7 +99,7 @@ export const PADRAO = {
   estoque: {
     ativo: true, dias: [0, 1, 2, 3, 4, 5, 6], destinatarios: [], so_com_itens: true,
     filtro: 'baixo', quadros: true, coluna_minimo: true, selo: true,
-    cor: LARANJA, etiqueta: 'Estoque',
+    cor: LARANJA, cabecalho: 'escuro', cantos: 'redondo', espaco: 'espacado', etiqueta: 'Estoque',
     assunto: 'Estoque baixo: {qtd} {epis} para repor',
     titulo: '{qtd} {epis} precisando de reposição',
     intro: 'Confira a lista e faça o pedido antes que falte na hora da entrega.',
@@ -102,6 +107,7 @@ export const PADRAO = {
     rodape: '**Zerado**: estoque acabou. **Baixo**: chegou no mínimo definido ou abaixo dele. O mínimo de cada EPI se define no Estoque, clicando no cartão do item.'
   }
 };
+const OPCOES = { filtro: ['baixo', 'zerados'], cabecalho: ['escuro', 'claro', 'cor'], cantos: ['redondo', 'reto'], espaco: ['espacado', 'compacto'] };
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 // Aceita só o que cada campo pode ter; o resto vira o padrão.
 export function limpar(tipo, cfg) {
@@ -112,7 +118,7 @@ export function limpar(tipo, cfg) {
     else if (k === 'dias') o[k] = Array.isArray(x) ? [...new Set(x.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : v;
     else if (k === 'destinatarios') o[k] = Array.isArray(x) ? [...new Set(x.map((e) => String(e).trim().toLowerCase()).filter((e) => EMAIL.test(e) && e.length <= 120))].slice(0, 10) : v;
     else if (k === 'cor') o[k] = /^#[0-9a-f]{6}$/i.test(String(x || '')) ? String(x).toLowerCase() : v;
-    else if (k === 'filtro') o[k] = ['baixo', 'zerados'].includes(x) ? x : v;
+    else if (OPCOES[k]) o[k] = OPCOES[k].includes(x) ? x : v;
     else o[k] = typeof x === 'string' && x.trim() ? x.trim().slice(0, ['intro', 'rodape'].includes(k) ? 600 : 160) : v;
   }
   return o;
@@ -153,15 +159,16 @@ function emailEstoque(todos, cfgBruta) {
   ]);
   const cab = ['EPI', 'Em estoque', ...(cfg.coluna_minimo ? ['Mínimo'] : []), ...(cfg.selo ? [''] : [])];
   const nums = cfg.filtro === 'zerados' ? [[num(criticos), 'zerados', '#b91c1c']] : [[num(criticos), 'zerados', '#b91c1c'], [num(baixos), 'no mínimo ou abaixo', '#b45309']];
+  const intro = itens.length ? texto(cfg.intro, vars) : (cfg.filtro === 'zerados' ? 'Nenhum EPI está zerado.' : 'Nenhum EPI está zerado ou abaixo do mínimo.');
   return {
-    cfg, itens: itens.length,
+    cfg, itens: itens.length, previa: intro.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'"),
     assunto: itens.length ? simples(cfg.assunto, vars) : 'Estoque: nada para repor hoje',
     html: moldura({
-      cor: cfg.cor, etiqueta: cfg.etiqueta, botao: cfg.botao,
+      cor: cfg.cor, cabecalho: cfg.cabecalho, cantos: cfg.cantos, etiqueta: cfg.etiqueta, botao: cfg.botao,
       titulo: itens.length ? texto(cfg.titulo, vars) : 'Nada para repor hoje',
-      intro: itens.length ? texto(cfg.intro, vars) : (cfg.filtro === 'zerados' ? 'Nenhum EPI está zerado.' : 'Nenhum EPI está zerado ou abaixo do mínimo.'),
+      intro,
       resumo: itens.length ? simples(cfg.assunto, vars) : '',
-      conteudo: itens.length ? (cfg.quadros ? quadros(nums) : '') + tabela(cab, linhas) : '',
+      conteudo: itens.length ? (cfg.quadros ? quadros(nums, cfg.cantos === 'reto' ? 0 : 12) : '') + tabela(cab, linhas, cfg.espaco === 'compacto' ? 6 : 12) : '',
       rodape: texto(cfg.rodape, vars)
     })
   };
@@ -257,7 +264,7 @@ export async function handlePrevia(req, res, send) {
     // Dia sem nada para repor: a prévia (e o teste) usam uma lista de exemplo,
     // para dar para ver a tabela e os textos.
     if (!email.itens) { email = emailEstoque(EXEMPLO_ESTOQUE, dados.config); exemplo = true; }
-    if (!dados.teste) return json(200, { assunto: email.assunto, html: email.html, itens: email.itens, exemplo, config: email.cfg });
+    if (!dados.teste) return json(200, { assunto: email.assunto, html: email.html, previa: email.previa, itens: email.itens, exemplo, config: email.cfg });
     if (!avisosLigados) return json(503, { erro: 'envio de e-mail desligado no servidor' });
     const u = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: auth } });
     const para = u.ok ? String((await u.json())?.email || '').toLowerCase() : '';
