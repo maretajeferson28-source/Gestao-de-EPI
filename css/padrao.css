@@ -5468,3 +5468,20 @@
   box-shadow:none!important;
   color:#FFD2AD!important
 }
+/* Avisos por e-mail: aviso escolhido no topo no estilo do KPI verde
+   (fundo escuro com névoa verde no canto, borda verde fina e a linha
+   verde brilhando na esquerda, sumindo para a direita). */
+.avm-aviso{position:relative}
+.avm-aviso[aria-selected="true"]{
+  border:1px solid rgba(27,214,106,.38)!important;
+  background:radial-gradient(ellipse at 0% 4%,rgba(27,214,106,.16) 0%,transparent 66%),#0F1F17!important;
+  box-shadow:0 0 14px rgba(27,214,106,.08)!important;
+  color:#F2F4F6!important
+}
+.avm-aviso[aria-selected="true"]::after{
+  content:"";position:absolute;inset:-1px;border:2px solid #1BD66A;border-radius:inherit;pointer-events:none;
+  box-shadow:0 0 10px #1BD66A,inset 0 0 6px rgba(27,214,106,.45);
+  -webkit-mask-image:linear-gradient(to right,#000 0%,#000 5%,rgba(0,0,0,.45) 13%,transparent 26%);
+          mask-image:linear-gradient(to right,#000 0%,#000 5%,rgba(0,0,0,.45) 13%,transparent 26%)
+}
+.avm-aviso[aria-selected="true"] small{color:#86EFAC!important}
