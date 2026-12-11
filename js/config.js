@@ -160,7 +160,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-administracao]')) {
     const admScript = document.createElement('script');
-    admScript.src = 'js/administracao.js?v=20261211-1';
+    admScript.src = 'js/administracao.js?v=20261211-2';
     admScript.dataset.administracao = 'true';
     document.body.appendChild(admScript);
   }

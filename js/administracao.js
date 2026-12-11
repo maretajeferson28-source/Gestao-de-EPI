@@ -3,7 +3,7 @@
   // Administração: grupo no menu lateral (como Entregas, Cadastros, Estoque),
   // com um subitem para cada assunto. Todos abrem a página "autorizacoes" e
   // aqui é escolhida a tela do subitem (data-adm). "Usuários e acesso" é a
-  // tela de autorizações de sempre (app.js); os outros ainda mostram
+  // tela de autorizações de sempre (app.js); o Histórico ainda mostra
   // "Em construção".
   if (window.__EPI_ADMINISTRACAO__) return;
   window.__EPI_ADMINISTRACAO__ = true;
@@ -16,8 +16,6 @@
   const TELAS = {
     usuarios: { icone: 'users-round', titulo: 'Usuários e acesso', texto: 'Quem pode entrar no app e quem é administrador.', pronto: true },
     avisos: { icone: 'mail', titulo: 'Avisos por e-mail', texto: 'O que vai, para quem e quando.' },
-    empresa: { icone: 'building-2', titulo: 'Empresa', texto: 'Razão social, CNPJ, endereço e logo dos termos, fichas e PDFs.' },
-    padroes: { icone: 'sliders-horizontal', titulo: 'Padrões do dia a dia', texto: 'Responsável padrão, quando avisar C.A. vencendo e o "Acabando" dos uniformes.' },
     historico: { icone: 'history', titulo: 'Histórico de alterações', texto: 'Quem cadastrou, editou ou apagou o quê, e quando.' }
   };
 
