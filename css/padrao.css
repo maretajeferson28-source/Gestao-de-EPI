@@ -5419,3 +5419,38 @@
 .avm-frame{position:absolute;top:0;left:0;border:0;background:#eef0f3;transform-origin:0 0}
 @media (max-width:1180px){.adm-tela[data-adm-tela="avisos"] .adm-head{grid-template-columns:56px minmax(0,1fr)}.avm-avisos{grid-column:1 / -1;grid-row:auto;margin-top:12px;justify-self:start}.avm{grid-template-columns:minmax(330px,1fr) minmax(0,1fr)}}
 @media (max-width:720px){.avm{grid-template-columns:1fr}.avm-editor,.avm-previa{height:auto}.avm-previa .avm-frame-box{height:560px;flex:none}}
+/* Avisos por e-mail: seleções (abas dos avisos, abas do editor, opções,
+   PC/Celular e dias) no mesmo visual das abas Geral / Por Colaborador do
+   Dashboard: barra em pílula com borda clara em degradê e a escolha em
+   pílula laranja que escurece para a direita. */
+.avm-seg,.avm-avisos{
+  border:1px solid transparent!important;border-radius:18px!important;padding:0!important;gap:4px!important;
+  background:
+    linear-gradient(rgba(11,17,24,.84),rgba(11,17,24,.84)) padding-box,
+    linear-gradient(100deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.07) 22%,rgba(255,255,255,.05) 55%,rgba(255,255,255,.26) 82%,rgba(255,255,255,.08) 100%) border-box!important;
+  box-shadow:0 6px 18px rgba(0,0,0,.28)
+}
+.avm-seg button,.avm-aviso{
+  height:34px!important;margin:-1px 0;border:1px solid transparent!important;border-radius:17px!important;
+  color:#E3E7EB;font:500 13px/1 "Inter",Roboto,Arial,sans-serif!important;transition:background .18s ease,color .18s ease
+}
+.avm-seg button:first-child,.avm-aviso:first-child{margin-left:-1px}
+.avm-seg button:last-child,.avm-aviso:last-child{margin-right:-1px}
+.avm-aviso{height:auto!important;min-height:40px;border-radius:18px!important;padding:6px 16px 6px 12px!important}
+.avm-avisos{border-radius:20px!important}
+.avm-modo button{height:28px!important;border-radius:14px!important}
+.avm-modo{border-radius:15px!important}
+.avm-seg button:hover:not([aria-checked="true"]):not([aria-selected="true"]),.avm-aviso:hover:not([aria-selected="true"]):not(:disabled){background:rgba(255,255,255,.07)}
+.avm-seg button[aria-checked="true"],.avm-seg button[aria-selected="true"],.avm-aviso[aria-selected="true"],.avm-dia.is-on{
+  border:1px solid #FF7900!important;
+  background:linear-gradient(105deg,#FF7000 0%,#C04B02 35%,#682C06 65%,#361C0D 100%)!important;
+  box-shadow:0 0 17px rgba(255,102,0,.15),inset 0 1px 0 rgba(255,190,100,.22)!important;
+  color:#fff!important
+}
+.avm-aviso[aria-selected="true"] small{color:#FFE2C7}
+.avm-dia{border-radius:50%!important;width:34px!important;height:34px!important;font-weight:600!important;
+  background:
+    linear-gradient(rgba(11,17,24,.84),rgba(11,17,24,.84)) padding-box,
+    linear-gradient(100deg,rgba(255,255,255,.30),rgba(255,255,255,.06) 45%,rgba(255,255,255,.22)) border-box;
+  border:1px solid transparent!important;color:#E3E7EB}
+.avm-dia:hover:not(.is-on){background:linear-gradient(rgba(30,38,48,.9),rgba(30,38,48,.9)) padding-box,linear-gradient(100deg,rgba(255,255,255,.30),rgba(255,255,255,.06) 45%,rgba(255,255,255,.22)) border-box}
