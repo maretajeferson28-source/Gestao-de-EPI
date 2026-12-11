@@ -1,4 +1,5 @@
 /* Isolado: nenhum layout existente acima de 720px é alterado. */
+.cmb{display:none}
 .mobile-only{display:none!important}
 @media(max-width:720px){
   .mobile-only:not([hidden]){display:flex!important}
@@ -71,7 +72,7 @@
   .mh-data b{font-size:16px;font-weight:800}
   .mh-foto{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:11px;background:#1c1c1c;border:1px solid #262626;overflow:hidden;color:#5e5e5e}
   .mh-foto svg{width:20px;height:20px}
-  .mh-foto img{width:100%;height:100%;object-fit:contain;background:#fff}
+  .mh-foto img{width:100%;height:100%;padding:3px;object-fit:contain}
   .mh-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
   .mh-info strong{font-size:14px;color:#f1f1f1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .mh-info small{color:#8f8f8f;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -402,64 +403,42 @@
   .caf-submit svg{display:none}
   .caf-submit:disabled{opacity:.6}
 
-  /* Cartão do resultado */
-  .cam{margin-top:16px;padding:16px;border:1px solid rgba(255,121,0,.45);border-radius:22px;background:radial-gradient(120% 60% at 0% 0%,rgba(255,121,0,.10),transparent 60%),#121212}
-  .cam-palco{display:grid;grid-template-columns:minmax(0,1fr);column-gap:14px;align-items:start}
-  .caf.com-foto .cam-palco{grid-template-columns:42% minmax(0,1fr)}
-  .cam-esq,.cam-dir{display:contents}
-  .cam-selo,.cam-numero,.cam-nome,.cam-expl{grid-column:1 / -1}
-  .cam-selo{justify-self:start;display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:5px 11px;border-radius:999px;background:rgba(255,121,0,.14);color:#FF9A3C;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-  .cam-selo svg{width:14px;height:14px}
-  .cam[data-state="valid"] .cam-selo{background:#16a34a;color:#fff}
-  .cam[data-state="warning"] .cam-selo{background:rgba(250,204,21,.16);color:#F5CF4A}
-  .cam[data-state="expired"] .cam-selo,.cam[data-state="revoked"] .cam-selo,.cam[data-state="not-found"] .cam-selo,.cam[data-state="error"] .cam-selo{background:rgba(255,82,82,.16);color:#FF6B6B}
-  .cam[data-state="valid"]{border-color:rgba(34,197,94,.45)}
-  .cam[data-state="expired"],.cam[data-state="revoked"]{border-color:rgba(255,82,82,.5)}
-  .cam-numero{display:flex;align-items:center;gap:8px;margin:0;color:#FF8A1F;font-size:14px;font-weight:800}
-  .cam-prefixo{color:#b0b0b0;font-weight:700}
-  .cam-abrir{display:grid;place-items:center;width:26px;height:26px;padding:0;border:1px solid #333;border-radius:8px;background:#1b1b1b;color:#FF8A1F}
-  .cam-abrir svg{width:14px;height:14px}
-  .cam-nome{margin:4px 0 12px;font-size:22px;line-height:1.2;font-weight:800;color:#fff}
-  .cam-expl{margin:-4px 0 12px;color:#9a9a9a;font-size:12.5px;line-height:1.45}
-  .cam[data-state="valid"] .cam-expl{display:none}
-  .cam-foto{grid-column:1;grid-row:4 / span 8;display:grid;place-items:center;aspect-ratio:3/4;padding:8px;border-radius:16px;background:radial-gradient(70% 50% at 50% 100%,rgba(255,121,0,.18),transparent 70%),#fff;overflow:hidden}
-  .cam-foto[hidden]{display:none}
-  .cam-foto img{width:100%;height:100%;object-fit:contain}
-  .cam-rot{margin:0;color:#9a9a9a;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-  .cam-esq>.cam-rot,.cam-fab,.cam-meta{grid-column:-2}
-  .cam-fab{margin:3px 0 0;padding-bottom:10px;border-bottom:1px solid #262626;font-size:13.5px;font-weight:700;line-height:1.3;color:#fff;overflow-wrap:anywhere}
-  .cam-meta{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #262626}
-  .cam-meta[hidden]{display:none}
-  .cam-meta:last-child{border-bottom:0}
-  .cam-meta>svg{flex:none;width:18px;height:18px;margin-top:2px;color:#cfcfcf}
-  .cam-meta dt{color:#9a9a9a;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-  .cam-meta dd{margin:3px 0 0;font-size:15px;font-weight:800;color:#fff;overflow-wrap:anywhere}
-  .cam-prazo,.cam-sub{display:block;margin-top:2px;color:#9a9a9a;font-size:11.5px;font-style:normal}
-
-  /* Identificação técnica */
-  .cam-tec{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:10px;margin-top:14px;padding:4px 14px;border:1px solid #2a2a2a;border-radius:16px;background:#161616}
-  .cam-tec-cab{display:contents}
-  .cam-tec-cab>svg{width:20px;height:20px;color:#e6e6e6}
-  .cam-tec-cab h4{margin:0;padding:12px 0;font-size:16px;color:#fff}
-  .cam-tec-grade,.cam-completa{grid-column:1 / -1;display:flex;flex-direction:column}
-  .cam-completa[hidden]{display:none}
-  .cam-tec-grade>div,.cam-completa>div{padding:10px 0;border-top:1px solid #262626}
-  .cam-tec-val{display:flex;align-items:center;gap:8px;margin:3px 0 0;font-size:14px;font-weight:700;color:#fff;overflow-wrap:anywhere}
-  .cam-tec-val svg{flex:none;width:16px;height:16px;color:#9a9a9a}
-  .cam-txt{margin:3px 0 0;font-size:13px;line-height:1.45;color:#ddd;overflow-wrap:anywhere}
-  .cam-mais{grid-column:1 / -1;order:9;display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 0;border:0;border-top:1px solid #262626;background:none;color:#FF8A1F;font-size:15px;font-weight:800}
-  .cam-mais svg{width:18px;height:18px}
-  .cam-mais[aria-expanded="true"] svg{transform:rotate(90deg)}
-}
-@media(max-width:720px){
-  /* No celular o lado direito fica só com fabricante, validade e referência. */
-  .cam-dir .cam-meta:nth-child(n+3){display:none}
-  .caf.com-foto .cam-meta>svg{display:none}
-}
-@media(max-width:720px){
-  .cam-abrir[hidden]{display:none}
-  /* Sem certificado na tela (inicial, não localizado, erro): só o selo e a explicação. */
-  .caf.is-vazia .cam-nome,.caf.is-vazia .cam-esq>.cam-rot,.caf.is-vazia .cam-fab,.caf.is-vazia .cam-meta,.caf.is-vazia .cam-tec{display:none}
-  .caf.is-vazia .cam-expl{margin:6px 0 0}
-  .cam[data-state="idle"] .cam-numero{display:none}
+  /* Resultado: ficha própria do celular (.cmb); a do PC fica escondida. */
+  .cam-palco,.cam-tec{display:none!important}
+  .cmb{display:block;margin-top:16px;padding:16px 16px 14px;border:1px solid rgba(255,121,0,.55);border-radius:22px;background:radial-gradient(90% 55% at 0% 0%,rgba(255,121,0,.14),transparent 60%),linear-gradient(180deg,#151210,#0f0f0f)}
+  .cmb-pill{display:inline-block;padding:6px 11px;border-radius:9px;background:rgba(255,121,0,.18);color:#FF9A3C;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+  .cmb-pill.is-not-found,.cmb-pill.is-error{background:rgba(255,82,82,.16);color:#FF6B6B}
+  .cmb-pill.is-loading::after{content:"";display:inline-block;width:10px;height:10px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-1px;animation:cmb-gira .8s linear infinite}
+  @keyframes cmb-gira{to{transform:rotate(360deg)}}
+  .cmb-num{margin:10px 0 0;color:#fff;font-size:15px;font-weight:800}
+  .cmb-nome{margin:12px 0 6px;font-size:24px;line-height:1.2;font-weight:800;color:#fff;letter-spacing:-.01em}
+  .cmb-expl{margin:8px 0 0;color:#9a9a9a;font-size:13px;line-height:1.45}
+  .cmb-palco{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:center;margin-top:6px}
+  .cmb.com-foto .cmb-palco{grid-template-columns:46% minmax(0,1fr)}
+  .cmb-foto{position:relative;display:grid;place-items:center;padding:6px 0 16px}
+  .cmb-foto[hidden]{display:none}
+  .cmb-foto::after{content:"";position:absolute;left:12%;right:12%;bottom:4px;height:18px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,121,0,.55),transparent);filter:blur(3px)}
+  .cmb-foto img{position:relative;z-index:1;width:100%;max-height:240px;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(0,0,0,.5))}
+  .cmb-dados,.cmb-tec dl{margin:0}
+  .cmb-linha{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid #2a2a2a}
+  .cmb-dados .cmb-linha:last-child{border-bottom:0}
+  .cmb-linha>svg{flex:none;width:22px;height:22px;margin-top:4px;color:#e8e8e8;stroke-width:1.6}
+  .cmb-linha dt{color:#a8a8a8;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+  .cmb-linha dd{margin:3px 0 0;color:#fff;font-size:15px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+  .cmb-sit{display:inline-block;padding:3px 10px;border-radius:7px;background:#16a34a;color:#fff;font-size:14px;font-weight:800;text-transform:uppercase}
+  .cmb-sit.is-warning{background:#ca8a04}
+  .cmb-sit.is-expired,.cmb-sit.is-revoked{background:#dc2626}
+  .cmb-tec{margin-top:14px;padding:2px 14px 0;border:1px solid #2e2e2e;border-radius:16px;background:#141414}
+  .cmb-tec h4{display:flex;align-items:center;gap:12px;margin:0;padding:14px 0;border-bottom:1px solid #2a2a2a;font-size:17px;color:#fff}
+  .cmb-tec h4 svg{width:22px;height:22px;color:#e8e8e8;stroke-width:1.6}
+  .cmb-tec .cmb-linha{padding:10px 0}
+  .cmb-tec .cmb-linha>svg{margin-top:5px}
+  .cmb-completa[hidden]{display:none}
+  .cmb-desc{padding:10px 0;border-bottom:1px solid #2a2a2a}
+  .cmb-desc dt{color:#a8a8a8;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+  .cmb-desc dd{margin:4px 0 0;color:#ddd;font-size:13px;line-height:1.45}
+  .cmb-mais{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 0;border:0;background:none;color:#FF8A1F;font-size:16px;font-weight:800}
+  .cmb-mais svg{width:20px;height:20px}
+  .cmb-mais[aria-expanded="true"] svg{transform:rotate(90deg)}
+  .cam{margin:0;padding:0;border:0;background:none}
 }

@@ -78,6 +78,7 @@
             <div><p class="cam-rot">Base consultada</p><p class="cam-txt" data-caf-fonte></p></div>
           </div>
         </section>
+        <div class="cmb" data-cmb></div>
       </div>`;
     pagina.prepend(el);
     ligar(el);
@@ -166,6 +167,7 @@
     $('[data-caf-mais]', el).setAttribute('aria-expanded', 'false');
     $('[data-caf-mais] span', el).textContent = 'Visualizar ficha completa';
     el.classList.add('is-vazia');
+    celular(el, null);
     icons();
   }
 
@@ -223,6 +225,7 @@
     por(el, 'anterior', cad.anteriores.length ? cad.anteriores.map((c) => (/^CI-/i.test(c) ? c : `C.A. ${c}`)).join(', ') : '—');
     por(el, 'norma', ou(txt('caNorma')));
     por(el, 'desc', txt('caDescricao') || '—');
+    celular(el, { interno, foto: fotoDe(cad), meu });
     por(el, 'fonte', `${interno ? 'Base CIEPI' : 'Base oficial CAEPI'} · ${txt('caSourceInfo').replace(/^Base:\s*/i, '').replace(/^(prontuário|CIEPI)\s*•\s*/i, '') || '—'}`);
 
     // Foto do catálogo (URL assinada do app). Sem foto, o palco fica em duas colunas.
@@ -254,11 +257,128 @@
       if (!n) linha.hidden = true;
       por(el, 'hist', `${n} ${n === 1 ? 'versão' : 'versões'} na base oficial`);
       por(el, 'hist2', anterior ? `Anterior válida até ${dataLonga(dataBR(anterior))}` : 'Sem renovação registrada');
+      const h = $('[data-cmb-hist]', el); if (h) h.textContent = `${n} ${n === 1 ? 'versão' : 'versões'} na base oficial`;
     }
     icons();
   }
 
+  // ---- Celular: ficha no layout do mockup (css/mobile.css, .cmb) ----
+  const SIT = { valid: 'Vigente', warning: 'A vencer', expired: 'Vencido', revoked: 'Cancelado' };
+  const linha = (ic, rot, val, extra = '') => `<div class="cmb-linha"${extra}><i data-lucide="${ic}"></i><div><dt>${rot}</dt><dd>${val}</dd></div></div>`;
+  function celular(el, ctx) {
+    const box = $('[data-cmb]', el);
+    if (!box) return;
+    const estado = $('[data-caf-result]', el).dataset.state;
+    const val = (k) => esc($(`[data-caf-${k}]`, el)?.textContent || '—');
+    if (!ctx) {
+      const numero = $('[data-caf-input]', el).value.trim();
+      box.innerHTML = `<span class="cmb-pill is-${estado}">${val('status')}</span>
+        ${estado !== 'idle' && numero ? `<p class="cmb-num">C.A. ${esc(numero)}</p>` : ''}
+        <p class="cmb-expl">${val('expl')}</p>`;
+      return;
+    }
+    const validade = txt('caValidade'), sit = SIT[estado] || frase(txt('caSituation')) || '—';
+    const atualiz = (txt('caSourceInfo').match(/(\d{2}\/\d{2}\/\d{4})/) || [])[1] || '—';
+    const ca = txt('caStageNumber').replace(/^\s*C\.A\.\s*/i, '');
+    box.innerHTML = `
+      <span class="cmb-pill is-${estado}">${/^CI-/i.test(ca) ? esc(ca.toUpperCase()) : `C.A. ${esc(ca)}`}</span>
+      <h3 class="cmb-nome">${val('nome')}</h3>
+      ${estado !== 'valid' ? `<p class="cmb-expl">${val('expl')}</p>` : ''}
+      <div class="cmb-palco">
+        <div class="cmb-foto" data-cmb-foto hidden></div>
+        <dl class="cmb-dados">
+          ${linha('factory', 'Fabricante', val('fab'))}
+          ${linha('shield-check', 'Situação do C.A.', `<span class="cmb-sit is-${estado}">${esc(sit)}</span>`)}
+          ${linha('calendar', 'Validade', esc(vazio(validade) ? '—' : validade))}
+          ${linha('tag', 'Referência', val('ref'))}
+        </dl>
+      </div>
+      <section class="cmb-tec">
+        <h4><i data-lucide="file-text"></i>Identificação técnica</h4>
+        <dl>
+          ${linha('layers', 'Norma', val('norma'))}
+          ${linha('database', 'Base oficial', ctx.interno ? 'CIEPI' : 'CAEPI')}
+          ${linha('calendar', 'Atualização', esc(atualiz))}
+        </dl>
+        <dl class="cmb-completa" data-cmb-completa hidden>
+          ${linha('hard-hat', 'Tipo de EPI', val('tipo'))}
+          ${linha('badge', 'Marca / identificação', val('marca'))}
+          ${linha('file-text', 'CNPJ', val('cnpj'))}
+          ${linha('history', 'Histórico', '<span data-cmb-hist>—</span>')}
+          ${linha('layers', 'C.A. anterior', val('anterior'))}
+          <div class="cmb-desc"><dt>Descrição</dt><dd>${esc(txt('caDescricao') || '—')}</dd></div>
+        </dl>
+        <button type="button" class="cmb-mais" data-cmb-mais aria-expanded="false"><span>Ver ficha completa</span><i data-lucide="chevron-right"></i></button>
+      </section>`;
+    icons();
+    if (ctx.foto && typeof variantImageUrl === 'function') {
+      variantImageUrl(ctx.foto).then((url) => url && semFundo(ctx.foto, url)).then((src) => {
+        if (!src || ctx.meu !== pedido) return;
+        const f = $('[data-cmb-foto]', box);
+        if (!f) return;
+        f.innerHTML = `<img src="${src}" alt="">`;
+        f.hidden = false;
+        box.classList.add('com-foto');
+      }).catch(() => {});
+    }
+  }
+
+  // Tira o fundo branco da foto: apaga o branco que encosta nas bordas
+  // (preenchimento a partir da moldura), sem mexer no branco de dentro do EPI.
+  const recortes = new Map();
+  function semFundo(chave, url) {
+    if (recortes.has(chave)) return recortes.get(chave);
+    const p = new Promise((ok) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onerror = () => ok(url);
+      img.onload = () => {
+        try {
+          const esc = Math.min(1, 700 / Math.max(img.naturalWidth, img.naturalHeight));
+          const w = Math.max(1, Math.round(img.naturalWidth * esc)), h = Math.max(1, Math.round(img.naturalHeight * esc));
+          const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+          const cx = cv.getContext('2d', { willReadFrequently: true });
+          cx.drawImage(img, 0, 0, w, h);
+          const dados = cx.getImageData(0, 0, w, h), d = dados.data;
+          const claro = (i) => { const r = d[i], g = d[i + 1], b = d[i + 2]; return d[i + 3] > 250 && Math.min(r, g, b) > 236 && Math.max(r, g, b) - Math.min(r, g, b) < 16; };
+          // Foto que já é transparente (PNG recortado) fica como está.
+          if ([0, w - 1, (h - 1) * w, h * w - 1].some((k) => d[k * 4 + 3] < 250)) return ok(url);
+          const fundo = new Uint8Array(w * h), fila = new Int32Array(w * h);
+          let ini = 0, fim = 0;
+          const pôr = (x, y) => { const k = y * w + x; if (!fundo[k] && claro(k * 4)) { fundo[k] = 1; fila[fim++] = k; } };
+          for (let x = 0; x < w; x++) { pôr(x, 0); pôr(x, h - 1); }
+          for (let y = 0; y < h; y++) { pôr(0, y); pôr(w - 1, y); }
+          while (ini < fim) {
+            const k = fila[ini++], x = k % w, y = (k - x) / w;
+            if (x > 0) pôr(x - 1, y); if (x < w - 1) pôr(x + 1, y);
+            if (y > 0) pôr(x, y - 1); if (y < h - 1) pôr(x, y + 1);
+          }
+          if (fim < w * h * 0.08) return ok(url); // quase nada de fundo branco: deixa a foto como está
+          for (let k = 0; k < w * h; k++) {
+            if (fundo[k]) { d[k * 4 + 3] = 0; continue; }
+            // Borda suave: pixel do EPI encostado no fundo fica meio transparente.
+            const x = k % w, y = (k - x) / w;
+            if ((x > 0 && fundo[k - 1]) || (x < w - 1 && fundo[k + 1]) || (y > 0 && fundo[k - w]) || (y < h - 1 && fundo[k + w])) d[k * 4 + 3] = 150;
+          }
+          cx.putImageData(dados, 0, 0);
+          ok(cv.toDataURL('image/png'));
+        } catch (_) { ok(url); }
+      };
+      img.src = url;
+    });
+    recortes.set(chave, p);
+    return p;
+  }
+
   function ligar(el) {
+    $('[data-cmb]', el).addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cmb-mais]');
+      if (!b) return;
+      const box = $('[data-cmb-completa]', el);
+      box.hidden = !box.hidden;
+      b.setAttribute('aria-expanded', String(!box.hidden));
+      $('span', b).textContent = box.hidden ? 'Ver ficha completa' : 'Ocultar ficha completa';
+    });
     const campo = $('[data-caf-input]', el);
     campo.addEventListener('input', () => {
       try { const limpo = cleanCaTyping(campo.value); if (campo.value !== limpo) campo.value = limpo; } catch (_) {}
