@@ -379,3 +379,87 @@
   body.mobile-menu-open .sidebar{animation:mobile-menu-in .18s ease-out}
   @keyframes mobile-menu-in{from{transform:translateX(-100%)}to{transform:translateX(0)}}
 }
+
+/* Consulta de C.A. no celular: usa a ficha nova (js/ca-ficha.js) no lugar da
+   antiga, no layout do mockup — foto à esquerda, dados à direita e a faixa
+   "Identificação técnica" com "Ver ficha completa" no fim. */
+@media(max-width:720px){
+  .page[data-page-content="caepi"] > .ca-section-title,
+  .page[data-page-content="caepi"] > .ca-layout{display:none!important}
+  .caf{display:block;color:#f2f2f2}
+  .caf-kicker{display:none}
+  .caf-title{margin:6px 4px 16px;font-size:27px;line-height:1.15;letter-spacing:-.02em;font-weight:800;color:#fff}
+  .caf-title em{font-style:normal}
+  .caf-title::after{content:"Consulte a validade do certificado.";display:block;margin-top:6px;color:#9a9a9a;font-size:14px;font-weight:400;letter-spacing:0}
+  .caf-search-label{display:none}
+  .caf-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+  .caf-input-wrap{position:relative}
+  .caf-input-icon{position:absolute;left:14px;top:50%;width:19px;height:19px;transform:translateY(-50%);color:#9a9a9a;pointer-events:none}
+  .caf-query{width:100%;height:50px;padding:0 12px 0 44px;border:1px solid #2e2e2e;border-radius:14px;background:#151515;color:#fff;font-size:16px;outline:none}
+  .caf-query::placeholder{color:#7a7a7a}
+  .caf-query:focus{border-color:rgba(255,121,0,.7);box-shadow:0 0 0 3px rgba(255,121,0,.15)}
+  .caf-submit{display:inline-flex;align-items:center;justify-content:center;height:50px;padding:0 18px;border:0;border-radius:14px;background:linear-gradient(135deg,#FF9A3C,#FF6A00);color:#fff;font-size:16px;font-weight:800;box-shadow:0 8px 20px rgba(255,102,0,.3)}
+  .caf-submit svg{display:none}
+  .caf-submit:disabled{opacity:.6}
+
+  /* Cartão do resultado */
+  .cam{margin-top:16px;padding:16px;border:1px solid rgba(255,121,0,.45);border-radius:22px;background:radial-gradient(120% 60% at 0% 0%,rgba(255,121,0,.10),transparent 60%),#121212}
+  .cam-palco{display:grid;grid-template-columns:minmax(0,1fr);column-gap:14px;align-items:start}
+  .caf.com-foto .cam-palco{grid-template-columns:42% minmax(0,1fr)}
+  .cam-esq,.cam-dir{display:contents}
+  .cam-selo,.cam-numero,.cam-nome,.cam-expl{grid-column:1 / -1}
+  .cam-selo{justify-self:start;display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:5px 11px;border-radius:999px;background:rgba(255,121,0,.14);color:#FF9A3C;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+  .cam-selo svg{width:14px;height:14px}
+  .cam[data-state="valid"] .cam-selo{background:#16a34a;color:#fff}
+  .cam[data-state="warning"] .cam-selo{background:rgba(250,204,21,.16);color:#F5CF4A}
+  .cam[data-state="expired"] .cam-selo,.cam[data-state="revoked"] .cam-selo,.cam[data-state="not-found"] .cam-selo,.cam[data-state="error"] .cam-selo{background:rgba(255,82,82,.16);color:#FF6B6B}
+  .cam[data-state="valid"]{border-color:rgba(34,197,94,.45)}
+  .cam[data-state="expired"],.cam[data-state="revoked"]{border-color:rgba(255,82,82,.5)}
+  .cam-numero{display:flex;align-items:center;gap:8px;margin:0;color:#FF8A1F;font-size:14px;font-weight:800}
+  .cam-prefixo{color:#b0b0b0;font-weight:700}
+  .cam-abrir{display:grid;place-items:center;width:26px;height:26px;padding:0;border:1px solid #333;border-radius:8px;background:#1b1b1b;color:#FF8A1F}
+  .cam-abrir svg{width:14px;height:14px}
+  .cam-nome{margin:4px 0 12px;font-size:22px;line-height:1.2;font-weight:800;color:#fff}
+  .cam-expl{margin:-4px 0 12px;color:#9a9a9a;font-size:12.5px;line-height:1.45}
+  .cam[data-state="valid"] .cam-expl{display:none}
+  .cam-foto{grid-column:1;grid-row:4 / span 8;display:grid;place-items:center;aspect-ratio:3/4;padding:8px;border-radius:16px;background:radial-gradient(70% 50% at 50% 100%,rgba(255,121,0,.18),transparent 70%),#fff;overflow:hidden}
+  .cam-foto[hidden]{display:none}
+  .cam-foto img{width:100%;height:100%;object-fit:contain}
+  .cam-rot{margin:0;color:#9a9a9a;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+  .cam-esq>.cam-rot,.cam-fab,.cam-meta{grid-column:-2}
+  .cam-fab{margin:3px 0 0;padding-bottom:10px;border-bottom:1px solid #262626;font-size:13.5px;font-weight:700;line-height:1.3;color:#fff;overflow-wrap:anywhere}
+  .cam-meta{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #262626}
+  .cam-meta[hidden]{display:none}
+  .cam-meta:last-child{border-bottom:0}
+  .cam-meta>svg{flex:none;width:18px;height:18px;margin-top:2px;color:#cfcfcf}
+  .cam-meta dt{color:#9a9a9a;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+  .cam-meta dd{margin:3px 0 0;font-size:15px;font-weight:800;color:#fff;overflow-wrap:anywhere}
+  .cam-prazo,.cam-sub{display:block;margin-top:2px;color:#9a9a9a;font-size:11.5px;font-style:normal}
+
+  /* Identificação técnica */
+  .cam-tec{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:10px;margin-top:14px;padding:4px 14px;border:1px solid #2a2a2a;border-radius:16px;background:#161616}
+  .cam-tec-cab{display:contents}
+  .cam-tec-cab>svg{width:20px;height:20px;color:#e6e6e6}
+  .cam-tec-cab h4{margin:0;padding:12px 0;font-size:16px;color:#fff}
+  .cam-tec-grade,.cam-completa{grid-column:1 / -1;display:flex;flex-direction:column}
+  .cam-completa[hidden]{display:none}
+  .cam-tec-grade>div,.cam-completa>div{padding:10px 0;border-top:1px solid #262626}
+  .cam-tec-val{display:flex;align-items:center;gap:8px;margin:3px 0 0;font-size:14px;font-weight:700;color:#fff;overflow-wrap:anywhere}
+  .cam-tec-val svg{flex:none;width:16px;height:16px;color:#9a9a9a}
+  .cam-txt{margin:3px 0 0;font-size:13px;line-height:1.45;color:#ddd;overflow-wrap:anywhere}
+  .cam-mais{grid-column:1 / -1;order:9;display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 0;border:0;border-top:1px solid #262626;background:none;color:#FF8A1F;font-size:15px;font-weight:800}
+  .cam-mais svg{width:18px;height:18px}
+  .cam-mais[aria-expanded="true"] svg{transform:rotate(90deg)}
+}
+@media(max-width:720px){
+  /* No celular o lado direito fica só com fabricante, validade e referência. */
+  .cam-dir .cam-meta:nth-child(n+3){display:none}
+  .caf.com-foto .cam-meta>svg{display:none}
+}
+@media(max-width:720px){
+  .cam-abrir[hidden]{display:none}
+  /* Sem certificado na tela (inicial, não localizado, erro): só o selo e a explicação. */
+  .caf.is-vazia .cam-nome,.caf.is-vazia .cam-esq>.cam-rot,.caf.is-vazia .cam-fab,.caf.is-vazia .cam-meta,.caf.is-vazia .cam-tec{display:none}
+  .caf.is-vazia .cam-expl{margin:6px 0 0}
+  .cam[data-state="idle"] .cam-numero{display:none}
+}
