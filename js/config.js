@@ -165,6 +165,13 @@ window.addEventListener('load', () => {
     document.body.appendChild(admScript);
   }
 
+  if (!document.querySelector('script[data-avisos-email]')) {
+    const avisosEmailScript = document.createElement('script');
+    avisosEmailScript.src = 'js/avisos-email.js?v=20261210-2';
+    avisosEmailScript.dataset.avisosEmail = 'true';
+    document.body.appendChild(avisosEmailScript);
+  }
+
   if (!document.querySelector('script[data-perfis]')) {
     const perfisScript = document.createElement('script');
     perfisScript.src = 'js/perfis.js?v=20261203-1';

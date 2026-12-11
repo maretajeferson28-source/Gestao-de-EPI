@@ -7,7 +7,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { queryCaepi } from '../../../api/caepi.js';
 import { handleAvisos } from './avisos.mjs';
-import { handleRotina } from './rotina.mjs';
+import { handleRotina, handlePrevia } from './rotina.mjs';
 import { handleUsuarios } from './usuarios.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -78,6 +78,7 @@ async function handleCaepi(url, res, head) {
 createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/api/avisos') return handleAvisos(req, res, send);
   if (req.method === 'POST' && req.url === '/api/rotina') return handleRotina(req, res, send);
+  if (req.method === 'POST' && req.url === '/api/avisos-previa') return handlePrevia(req, res, send);
   if (req.method === 'POST' && req.url === '/api/usuarios') return handleUsuarios(req, res, send);
   const head = req.method === 'HEAD';
   if (req.method !== 'GET' && !head) {

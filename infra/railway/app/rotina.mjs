@@ -4,10 +4,15 @@
 //   segunda-feira -> C.A. vencendo (só se houver) e resumo da semana
 // Corpo opcional { forcar: ['estoque','cas','resumo'] } manda mesmo fora do dia
 // ou sem itens (usado no teste). Só aceita a chave de serviço no Authorization.
+// O aviso de Estoque segue a configuração da tela Administração > Avisos por
+// e-mail (tabela avisos_config): dias, destinatários, conteúdo, cor e textos.
+// Cada envio fica em avisos_envios. POST /api/avisos-previa (admin logado)
+// devolve o e-mail montado com a configuração em edição, ou manda um teste.
 import { timingSafeEqual } from 'node:crypto';
 import { enviarEmail, avisosLigados } from './avisos.mjs';
 
-const { SUPABASE_URL, SERVICE_ROLE_KEY, AVISO_ADMIN_EMAIL, APP_URL = 'https://app-production-184a.up.railway.app' } = process.env;
+const { SUPABASE_URL, SUPABASE_ANON_KEY, SERVICE_ROLE_KEY, AVISO_ADMIN_EMAIL, APP_URL = 'https://app-production-184a.up.railway.app' } = process.env;
+const svc = () => ({ apikey: SERVICE_ROLE_KEY, Authorization: 'Bearer ' + SERVICE_ROLE_KEY });
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n) => new Intl.NumberFormat('pt-BR').format(Number(n) || 0);
@@ -22,13 +27,14 @@ function chaveOk(req) {
 function hojeBrasilia() {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' })
     .formatToParts(new Date()).map((x) => [x.type, x.value]));
-  return { iso: `${p.year}-${p.month}-${p.day}`, segunda: p.weekday === 'Mon' };
+  const dia = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday);
+  return { iso: `${p.year}-${p.month}-${p.day}`, segunda: p.weekday === 'Mon', dia };
 }
 
 // Moldura dos e-mails: cabeçalho escuro com o logo, cartão branco e rodapé.
 // Tudo em tabela com estilo inline, que é o que Gmail e Outlook respeitam.
 const LARANJA = '#f97316';
-function moldura({ etiqueta, titulo, intro, conteudo = '', botao = 'Abrir o Gestão de EPI', rodape = '', resumo = '' }) {
+function moldura({ etiqueta, titulo, intro, conteudo = '', botao = 'Abrir o Gestão de EPI', rodape = '', resumo = '', cor = LARANJA }) {
   const hoje = dataBR(hojeBrasilia().iso);
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(titulo)}</title></head>
 <body style="margin:0;padding:0;background:#eef0f3">
@@ -45,13 +51,13 @@ function moldura({ etiqueta, titulo, intro, conteudo = '', botao = 'Abrir o Gest
       <td align="right" style="vertical-align:middle;font-size:12px;color:#9ca3af">${esc(hoje)}</td>
     </tr></table>
   </td></tr>
-  <tr><td style="height:4px;line-height:4px;font-size:0;background:${LARANJA}">&nbsp;</td></tr>
+  <tr><td style="height:4px;line-height:4px;font-size:0;background:${cor}">&nbsp;</td></tr>
   <tr><td style="padding:28px 28px 8px">
-    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${LARANJA}">${esc(etiqueta)}</div>
+    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${cor}">${esc(etiqueta)}</div>
     <h1 style="margin:6px 0 10px;font-size:22px;line-height:1.3;color:#111827">${titulo}</h1>
     <p style="margin:0 0 20px;font-size:15px;line-height:1.55;color:#4b5563">${intro}</p>
     ${conteudo}
-    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 20px"><tr><td style="border-radius:10px;background:${LARANJA}">
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 20px"><tr><td style="border-radius:10px;background:${cor}">
       <a href="${esc(APP_URL)}" style="display:inline-block;padding:13px 24px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px">${esc(botao)} &rarr;</a>
     </td></tr></table>
   </td></tr>
@@ -82,27 +88,81 @@ const titulo2 = (t) => `<div style="margin:22px 0 4px;font-size:13px;font-weight
 const CORES = { vermelho: ['#b91c1c', '#fee2e2'], amarelo: ['#b45309', '#fef3c7'], verde: ['#047857', '#d1fae5'] };
 const selo = (texto, tom) => { const [cor, fundo] = CORES[tom]; return `<span style="display:inline-block;white-space:nowrap;padding:3px 10px;border-radius:999px;background:${fundo};color:${cor};font-size:11px;font-weight:700">${esc(texto)}</span>`; };
 
-function emailEstoque(itens) {
+// ---- Configuração dos avisos (tabela avisos_config) ----
+// Padrão = o e-mail como era antes da tela; campo faltando cai no padrão.
+export const PADRAO = {
+  estoque: {
+    ativo: true, dias: [0, 1, 2, 3, 4, 5, 6], destinatarios: [], so_com_itens: true,
+    filtro: 'baixo', quadros: true, coluna_minimo: true, selo: true,
+    cor: LARANJA, etiqueta: 'Estoque',
+    assunto: 'Estoque baixo: {qtd} {epis} para repor',
+    titulo: '{qtd} {epis} precisando de reposição',
+    intro: 'Confira a lista e faça o pedido antes que falte na hora da entrega.',
+    botao: 'Abrir o Estoque',
+    rodape: '**Zerado**: estoque acabou. **Baixo**: chegou no mínimo definido ou abaixo dele. O mínimo de cada EPI se define no Estoque, clicando no cartão do item.'
+  }
+};
+const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+// Aceita só o que cada campo pode ter; o resto vira o padrão.
+export function limpar(tipo, cfg) {
+  const p = PADRAO[tipo], c = cfg && typeof cfg === 'object' ? cfg : {}, o = {};
+  for (const [k, v] of Object.entries(p)) {
+    const x = c[k];
+    if (typeof v === 'boolean') o[k] = typeof x === 'boolean' ? x : v;
+    else if (k === 'dias') o[k] = Array.isArray(x) ? [...new Set(x.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : v;
+    else if (k === 'destinatarios') o[k] = Array.isArray(x) ? [...new Set(x.map((e) => String(e).trim().toLowerCase()).filter((e) => EMAIL.test(e) && e.length <= 120))].slice(0, 10) : v;
+    else if (k === 'cor') o[k] = /^#[0-9a-f]{6}$/i.test(String(x || '')) ? String(x).toLowerCase() : v;
+    else if (k === 'filtro') o[k] = ['baixo', 'zerados'].includes(x) ? x : v;
+    else o[k] = typeof x === 'string' && x.trim() ? x.trim().slice(0, ['intro', 'rodape'].includes(k) ? 600 : 160) : v;
+  }
+  return o;
+}
+// Texto livre da tela: escapa, troca as variáveis, **negrito** e quebra de linha.
+function texto(t, vars) {
+  return esc(t).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? esc(vars[k]) : m))
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+}
+const simples = (t, vars) => String(t).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)).replace(/\*\*(.+?)\*\*/g, '$1');
+
+export async function carregarConfig() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/avisos_config?select=tipo,config`, { headers: svc() });
+    if (!r.ok) return {};
+    return Object.fromEntries((await r.json()).map((l) => [l.tipo, l.config]));
+  } catch { return {}; }
+}
+async function registrar(tipo, para, assunto, extra = {}) {
+  if (process.env.AVISOS_SIMULAR === '1') return;
+  await fetch(`${SUPABASE_URL}/rest/v1/avisos_envios`, {
+    method: 'POST', headers: { ...svc(), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({ tipo, para, assunto, ...extra })
+  }).catch((e) => console.error('[ROTINA] registro', e.message));
+}
+
+function emailEstoque(todos, cfgBruta) {
+  const cfg = limpar('estoque', cfgBruta);
+  const itens = cfg.filtro === 'zerados' ? todos.filter((i) => i.situacao === 'critico') : todos;
   const criticos = itens.filter((i) => i.situacao === 'critico').length;
   const baixos = itens.length - criticos;
-  const titulo = itens.length
-    ? `${itens.length} ${itens.length === 1 ? 'EPI precisa' : 'EPIs precisam'} de reposição`
-    : 'Nada para repor hoje';
-  const intro = itens.length
-    ? 'Confira a lista e faça o pedido antes que falte na hora da entrega.'
-    : 'Nenhum EPI está zerado ou abaixo do mínimo.';
+  const vars = { qtd: num(itens.length), epis: itens.length === 1 ? 'EPI' : 'EPIs', zerados: num(criticos), baixos: num(baixos), data: dataBR(hojeBrasilia().iso) };
   const linhas = itens.map((i) => [
     `<strong style="color:#111827">${esc(i.nome)}</strong>`,
     `<strong style="font-size:16px;color:${i.situacao === 'critico' ? '#b91c1c' : '#b45309'}">${num(i.saldo)}</strong>`,
-    `<span style="color:#6b7280">${i.minimo == null ? '—' : num(i.minimo)}</span>`,
-    i.situacao === 'critico' ? selo('Zerado', 'vermelho') : selo('Baixo', 'amarelo')
+    ...(cfg.coluna_minimo ? [`<span style="color:#6b7280">${i.minimo == null ? '—' : num(i.minimo)}</span>`] : []),
+    ...(cfg.selo ? [i.situacao === 'critico' ? selo('Zerado', 'vermelho') : selo('Baixo', 'amarelo')] : [])
   ]);
+  const cab = ['EPI', 'Em estoque', ...(cfg.coluna_minimo ? ['Mínimo'] : []), ...(cfg.selo ? [''] : [])];
+  const nums = cfg.filtro === 'zerados' ? [[num(criticos), 'zerados', '#b91c1c']] : [[num(criticos), 'zerados', '#b91c1c'], [num(baixos), 'no mínimo ou abaixo', '#b45309']];
   return {
-    assunto: itens.length ? `Estoque baixo: ${itens.length} ${itens.length === 1 ? 'EPI' : 'EPIs'} para repor` : 'Estoque: nada para repor hoje',
+    cfg, itens: itens.length,
+    assunto: itens.length ? simples(cfg.assunto, vars) : 'Estoque: nada para repor hoje',
     html: moldura({
-      etiqueta: 'Estoque', titulo: esc(titulo), intro: esc(intro), botao: 'Abrir o Estoque',
-      conteudo: itens.length ? quadros([[num(criticos), 'zerados', '#b91c1c'], [num(baixos), 'no mínimo ou abaixo', '#b45309']]) + tabela(['EPI', 'Em estoque', 'Mínimo', ''], linhas) : '',
-      rodape: '<strong>Zerado</strong>: estoque acabou. <strong>Baixo</strong>: chegou no mínimo definido ou abaixo dele. O mínimo de cada EPI se define no Estoque, clicando no cartão do item.'
+      cor: cfg.cor, etiqueta: cfg.etiqueta, botao: cfg.botao,
+      titulo: itens.length ? texto(cfg.titulo, vars) : 'Nada para repor hoje',
+      intro: itens.length ? texto(cfg.intro, vars) : (cfg.filtro === 'zerados' ? 'Nenhum EPI está zerado.' : 'Nenhum EPI está zerado ou abaixo do mínimo.'),
+      resumo: itens.length ? simples(cfg.assunto, vars) : '',
+      conteudo: itens.length ? (cfg.quadros ? quadros(nums) : '') + tabela(cab, linhas) : '',
+      rodape: texto(cfg.rodape, vars)
     })
   };
 }
@@ -162,6 +222,55 @@ function emailResumo(r) {
   };
 }
 
+const EXEMPLO_ESTOQUE = [
+  { nome: 'Luva de Segurança (exemplo)', saldo: 0, minimo: 10, situacao: 'critico' },
+  { nome: 'Protetor Auricular (exemplo)', saldo: 3, minimo: 10, situacao: 'baixo' },
+  { nome: 'Óculos de Segurança (exemplo)', saldo: 5, minimo: 5, situacao: 'baixo' }
+];
+async function relatorio(iso) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/epi_relatorio_avisos`, {
+    method: 'POST', headers: { ...svc(), 'Content-Type': 'application/json' }, body: JSON.stringify({ p_hoje: iso })
+  });
+  if (!r.ok) throw new Error('banco ' + r.status);
+  return r.json();
+}
+
+// Prévia da tela de Avisos: { tipo, config, teste }. Só administrador logado.
+// Sem "teste" devolve { assunto, html, itens }; com "teste" manda para quem chamou.
+export async function handlePrevia(req, res, send) {
+  const json = (status, obj) => send(res, status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, JSON.stringify(obj));
+  if (!SERVICE_ROLE_KEY) return json(503, { erro: 'prévia indisponível neste servidor' });
+  let body = '';
+  for await (const parte of req) { body += parte; if (body.length > 20000) return json(413, { erro: 'grande demais' }); }
+  let dados;
+  try { dados = JSON.parse(body || '{}'); } catch { return json(400, { erro: 'JSON inválido' }); }
+  const auth = String(req.headers.authorization || '');
+  if (!/^Bearer \S+$/.test(auth)) return json(401, { erro: 'login obrigatório' });
+  try {
+    const adm = await fetch(`${SUPABASE_URL}/rest/v1/rpc/epi_admin_is_admin`, {
+      method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: auth, 'Content-Type': 'application/json' }, body: '{}'
+    });
+    if (!adm.ok || (await adm.json()) !== true) return json(403, { erro: 'só administrador' });
+    if (dados.tipo !== 'estoque') return json(400, { erro: 'tipo inválido' });
+    const d = await relatorio(hojeBrasilia().iso);
+    let email = emailEstoque(d.estoque, dados.config), exemplo = false;
+    // Dia sem nada para repor: a prévia (e o teste) usam uma lista de exemplo,
+    // para dar para ver a tabela e os textos.
+    if (!email.itens) { email = emailEstoque(EXEMPLO_ESTOQUE, dados.config); exemplo = true; }
+    if (!dados.teste) return json(200, { assunto: email.assunto, html: email.html, itens: email.itens, exemplo, config: email.cfg });
+    if (!avisosLigados) return json(503, { erro: 'envio de e-mail desligado no servidor' });
+    const u = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: auth } });
+    const para = u.ok ? String((await u.json())?.email || '').toLowerCase() : '';
+    if (!para) return json(401, { erro: 'login obrigatório' });
+    await enviarEmail(para, '[Teste] ' + email.assunto, email.html);
+    await registrar('estoque', [para], '[Teste] ' + email.assunto, { teste: true });
+    return json(200, { enviado: true, para });
+  } catch (e) {
+    console.error('[PREVIA]', e.message);
+    return json(500, { erro: 'não foi possível montar o e-mail' });
+  }
+}
+
 export async function handleRotina(req, res, send) {
   const json = (status, obj) => send(res, status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, JSON.stringify(obj));
   if (!chaveOk(req)) return json(401, { erro: 'chave inválida' });
@@ -172,16 +281,22 @@ export async function handleRotina(req, res, send) {
   try { forcar = JSON.parse(body || '{}').forcar || []; } catch { return json(400, { erro: 'JSON inválido' }); }
   try {
     const hoje = hojeBrasilia();
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/epi_relatorio_avisos`, {
-      method: 'POST',
-      headers: { apikey: SERVICE_ROLE_KEY, Authorization: 'Bearer ' + SERVICE_ROLE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_hoje: hoje.iso })
-    });
-    if (!r.ok) throw new Error('banco ' + r.status);
-    const d = await r.json();
+    const d = await relatorio(hoje.iso);
+    const config = await carregarConfig();
     const enviados = [];
-    const manda = async (nome, email) => { await enviarEmail(AVISO_ADMIN_EMAIL, email.assunto, email.html); enviados.push(nome); };
-    if (d.estoque.length || forcar.includes('estoque')) await manda('estoque', emailEstoque(d.estoque));
+    const manda = async (nome, email, para = [AVISO_ADMIN_EMAIL]) => {
+      try {
+        for (const p of para) await enviarEmail(p, email.assunto, email.html);
+        await registrar(nome, para, email.assunto);
+      } catch (e) {
+        await registrar(nome, para, email.assunto, { ok: false, erro: String(e.message || e).slice(0, 300) });
+        throw e;
+      }
+      enviados.push(nome);
+    };
+    const est = emailEstoque(d.estoque, config.estoque);
+    const diaEst = est.cfg.ativo && est.cfg.dias.includes(hoje.dia) && (est.itens || !est.cfg.so_com_itens);
+    if (diaEst || forcar.includes('estoque')) await manda('estoque', est, est.cfg.destinatarios.length ? est.cfg.destinatarios : [AVISO_ADMIN_EMAIL]);
     if ((hoje.segunda && d.cas.length) || forcar.includes('cas')) await manda('cas', emailCas(d.cas));
     if (hoje.segunda || forcar.includes('resumo')) await manda('resumo', emailResumo(d.resumo));
     console.log(`[ROTINA] ${hoje.iso}: ${enviados.join(', ') || 'nada a enviar'}`);
