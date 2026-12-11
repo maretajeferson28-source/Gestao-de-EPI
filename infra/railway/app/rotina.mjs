@@ -105,9 +105,19 @@ export const PADRAO = {
     intro: 'Confira a lista e faça o pedido antes que falte na hora da entrega.',
     botao: 'Abrir o Estoque',
     rodape: '**Zerado**: estoque acabou. **Baixo**: chegou no mínimo definido ou abaixo dele. O mínimo de cada EPI se define no Estoque, clicando no cartão do item.'
+  },
+  cas: {
+    ativo: true, dias: [1], destinatarios: [], so_com_itens: true,
+    antecedencia: 30, vencidos: true, quadros: true, fornecedor: true, selo: true,
+    cor: LARANJA, cabecalho: 'escuro', cantos: 'redondo', espaco: 'espacado', etiqueta: 'Certificados de Aprovação',
+    assunto: 'C.A. vencendo: {qtd} para conferir',
+    titulo: '{qtd} C.A. {precisam} de atenção',
+    intro: 'EPI com C.A. vencido não pode ser entregue. Veja quais vencem nos próximos {dias} dias.',
+    botao: 'Abrir os EPIs',
+    rodape: 'Para trocar, cadastre o C.A. novo no prontuário do EPI (EPIs / Itens) e desative o antigo no Estoque.'
   }
 };
-const OPCOES = { filtro: ['baixo', 'zerados'], cabecalho: ['escuro', 'claro', 'cor'], cantos: ['redondo', 'reto'], espaco: ['espacado', 'compacto'] };
+const OPCOES = { antecedencia: [7, 15, 30], filtro: ['baixo', 'zerados'], cabecalho: ['escuro', 'claro', 'cor'], cantos: ['redondo', 'reto'], espaco: ['espacado', 'compacto'] };
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 // Aceita só o que cada campo pode ter; o resto vira o padrão.
 export function limpar(tipo, cfg) {
@@ -118,7 +128,7 @@ export function limpar(tipo, cfg) {
     else if (k === 'dias') o[k] = Array.isArray(x) ? [...new Set(x.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : v;
     else if (k === 'destinatarios') o[k] = Array.isArray(x) ? [...new Set(x.map((e) => String(e).trim().toLowerCase()).filter((e) => EMAIL.test(e) && e.length <= 120))].slice(0, 10) : v;
     else if (k === 'cor') o[k] = /^#[0-9a-f]{6}$/i.test(String(x || '')) ? String(x).toLowerCase() : v;
-    else if (OPCOES[k]) o[k] = OPCOES[k].includes(x) ? x : v;
+    else if (OPCOES[k]) { const val = typeof v === 'number' ? Number(x) : x; o[k] = OPCOES[k].includes(val) ? val : v; }
     else o[k] = typeof x === 'string' && x.trim() ? x.trim().slice(0, ['intro', 'rodape'].includes(k) ? 600 : 160) : v;
   }
   return o;
@@ -174,26 +184,28 @@ function emailEstoque(todos, cfgBruta) {
   };
 }
 
-function emailCas(cas) {
+function emailCas(todos, cfgBruta) {
+  const cfg = limpar('cas', cfgBruta), ant = cfg.antecedencia;
+  const cas = todos.filter((c) => c.dias <= ant && (cfg.vencidos || c.dias >= 0));
   const vencidos = cas.filter((c) => c.dias < 0).length;
-  const titulo = cas.length
-    ? `${cas.length} C.A. ${cas.length === 1 ? 'precisa' : 'precisam'} de atenção`
-    : 'Nenhum C.A. vencendo';
-  const intro = cas.length
-    ? 'EPI com C.A. vencido não pode ser entregue. Veja quais vencem nos próximos 30 dias.'
-    : 'Nenhum C.A. ativo vence nos próximos 30 dias.';
+  const vars = { qtd: num(cas.length), vencidos: num(vencidos), vencendo: num(cas.length - vencidos), dias: num(ant), data: dataBR(hojeBrasilia().iso), precisam: cas.length === 1 ? 'precisa' : 'precisam' };
   const linhas = cas.map((c) => [
-    `<strong style="color:#111827">${esc(c.epi)}</strong><div style="margin-top:2px;font-size:12px;color:#6b7280">C.A. ${esc(c.ca)}${c.fornecedor ? ' · ' + esc(c.fornecedor) : ''}</div>`,
+    `<strong style="color:#111827">${esc(c.epi)}</strong><div style="margin-top:2px;font-size:12px;color:#6b7280">C.A. ${esc(c.ca)}${cfg.fornecedor && c.fornecedor ? ' · ' + esc(c.fornecedor) : ''}</div>`,
     `<span style="color:#374151">${dataBR(c.validade)}</span>`,
-    c.dias < 0 ? selo(`Vencido há ${-c.dias} dia${c.dias === -1 ? '' : 's'}`, 'vermelho')
-      : c.dias === 0 ? selo('Vence hoje', 'vermelho') : selo(`Vence em ${c.dias} dia${c.dias === 1 ? '' : 's'}`, 'amarelo')
+    ...(cfg.selo ? [c.dias < 0 ? selo(`Vencido há ${-c.dias} dia${c.dias === -1 ? '' : 's'}`, 'vermelho')
+      : c.dias === 0 ? selo('Vence hoje', 'vermelho') : selo(`Vence em ${c.dias} dia${c.dias === 1 ? '' : 's'}`, 'amarelo')] : [])
   ]);
+  const nums = cfg.vencidos ? [[num(vencidos), 'já vencidos', '#b91c1c'], [num(cas.length - vencidos), `vencem em ${ant} dias`, '#b45309']] : [[num(cas.length), `vencem em ${ant} dias`, '#b45309']];
+  const intro = cas.length ? texto(cfg.intro, vars) : `Nenhum C.A. ativo ${cfg.vencidos ? 'vencido ou vencendo' : 'vence'} nos próximos ${ant} dias.`;
   return {
-    assunto: cas.length ? `C.A. vencendo: ${cas.length} para conferir` : 'C.A.: nenhum vencendo',
+    cfg, itens: cas.length, previa: intro.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'"),
+    assunto: cas.length ? simples(cfg.assunto, vars) : 'C.A.: nenhum vencendo',
     html: moldura({
-      etiqueta: 'Certificados de Aprovação', titulo: esc(titulo), intro: esc(intro), botao: 'Abrir os EPIs',
-      conteudo: cas.length ? quadros([[num(vencidos), 'já vencidos', '#b91c1c'], [num(cas.length - vencidos), 'vencem em 30 dias', '#b45309']]) + tabela(['EPI / C.A.', 'Validade', ''], linhas) : '',
-      rodape: 'Para trocar, cadastre o C.A. novo no prontuário do EPI (EPIs / Itens) e desative o antigo no Estoque.'
+      cor: cfg.cor, cabecalho: cfg.cabecalho, cantos: cfg.cantos, etiqueta: cfg.etiqueta, botao: cfg.botao,
+      titulo: cas.length ? texto(cfg.titulo, vars) : 'Nenhum C.A. vencendo', intro,
+      resumo: cas.length ? simples(cfg.assunto, vars) : '',
+      conteudo: cas.length ? (cfg.quadros ? quadros(nums, cfg.cantos === 'reto' ? 0 : 12) : '') + tabela(['EPI / C.A.', 'Validade', ...(cfg.selo ? [''] : [])], linhas, cfg.espaco === 'compacto' ? 6 : 12) : '',
+      rodape: texto(cfg.rodape, vars)
     })
   };
 }
@@ -229,6 +241,14 @@ function emailResumo(r) {
   };
 }
 
+function exemploCas() {
+  const em = (n) => { const d = new Date(hojeBrasilia().iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  return [
+    { epi: 'Luva de Segurança (exemplo)', ca: '12345', fornecedor: 'Fornecedor A', validade: em(-4), dias: -4 },
+    { epi: 'Óculos de Segurança (exemplo)', ca: '23456', fornecedor: 'Fornecedor B', validade: em(5), dias: 5 },
+    { epi: 'Protetor Auricular (exemplo)', ca: '34567', fornecedor: 'Fornecedor C', validade: em(21), dias: 21 }
+  ];
+}
 const EXEMPLO_ESTOQUE = [
   { nome: 'Luva de Segurança (exemplo)', saldo: 0, minimo: 10, situacao: 'critico' },
   { nome: 'Protetor Auricular (exemplo)', saldo: 3, minimo: 10, situacao: 'baixo' },
@@ -258,19 +278,21 @@ export async function handlePrevia(req, res, send) {
       method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: auth, 'Content-Type': 'application/json' }, body: '{}'
     });
     if (!adm.ok || (await adm.json()) !== true) return json(403, { erro: 'só administrador' });
-    if (dados.tipo !== 'estoque') return json(400, { erro: 'tipo inválido' });
+    const tipos = { estoque: [emailEstoque, (r) => r.estoque, () => EXEMPLO_ESTOQUE], cas: [emailCas, (r) => r.cas, exemploCas] };
+    const tp = tipos[dados.tipo];
+    if (!tp) return json(400, { erro: 'tipo inválido' });
     const d = await relatorio(hojeBrasilia().iso);
-    let email = emailEstoque(d.estoque, dados.config), exemplo = false;
-    // Dia sem nada para repor: a prévia (e o teste) usam uma lista de exemplo,
+    let email = tp[0](tp[1](d), dados.config), exemplo = false;
+    // Dia sem nada na lista: a prévia (e o teste) usam uma lista de exemplo,
     // para dar para ver a tabela e os textos.
-    if (!email.itens) { email = emailEstoque(EXEMPLO_ESTOQUE, dados.config); exemplo = true; }
+    if (!email.itens) { email = tp[0](tp[2](), dados.config); exemplo = true; }
     if (!dados.teste) return json(200, { assunto: email.assunto, html: email.html, previa: email.previa, itens: email.itens, exemplo, config: email.cfg });
     if (!avisosLigados) return json(503, { erro: 'envio de e-mail desligado no servidor' });
     const u = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: auth } });
     const para = u.ok ? String((await u.json())?.email || '').toLowerCase() : '';
     if (!para) return json(401, { erro: 'login obrigatório' });
     await enviarEmail(para, '[Teste] ' + email.assunto, email.html);
-    await registrar('estoque', [para], '[Teste] ' + email.assunto, { teste: true });
+    await registrar(dados.tipo, [para], '[Teste] ' + email.assunto, { teste: true });
     return json(200, { enviado: true, para });
   } catch (e) {
     console.error('[PREVIA]', e.message);
@@ -304,7 +326,9 @@ export async function handleRotina(req, res, send) {
     const est = emailEstoque(d.estoque, config.estoque);
     const diaEst = est.cfg.ativo && est.cfg.dias.includes(hoje.dia) && (est.itens || !est.cfg.so_com_itens);
     if (diaEst || forcar.includes('estoque')) await manda('estoque', est, est.cfg.destinatarios.length ? est.cfg.destinatarios : [AVISO_ADMIN_EMAIL]);
-    if ((hoje.segunda && d.cas.length) || forcar.includes('cas')) await manda('cas', emailCas(d.cas));
+    const cas = emailCas(d.cas, config.cas);
+    const diaCas = cas.cfg.ativo && cas.cfg.dias.includes(hoje.dia) && (cas.itens || !cas.cfg.so_com_itens);
+    if (diaCas || forcar.includes('cas')) await manda('cas', cas, cas.cfg.destinatarios.length ? cas.cfg.destinatarios : [AVISO_ADMIN_EMAIL]);
     if (hoje.segunda || forcar.includes('resumo')) await manda('resumo', emailResumo(d.resumo));
     console.log(`[ROTINA] ${hoje.iso}: ${enviados.join(', ') || 'nada a enviar'}`);
     return json(200, { hoje: hoje.iso, enviados });

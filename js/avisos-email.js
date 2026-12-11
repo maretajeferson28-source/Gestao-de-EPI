@@ -5,7 +5,7 @@
   // e-mail com os dados de hoje. A prévia e o teste são montados pelo servidor
   // (POST /api/avisos-previa, infra/railway/app/rotina.mjs) com a mesma função
   // que manda o e-mail das 7h; salvar grava em avisos_config.
-  // Por enquanto só o aviso de Estoque é editável; C.A. e Resumo seguem fixos.
+  // Estoque e C.A. são editáveis; o Resumo da semana ainda sai fixo.
   if (window.__EPI_AVISOS_EMAIL__) return;
   window.__EPI_AVISOS_EMAIL__ = true;
 
@@ -18,12 +18,30 @@
 
   const DIAS = [['D', 'Domingo'], ['S', 'Segunda'], ['T', 'Terça'], ['Q', 'Quarta'], ['Q', 'Quinta'], ['S', 'Sexta'], ['S', 'Sábado']];
   const CORES = [['#f97316', 'Laranja'], ['#2563eb', 'Azul'], ['#059669', 'Verde'], ['#dc2626', 'Vermelho'], ['#7c3aed', 'Roxo'], ['#334155', 'Grafite']];
-  const VARS = [['{qtd}', 'quantos EPIs'], ['{epis}', '"EPI" ou "EPIs"'], ['{zerados}', 'quantos zerados'], ['{baixos}', 'quantos no mínimo'], ['{data}', 'data de hoje']];
+  // O que muda de um aviso para o outro.
+  const TIPOS = {
+    estoque: {
+      nome: 'Estoque baixo', diasPadrao: [0, 1, 2, 3, 4, 5, 6], unid: ['EPI', 'EPIs'],
+      soCom: ['Só enviar quando tiver algo para repor', 'Sem nada zerado ou no mínimo, não manda e-mail.'],
+      vars: [['{qtd}', 'quantos EPIs'], ['{epis}', '"EPI" ou "EPIs"'], ['{zerados}', 'quantos zerados'], ['{baixos}', 'quantos no mínimo'], ['{data}', 'data de hoje']],
+      dica: 'Use **assim** para negrito. Os textos valem quando há EPI na lista; sem nada para repor, o e-mail diz só isso.',
+      exemplo: 'Quando hoje não há nada para repor, a prévia usa uma lista de exemplo'
+    },
+    cas: {
+      nome: 'C.A. vencendo', diasPadrao: [1], unid: ['C.A.', 'C.A.'],
+      soCom: ['Só enviar quando tiver C.A. na lista', 'Sem C.A. vencido ou vencendo, não manda e-mail.'],
+      vars: [['{qtd}', 'quantos C.A.'], ['{vencidos}', 'quantos já vencidos'], ['{vencendo}', 'quantos ainda vão vencer'], ['{dias}', 'antecedência em dias'], ['{precisam}', '"precisa" ou "precisam"'], ['{data}', 'data de hoje']],
+      dica: 'Use **assim** para negrito. Os textos valem quando há C.A. na lista; sem nenhum, o e-mail diz só isso.',
+      exemplo: 'Quando hoje não há C.A. na lista, a prévia usa uma lista de exemplo'
+    }
+  };
+  let tipo = 'estoque', brutos = {};
+  const T = () => TIPOS[tipo];
 
   let cfg = null, salvo = '', ultimo = null, campoTexto = null, pedido = 0, espera = null, ocupado = false, aba = 'envio', modo = 'pc';
   const ABAS = [['envio', 'send', 'Envio'], ['conteudo', 'list-checks', 'Conteúdo'], ['visual', 'palette', 'Visual'], ['textos', 'type', 'Textos']];
 
-  const diasTxt = (d) => (!d?.length ? 'nenhum dia' : d.length === 7 ? 'todo dia' : d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.includes(x)) ? 'segunda a sexta' : d.map((x) => DIAS[x][1].slice(0, 3).toLowerCase()).join(', '));
+  const diasTxt = (d) => (!d?.length ? 'nenhum dia' : d.length === 7 ? 'todo dia' : d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.includes(x)) ? 'segunda a sexta' : d.length === 1 ? DIAS[d[0]][1].toLowerCase() : d.map((x) => DIAS[x][1].slice(0, 3).toLowerCase()).join(', '));
   const sujo = () => cfg && JSON.stringify(cfg) !== salvo;
 
   // ---- Estrutura ----
@@ -38,8 +56,8 @@
     const cab = $('.adm-head', t);
     if (cab && !$('.avm-avisos', cab)) {
       cab.insertAdjacentHTML('beforeend', `<nav class="avm-avisos" role="tablist" aria-label="Avisos automáticos (saem às 7h, horário de Brasília)">
-        <button type="button" role="tab" aria-selected="true" class="avm-aviso" data-avm-tipo="estoque"><i class="avm-ponto" data-avm-ponto></i><span><strong>Estoque baixo</strong><small data-avm-sub>Carregando…</small></span></button>
-        <button type="button" role="tab" aria-selected="false" class="avm-aviso" disabled title="O editor deste aviso vem no próximo passo; hoje sai fixo"><i class="avm-ponto is-on"></i><span><strong>C.A. vencendo</strong><small>segunda às 7h · em breve</small></span></button>
+        <button type="button" role="tab" aria-selected="true" class="avm-aviso" data-avm-tipo="estoque"><i class="avm-ponto" data-avm-ponto="estoque"></i><span><strong>Estoque baixo</strong><small data-avm-sub="estoque">Carregando…</small></span></button>
+        <button type="button" role="tab" aria-selected="false" class="avm-aviso" data-avm-tipo="cas"><i class="avm-ponto" data-avm-ponto="cas"></i><span><strong>C.A. vencendo</strong><small data-avm-sub="cas">Carregando…</small></span></button>
         <button type="button" role="tab" aria-selected="false" class="avm-aviso" disabled title="O editor deste aviso vem no próximo passo; hoje sai fixo"><i class="avm-ponto is-on"></i><span><strong>Resumo da semana</strong><small>segunda às 7h · em breve</small></span></button>
       </nav>`);
     }
@@ -62,7 +80,7 @@
             <button type="button" role="radio" data-avm-modo="pc" aria-checked="true"><i data-lucide="monitor"></i>PC</button>
             <button type="button" role="radio" data-avm-modo="cel" aria-checked="false"><i data-lucide="smartphone"></i>Celular</button>
           </div>
-          <span class="avm-previa-st" data-avm-st title="Quando hoje não há nada para repor, a prévia usa uma lista de exemplo"></span>
+          <span class="avm-previa-st" data-avm-st></span>
         </div>
         <div class="avm-inbox" title="Como aparece na caixa de entrada, antes de abrir">
           <span class="avm-inbox-av" aria-hidden="true">GE</span>
@@ -75,6 +93,7 @@
       </section>`;
     t.appendChild(raiz);
     ligar(raiz);
+    $('.avm-avisos', t)?.addEventListener('click', (e) => { const b = e.target.closest('[data-avm-tipo]'); if (b) trocar(b); });
     // O e-mail aparece na largura real (620 px), reduzido para caber na coluna.
     const box = $('[data-avm-box]', raiz), fr = $('[data-avm-frame]', raiz);
     // No celular, a largura de um telefone (375 px), centralizada, com moldura.
@@ -94,7 +113,7 @@
 
   let ajustaPrevia = () => {};
   // ---- Formulário ----
-  const seg = (k, rotulo, opcoes) => `<div class="avm-campo"><span>${esc(rotulo)}</span><div class="avm-seg" role="radiogroup" aria-label="${esc(rotulo)}">${opcoes.map(([v, n]) => `<button type="button" role="radio" data-avm-opc="${k}" data-avm-v="${v}" aria-checked="${cfg[k] === v}">${esc(n)}</button>`).join('')}</div></div>`;
+  const seg = (k, rotulo, opcoes) => `<div class="avm-campo"><span>${esc(rotulo)}</span><div class="avm-seg" role="radiogroup" aria-label="${esc(rotulo)}">${opcoes.map(([v, n]) => `<button type="button" role="radio" data-avm-opc="${k}" data-avm-v="${v}" aria-checked="${String(cfg[k]) === String(v)}">${esc(n)}</button>`).join('')}</div></div>`;
   const sw = (k, rotulo, dica = '') => `<label class="avm-sw"><input type="checkbox" data-avm-k="${k}"${cfg[k] ? ' checked' : ''}><span class="avm-sw-trilho" aria-hidden="true"></span><span class="avm-sw-txt">${esc(rotulo)}${dica ? `<small>${esc(dica)}</small>` : ''}</span></label>`;
   const campo = (k, rotulo, tipo = 'input', max = 160) => `<label class="avm-campo"><span>${esc(rotulo)}</span>${tipo === 'area'
     ? `<textarea rows="3" maxlength="600" data-avm-k="${k}" data-avm-txt>${esc(cfg[k])}</textarea>`
@@ -106,7 +125,7 @@
     const painel = (k) => `<div class="avm-painel" data-avm-painel="${k}"${aba === k ? '' : ' hidden'}>`;
     f.innerHTML = `
       <div class="avm-topo">
-        <h3>Estoque baixo</h3>
+        <h3>${esc(T().nome)}</h3>
         <span class="avm-estado ${cfg.ativo ? 'is-on' : ''}">${cfg.ativo ? 'Ligado' : 'Desligado'}</span>
         <span class="avm-ultimo" data-avm-ultimo>${ultimoTxt()}</span>
       </div>
@@ -117,7 +136,7 @@
         <div class="avm-campo"><span>Dias da semana</span>
           <div class="avm-dias">${DIAS.map(([l, n], i) => `<button type="button" class="avm-dia${cfg.dias.includes(i) ? ' is-on' : ''}" data-avm-dia="${i}" title="${n}" aria-pressed="${cfg.dias.includes(i)}">${l}</button>`).join('')}</div>
         </div>
-        ${sw('so_com_itens', 'Só enviar quando tiver algo para repor', 'Sem nada zerado ou no mínimo, não manda e-mail.')}
+        ${sw('so_com_itens', T().soCom[0], T().soCom[1])}
         <div class="avm-campo"><span>Para quem vai</span>
           <div class="avm-emails" data-avm-emails>
             ${cfg.destinatarios.map((e, i) => `<span class="avm-chip">${esc(e)}<button type="button" data-avm-tira="${i}" aria-label="Tirar ${esc(e)}"><i data-lucide="x"></i></button></span>`).join('')}
@@ -128,6 +147,13 @@
       </div>
 
       ${painel('conteudo')}
+      ${tipo === 'cas' ? `
+        ${seg('antecedencia', 'Avisar com quanto tempo de antecedência', [['7', '7 dias'], ['15', '15 dias'], ['30', '30 dias']])}
+        ${sw('vencidos', 'Incluir os já vencidos', 'C.A. vencido que ainda está ativo no cadastro.')}
+        ${sw('quadros', 'Quadros com os números', 'Quantos vencidos e quantos vencendo, no topo.')}
+        ${sw('fornecedor', 'Fornecedor abaixo do C.A.')}
+        ${sw('selo', 'Selo com os dias em cada linha')}
+      </div>` : `
         <div class="avm-campo"><span>Quais EPIs entram</span>
         <div class="avm-seg" role="radiogroup" aria-label="Quais EPIs entram">
           <button type="button" role="radio" data-avm-filtro="baixo" aria-checked="${cfg.filtro === 'baixo'}">Zerados e no mínimo</button>
@@ -136,7 +162,7 @@
         ${sw('quadros', 'Quadros com os números', 'Quantos zerados e quantos no mínimo, no topo.')}
         ${sw('coluna_minimo', 'Coluna "Mínimo" na tabela')}
         ${sw('selo', 'Selo Zerado / Baixo em cada linha')}
-      </div>
+      </div>`}
 
       ${painel('visual')}
         <div class="avm-campo"><span>Cor de destaque</span>
@@ -151,12 +177,12 @@
       </div>
 
       ${painel('textos')}
-        <div class="avm-vars"><span>Clique para inserir:</span>${VARS.map(([v, d]) => `<button type="button" data-avm-var="${v}" title="${esc(d)}">${v}</button>`).join('')}</div>
+        <div class="avm-vars"><span>Clique para inserir:</span>${T().vars.map(([v, d]) => `<button type="button" data-avm-var="${v}" title="${esc(d)}">${v}</button>`).join('')}</div>
         ${campo('assunto', 'Assunto')}
         ${campo('titulo', 'Título')}
         ${campo('intro', 'Texto de abertura', 'area')}
         ${campo('rodape', 'Rodapé', 'area')}
-        <small class="avm-dica">Use **assim** para negrito. Os textos valem quando há EPI na lista; sem nada para repor, o e-mail diz só isso.</small>
+        <small class="avm-dica">${esc(T().dica)}</small>
       </div>`;
     icons();
     marcarSujo();
@@ -167,10 +193,16 @@
     const para = (ultimo.para || []).join(', ');
     return `<i data-lucide="${ultimo.ok ? 'mail-check' : 'mail-x'}"></i>${ultimo.teste ? 'Último teste' : 'Último envio'}: <b>${esc(quando(ultimo.enviado_em))}</b>${para ? ` para ${esc(para)}` : ''}${ultimo.ok ? '' : ' · <em>falhou</em>'}`;
   }
+  // Linha de baixo de cada aviso no topo: o que está na tela (mesmo sem
+  // salvar) para o aberto; o que está gravado para os outros.
   function subLista() {
-    const s = $('[data-avm-sub]', tela());
-    if (s && cfg) s.textContent = cfg.ativo ? `${diasTxt(cfg.dias)} às 7h` : 'desligado';
-    $('[data-avm-ponto]', tela())?.classList.toggle('is-on', !!cfg?.ativo);
+    for (const k of Object.keys(TIPOS)) {
+      const b = brutos[k] || {}, c = k === tipo && cfg ? cfg : { ativo: b.ativo !== false, dias: Array.isArray(b.dias) ? b.dias : TIPOS[k].diasPadrao };
+      const s = $(`[data-avm-sub="${k}"]`, tela());
+      if (s) s.textContent = c.ativo ? `${diasTxt(c.dias)} às 7h` : 'desligado';
+      $(`[data-avm-ponto="${k}"]`, tela())?.classList.toggle('is-on', !!c.ativo);
+    }
+    tela()?.querySelectorAll('[data-avm-tipo]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.avmTipo === tipo)));
   }
   function marcarSujo() {
     const b = $('[data-avm-salvar]', tela());
@@ -197,7 +229,7 @@
     clearTimeout(espera);
     const n = ++pedido, st = $('[data-avm-st]', tela());
     if (st) { st.textContent = 'Atualizando…'; st.className = 'avm-previa-st'; }
-    return chamar({ tipo: 'estoque', config: cfg }).then((j) => {
+    return chamar({ tipo, config: cfg }).then((j) => {
       if (n !== pedido) return j;
       $('[data-avm-frame]', tela()).srcdoc = j.html;
       $('[data-avm-assunto]', tela()).textContent = j.assunto;
@@ -209,7 +241,7 @@
       throw e;
     });
   }
-  const stTxt = (j) => (j.exemplo ? 'Com exemplo' : `${j.itens} ${j.itens === 1 ? 'EPI' : 'EPIs'} na lista hoje`);
+  const stTxt = (j) => (j.exemplo ? 'Com exemplo' : `${j.itens} ${j.itens === 1 ? T().unid[0] : T().unid[1]} na lista hoje`);
   const previa = () => { clearTimeout(espera); espera = setTimeout(() => previaJa().catch(() => {}), 350); };
   const mudou = () => { marcarSujo(); subLista(); previa(); };
 
@@ -219,13 +251,15 @@
     msg('');
     try {
       const [c, u] = await Promise.all([
-        db().from('avisos_config').select('config').eq('tipo', 'estoque').maybeSingle(),
-        db().from('avisos_envios').select('enviado_em,para,assunto,teste,ok').eq('tipo', 'estoque').order('enviado_em', { ascending: false }).limit(1)
+        db().from('avisos_config').select('tipo,config'),
+        db().from('avisos_envios').select('enviado_em,para,assunto,teste,ok').eq('tipo', tipo).order('enviado_em', { ascending: false }).limit(1)
       ]);
+      if (c.error) throw c.error;
       ultimo = u.data?.[0] || null;
-      cfg = c.data?.config || {};
+      brutos = Object.fromEntries((c.data || []).map((l) => [l.tipo, l.config || {}]));
+      cfg = brutos[tipo] || {};
       // O servidor devolve a configuração completa (com o padrão nos campos vazios).
-      const j = await chamar({ tipo: 'estoque', config: cfg });
+      const j = await chamar({ tipo, config: cfg });
       cfg = j.config;
       salvo = JSON.stringify(cfg);
       desenharForm(); subLista();
@@ -233,7 +267,7 @@
       $('[data-avm-assunto]', tela()).textContent = j.assunto;
       $('[data-avm-resumo]', tela()).textContent = j.previa ? ' — ' + j.previa : '';
       const st = $('[data-avm-st]', tela());
-      if (st) { st.className = 'avm-previa-st'; st.textContent = stTxt(j); }
+      if (st) { st.className = 'avm-previa-st'; st.textContent = stTxt(j); st.title = T().exemplo; }
     } catch (e) {
       console.error('[Avisos]', e);
       const f = $('[data-avm-form]', tela());
@@ -247,9 +281,10 @@
     try {
       const j = await previaJa(); // confere e limpa no servidor antes de gravar
       cfg = j.config;
-      const { error } = await db().from('avisos_config').upsert({ tipo: 'estoque', config: cfg });
+      const { error } = await db().from('avisos_config').upsert({ tipo, config: cfg });
       if (error) throw error;
       salvo = JSON.stringify(cfg);
+      brutos[tipo] = JSON.parse(salvo);
       desenharForm(); subLista();
       msg('Salvo. Vale a partir do próximo envio das 7h.');
     } catch (e) {
@@ -262,9 +297,9 @@
     if (ocupado) return;
     ocupado = true; marcarSujo(); msg('Enviando o teste…');
     try {
-      const j = await chamar({ tipo: 'estoque', config: cfg, teste: true });
+      const j = await chamar({ tipo, config: cfg, teste: true });
       msg(`Teste enviado para ${j.para}. Pode levar um minuto para chegar.`);
-      const u = await db().from('avisos_envios').select('enviado_em,para,assunto,teste,ok').eq('tipo', 'estoque').order('enviado_em', { ascending: false }).limit(1);
+      const u = await db().from('avisos_envios').select('enviado_em,para,assunto,teste,ok').eq('tipo', tipo).order('enviado_em', { ascending: false }).limit(1);
       ultimo = u.data?.[0] || ultimo;
       const el = $('[data-avm-ultimo]', tela());
       if (el) { el.innerHTML = ultimoTxt(); icons(); }
@@ -276,11 +311,23 @@
   async function padrao() {
     if (!confirm('Voltar todos os campos deste aviso ao padrão? Só vale depois de salvar.')) return;
     try {
-      const j = await chamar({ tipo: 'estoque', config: {} });
+      const j = await chamar({ tipo, config: {} });
       cfg = j.config;
       desenharForm(); mudou();
       msg('Campos no padrão. Salve para valer.');
     } catch (e) { msg(e.message, true); }
+  }
+
+  // Troca o aviso aberto (abas no topo da tela).
+  function trocar(b) {
+    const novo = b.dataset.avmTipo;
+    if (!TIPOS[novo] || novo === tipo || ocupado) return;
+    if (sujo() && !confirm('Há alterações não salvas neste aviso. Trocar mesmo assim?')) return;
+    tipo = novo; cfg = null; salvo = ''; aba = 'envio'; msg('');
+    subLista();
+    const f = $('[data-avm-form]', tela());
+    if (f) f.innerHTML = '<p class="avm-carregando">Carregando a configuração…</p>';
+    carregar();
   }
 
   function addEmail(inp) {
@@ -327,7 +374,7 @@
         return mudou();
       }
       if (b.dataset.avmOpc) {
-        cfg[b.dataset.avmOpc] = b.dataset.avmV;
+        cfg[b.dataset.avmOpc] = typeof cfg[b.dataset.avmOpc] === 'number' ? Number(b.dataset.avmV) : b.dataset.avmV;
         raiz.querySelectorAll(`[data-avm-opc="${b.dataset.avmOpc}"]`).forEach((x) => x.setAttribute('aria-checked', String(x === b)));
         return mudou();
       }
