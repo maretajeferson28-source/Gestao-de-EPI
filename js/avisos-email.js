@@ -5,7 +5,7 @@
   // e-mail com os dados de hoje. A prévia e o teste são montados pelo servidor
   // (POST /api/avisos-previa, infra/railway/app/rotina.mjs) com a mesma função
   // que manda o e-mail das 7h; salvar grava em avisos_config.
-  // Estoque e C.A. são editáveis; o Resumo da semana ainda sai fixo.
+  // Os três avisos (Estoque, C.A. e Resumo da semana) são editáveis.
   if (window.__EPI_AVISOS_EMAIL__) return;
   window.__EPI_AVISOS_EMAIL__ = true;
 
@@ -33,6 +33,13 @@
       vars: [['{qtd}', 'quantos C.A.'], ['{vencidos}', 'quantos já vencidos'], ['{vencendo}', 'quantos ainda vão vencer'], ['{dias}', 'antecedência em dias'], ['{precisam}', '"precisa" ou "precisam"'], ['{data}', 'data de hoje']],
       dica: 'Use **assim** para negrito. Os textos valem quando há C.A. na lista; sem nenhum, o e-mail diz só isso.',
       exemplo: 'Quando hoje não há C.A. na lista, a prévia usa uma lista de exemplo'
+    },
+    resumo: {
+      nome: 'Resumo da semana', diasPadrao: [1], unid: ['entrega', 'entregas'], semTabela: true,
+      soCom: ['Só enviar se houve entrega na semana', 'Semana sem nenhuma entrega, não manda e-mail.'],
+      vars: [['{entregas}', 'quantas entregas'], ['{palavra_entrega}', '"entrega" ou "entregas"'], ['{itens}', 'itens entregues'], ['{colaboradores}', 'colaboradores atendidos'], ['{entradas}', 'itens que entraram'], ['{periodo}', 'ex.: 07/12/2026 a 13/12/2026'], ['{inicio}', 'primeiro dia'], ['{fim}', 'último dia'], ['{data}', 'data de hoje']],
+      dica: 'Use **assim** para negrito. O resumo sempre conta os últimos 7 dias antes do envio.',
+      exemplo: 'Quando a semana não teve entrega, a prévia usa números de exemplo'
     }
   };
   let tipo = 'estoque', brutos = {};
@@ -58,7 +65,7 @@
       cab.insertAdjacentHTML('beforeend', `<nav class="avm-avisos" role="tablist" aria-label="Avisos automáticos (saem às 7h, horário de Brasília)">
         <button type="button" role="tab" aria-selected="true" class="avm-aviso" data-avm-tipo="estoque"><i class="avm-ponto" data-avm-ponto="estoque"></i><span><strong>Estoque baixo</strong><small data-avm-sub="estoque">Carregando…</small></span></button>
         <button type="button" role="tab" aria-selected="false" class="avm-aviso" data-avm-tipo="cas"><i class="avm-ponto" data-avm-ponto="cas"></i><span><strong>C.A. vencendo</strong><small data-avm-sub="cas">Carregando…</small></span></button>
-        <button type="button" role="tab" aria-selected="false" class="avm-aviso" disabled title="O editor deste aviso vem no próximo passo; hoje sai fixo"><i class="avm-ponto is-on"></i><span><strong>Resumo da semana</strong><small>segunda às 7h · em breve</small></span></button>
+        <button type="button" role="tab" aria-selected="false" class="avm-aviso" data-avm-tipo="resumo"><i class="avm-ponto" data-avm-ponto="resumo"></i><span><strong>Resumo da semana</strong><small data-avm-sub="resumo">Carregando…</small></span></button>
       </nav>`);
     }
     raiz.innerHTML = `
@@ -147,7 +154,12 @@
       </div>
 
       ${painel('conteudo')}
-      ${tipo === 'cas' ? `
+      ${tipo === 'resumo' ? `
+        ${sw('quadros', 'Quadros com os números', 'Entregas, itens, colaboradores e o que entrou.')}
+        ${sw('mais_entregues', 'Lista dos mais entregues', 'Com barrinha na cor de destaque.')}
+        ${cfg.mais_entregues ? seg('top', 'Quantos na lista', [['3', 'Top 3'], ['5', 'Top 5']]) : ''}
+        ${sw('sem_termo', 'Aviso de quem está sem termo assinado')}
+      </div>` : tipo === 'cas' ? `
         ${seg('antecedencia', 'Avisar com quanto tempo de antecedência', [['7', '7 dias'], ['15', '15 dias'], ['30', '30 dias']])}
         ${sw('vencidos', 'Incluir os já vencidos', 'C.A. vencido que ainda está ativo no cadastro.')}
         ${sw('quadros', 'Quadros com os números', 'Quantos vencidos e quantos vencendo, no topo.')}
@@ -171,7 +183,7 @@
           </div>
         </div>
         ${seg('cabecalho', 'Cabeçalho', [['escuro', 'Escuro'], ['claro', 'Claro'], ['cor', 'Na cor de destaque']])}
-        <div class="avm-dupla">${seg('cantos', 'Cantos', [['redondo', 'Arredondados'], ['reto', 'Retos']])}${seg('espaco', 'Tabela', [['espacado', 'Espaçada'], ['compacto', 'Compacta']])}</div>
+        ${T().semTabela ? seg('cantos', 'Cantos', [['redondo', 'Arredondados'], ['reto', 'Retos']]) : `<div class="avm-dupla">${seg('cantos', 'Cantos', [['redondo', 'Arredondados'], ['reto', 'Retos']])}${seg('espaco', 'Tabela', [['espacado', 'Espaçada'], ['compacto', 'Compacta']])}</div>`}
         ${campo('etiqueta', 'Etiqueta (acima do título)', 'input', 40)}
         ${campo('botao', 'Texto do botão', 'input', 40)}
       </div>
@@ -350,7 +362,7 @@
     });
     raiz.addEventListener('change', (e) => {
       const k = e.target.dataset.avmK;
-      if (k && e.target.type === 'checkbox') { cfg[k] = e.target.checked; mudou(); }
+      if (k && e.target.type === 'checkbox') { cfg[k] = e.target.checked; if (k === 'mais_entregues') desenharForm(); mudou(); }
     });
     raiz.addEventListener('focusin', (e) => { if (e.target.dataset.avmTxt != null) campoTexto = e.target; });
     raiz.addEventListener('keydown', (e) => {

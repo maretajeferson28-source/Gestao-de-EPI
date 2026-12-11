@@ -167,7 +167,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-avisos-email]')) {
     const avisosEmailScript = document.createElement('script');
-    avisosEmailScript.src = 'js/avisos-email.js?v=20261211-4';
+    avisosEmailScript.src = 'js/avisos-email.js?v=20261211-5';
     avisosEmailScript.dataset.avisosEmail = 'true';
     document.body.appendChild(avisosEmailScript);
   }

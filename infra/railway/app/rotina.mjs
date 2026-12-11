@@ -115,9 +115,19 @@ export const PADRAO = {
     intro: 'EPI com C.A. vencido não pode ser entregue. Veja quais vencem nos próximos {dias} dias.',
     botao: 'Abrir os EPIs',
     rodape: 'Para trocar, cadastre o C.A. novo no prontuário do EPI (EPIs / Itens) e desative o antigo no Estoque.'
+  },
+  resumo: {
+    ativo: true, dias: [1], destinatarios: [], so_com_itens: false,
+    quadros: true, mais_entregues: true, top: 5, sem_termo: true,
+    cor: LARANJA, cabecalho: 'escuro', cantos: 'redondo', etiqueta: 'Resumo da semana',
+    assunto: 'Resumo da semana: {entregas} {palavra_entrega} ({periodo})',
+    titulo: 'Semana de {periodo}',
+    intro: 'Como foram as entregas e o estoque nos últimos 7 dias.',
+    botao: 'Abrir o Gestão de EPI',
+    rodape: 'Itens que entraram somam as notas fiscais lançadas e as entradas sem nota da semana.'
   }
 };
-const OPCOES = { antecedencia: [7, 15, 30], filtro: ['baixo', 'zerados'], cabecalho: ['escuro', 'claro', 'cor'], cantos: ['redondo', 'reto'], espaco: ['espacado', 'compacto'] };
+const OPCOES = { top: [3, 5], antecedencia: [7, 15, 30], filtro: ['baixo', 'zerados'], cabecalho: ['escuro', 'claro', 'cor'], cantos: ['redondo', 'reto'], espaco: ['espacado', 'compacto'] };
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 // Aceita só o que cada campo pode ter; o resto vira o padrão.
 export function limpar(tipo, cfg) {
@@ -210,37 +220,54 @@ function emailCas(todos, cfgBruta) {
   };
 }
 
-function emailResumo(r) {
+function emailResumo(r, cfgBruta) {
+  const cfg = limpar('resumo', cfgBruta), cor = cfg.cor;
   const periodo = `${dataBR(r.inicio)} a ${dataBR(r.fim)}`;
   const entradas = Number(r.entradas_manuais) + Number(r.entradas_notas);
-  const numeros = quadros([[num(r.entregas), 'entregas'], [num(r.itens_entregues), 'itens entregues'], [num(r.colaboradores_atendidos), 'colaboradores'], [num(entradas), 'itens que entraram']]);
-  const mais = r.mais_entregues || [];
-  const maior = Math.max(1, ...mais.map((t) => Number(t.qtd) || 0));
-  const barra = (q) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:#f1f2f4;border-radius:999px;height:6px;line-height:6px;font-size:0"><div style="width:${Math.max(4, Math.round((Number(q) || 0) / maior * 100))}%;background:${LARANJA};border-radius:999px;height:6px;line-height:6px;font-size:0">&nbsp;</div></td></tr></table>`;
-  const top = mais.length
-    ? titulo2('Mais entregues') + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${mais.map((t) => `<tr>
-        <td style="padding:8px 0 2px;font-size:14px;color:#111827">${esc(t.nome)}</td>
-        <td align="right" style="padding:8px 0 2px;font-size:14px;font-weight:700;color:#111827">${num(t.qtd)}</td></tr>
-        <tr><td colspan="2" style="padding:0 0 6px">${barra(t.qtd)}</td></tr>`).join('')}</table>`
+  const ent = Number(r.entregas) || 0;
+  const vars = { entregas: num(ent), palavra_entrega: ent === 1 ? 'entrega' : 'entregas', itens: num(r.itens_entregues), colaboradores: num(r.colaboradores_atendidos), entradas: num(entradas), periodo, inicio: dataBR(r.inicio), fim: dataBR(r.fim), data: dataBR(hojeBrasilia().iso) };
+  const raio = cfg.cantos === 'reto' ? 0 : 12;
+  const numeros = cfg.quadros ? quadros([[num(r.entregas), 'entregas'], [num(r.itens_entregues), 'itens entregues'], [num(r.colaboradores_atendidos), 'colaboradores'], [num(entradas), 'itens que entraram']], raio) : '';
+  const mais = (r.mais_entregues || []).slice(0, cfg.top);
+  const maior = Math.max(1, ...mais.map((x) => Number(x.qtd) || 0));
+  const barra = (q) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:#f1f2f4;border-radius:999px;height:6px;line-height:6px;font-size:0"><div style="width:${Math.max(4, Math.round((Number(q) || 0) / maior * 100))}%;background:${cor};border-radius:999px;height:6px;line-height:6px;font-size:0">&nbsp;</div></td></tr></table>`;
+  const top = !cfg.mais_entregues ? '' : mais.length
+    ? titulo2('Mais entregues') + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${mais.map((x) => `<tr>
+        <td style="padding:8px 0 2px;font-size:14px;color:#111827">${esc(x.nome)}</td>
+        <td align="right" style="padding:8px 0 2px;font-size:14px;font-weight:700;color:#111827">${num(x.qtd)}</td></tr>
+        <tr><td colspan="2" style="padding:0 0 6px">${barra(x.qtd)}</td></tr>`).join('')}</table>`
     : `<p style="margin:16px 0 0;font-size:14px;color:#6b7280">Nenhuma entrega na semana.</p>`;
   const sem = r.sem_termo || [];
-  const termo = sem.length
-    ? `<div style="margin:22px 0 0;padding:14px 16px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa">
+  const termo = !cfg.sem_termo ? '' : sem.length
+    ? `<div style="margin:22px 0 0;padding:14px 16px;border-radius:${raio}px;background:#fff7ed;border:1px solid #fed7aa">
         <div style="font-size:13px;font-weight:700;color:#9a3412">${num(sem.length)} colaborador${sem.length === 1 ? '' : 'es'} ativo${sem.length === 1 ? '' : 's'} sem termo assinado</div>
         <div style="margin-top:4px;font-size:13px;line-height:1.6;color:#7c2d12">${sem.slice(0, 10).map(esc).join(', ')}${sem.length > 10 ? ` e mais ${num(sem.length - 10)}.` : '.'}</div>
         <div style="margin-top:6px;font-size:12px;color:#9a3412">Sem o termo, o app não deixa entregar EPI para eles.</div></div>`
     : `<div style="margin:22px 0 0;font-size:14px">${selo('Tudo certo', 'verde')} <span style="color:#374151">Todos os colaboradores ativos têm termo assinado.</span></div>`;
+  const intro = texto(cfg.intro, vars);
   return {
-    assunto: `Resumo da semana: ${num(r.entregas)} ${r.entregas == 1 ? 'entrega' : 'entregas'} (${periodo})`,
+    cfg, itens: ent, previa: intro.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'"),
+    assunto: simples(cfg.assunto, vars),
     html: moldura({
-      etiqueta: 'Resumo da semana', titulo: `Semana de ${esc(periodo)}`, intro: 'Como foram as entregas e o estoque nos últimos 7 dias.',
+      cor, cabecalho: cfg.cabecalho, cantos: cfg.cantos, etiqueta: cfg.etiqueta, botao: cfg.botao,
+      titulo: texto(cfg.titulo, vars), intro,
       resumo: `${num(r.entregas)} entregas, ${num(r.itens_entregues)} itens entregues na semana.`,
       conteudo: numeros + top + termo,
-      rodape: 'Itens que entraram somam as notas fiscais lançadas e as entradas sem nota da semana.'
+      rodape: texto(cfg.rodape, vars)
     })
   };
 }
 
+function exemploResumo() {
+  const ini = new Date(hojeBrasilia().iso + 'T12:00:00Z'); ini.setUTCDate(ini.getUTCDate() - 7);
+  const fim = new Date(hojeBrasilia().iso + 'T12:00:00Z'); fim.setUTCDate(fim.getUTCDate() - 1);
+  return {
+    inicio: ini.toISOString().slice(0, 10), fim: fim.toISOString().slice(0, 10),
+    entregas: 12, itens_entregues: 31, colaboradores_atendidos: 9, entradas_manuais: 10, entradas_notas: 40,
+    mais_entregues: [{ nome: 'Luva de Segurança (exemplo)', qtd: 14 }, { nome: 'Protetor Auricular (exemplo)', qtd: 9 }, { nome: 'Óculos de Segurança (exemplo)', qtd: 5 }, { nome: 'Máscara PFF2 (exemplo)', qtd: 2 }, { nome: 'Botina (exemplo)', qtd: 1 }],
+    sem_termo: ['Colaborador A (exemplo)', 'Colaborador B (exemplo)']
+  };
+}
 function exemploCas() {
   const em = (n) => { const d = new Date(hojeBrasilia().iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   return [
@@ -278,7 +305,7 @@ export async function handlePrevia(req, res, send) {
       method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: auth, 'Content-Type': 'application/json' }, body: '{}'
     });
     if (!adm.ok || (await adm.json()) !== true) return json(403, { erro: 'só administrador' });
-    const tipos = { estoque: [emailEstoque, (r) => r.estoque, () => EXEMPLO_ESTOQUE], cas: [emailCas, (r) => r.cas, exemploCas] };
+    const tipos = { estoque: [emailEstoque, (r) => r.estoque, () => EXEMPLO_ESTOQUE], cas: [emailCas, (r) => r.cas, exemploCas], resumo: [emailResumo, (r) => r.resumo, exemploResumo] };
     const tp = tipos[dados.tipo];
     if (!tp) return json(400, { erro: 'tipo inválido' });
     const d = await relatorio(hojeBrasilia().iso);
@@ -329,7 +356,9 @@ export async function handleRotina(req, res, send) {
     const cas = emailCas(d.cas, config.cas);
     const diaCas = cas.cfg.ativo && cas.cfg.dias.includes(hoje.dia) && (cas.itens || !cas.cfg.so_com_itens);
     if (diaCas || forcar.includes('cas')) await manda('cas', cas, cas.cfg.destinatarios.length ? cas.cfg.destinatarios : [AVISO_ADMIN_EMAIL]);
-    if (hoje.segunda || forcar.includes('resumo')) await manda('resumo', emailResumo(d.resumo));
+    const res = emailResumo(d.resumo, config.resumo);
+    const diaRes = res.cfg.ativo && res.cfg.dias.includes(hoje.dia) && (res.itens || !res.cfg.so_com_itens);
+    if (diaRes || forcar.includes('resumo')) await manda('resumo', res, res.cfg.destinatarios.length ? res.cfg.destinatarios : [AVISO_ADMIN_EMAIL]);
     console.log(`[ROTINA] ${hoje.iso}: ${enviados.join(', ') || 'nada a enviar'}`);
     return json(200, { hoje: hoje.iso, enviados });
   } catch (e) {
