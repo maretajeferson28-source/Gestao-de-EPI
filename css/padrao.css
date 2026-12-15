@@ -4607,6 +4607,13 @@
 .prf-janela .data-edit-body{display:flex;flex-direction:column;min-height:0;overflow:auto}
 .prf-janela .data-edit-body > *{flex-shrink:0}
 .prf-janela .prf-nome{max-width:380px;margin:0 0 14px}
+.prf-modelos{margin:0 0 14px}
+.prf-modelos>span{display:block;margin:0 0 8px;color:var(--muted,#9a9a9a);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.prf-modelos>div{display:flex;flex-wrap:wrap;gap:8px}
+.prf-modelo{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(255,255,255,.03);color:#ddd;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.prf-modelo svg{width:15px;height:15px}
+.prf-modelo:hover{border-color:rgba(255,121,0,.5)}
+.prf-modelo[aria-pressed="true"]{border-color:#FF7900;background:rgba(255,121,0,.12);color:#FF9A3C}
 .prf-corpo{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;min-height:340px}
 .prf-nav{display:flex;flex-direction:column;gap:4px;padding-right:14px;border-right:1px solid rgba(178,191,205,.12)}
 .prf-sec{display:flex;align-items:center;gap:9px;width:100%;padding:10px 10px;border:1px solid transparent;border-radius:10px;cursor:pointer;text-align:left;background:transparent;color:#C9D0D7;font:600 13.5px/1.2 Inter,Roboto,Arial,sans-serif}

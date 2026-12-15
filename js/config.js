@@ -195,7 +195,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-perfis]')) {
     const perfisScript = document.createElement('script');
-    perfisScript.src = 'js/perfis.js?v=20261203-1';
+    perfisScript.src = 'js/perfis.js?v=20261215-1';
     perfisScript.dataset.perfis = 'true';
     document.body.appendChild(perfisScript);
   }

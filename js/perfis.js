@@ -42,6 +42,16 @@
       { k: 'pendencias', nome: 'Pendências', icone: 'circle-alert', acoes: [C] },
       { k: 'caepi', nome: 'Consulta C.A.', icone: 'search', acoes: [C] }] }
   ];
+
+  // Modelos prontos do "Novo perfil": um toque marca as caixinhas, depois é ajustar.
+  // "tela" sozinha = a tela inteira; "tela.acao" = só aquela ação (o consultar vem junto).
+  const MODELOS = [
+    { id: 'almox', nome: 'Almoxarife', icone: 'boxes', marca: ['estoque', 'uniformes', 'notas', 'entregar', 'movimentacoes.lancar', 'movimentacoes.editar', 'movimentacoes.exportar', 'epis.consultar', 'caepi'] },
+    { id: 'tst', nome: 'Técnico de segurança', icone: 'shield-check', marca: ['dashboard', 'programar', 'entregar', 'movimentacoes.lancar', 'movimentacoes.editar', 'movimentacoes.exportar', 'checklist', 'colaboradores.cadastrar', 'colaboradores.editar', 'colaboradores.desativar', 'epis.cadastrar', 'epis.editar', 'epis.desativar', 'ciepi.consultar', 'estoque.consultar', 'uniformes.consultar', 'pendencias', 'caepi'] },
+    { id: 'entregador', nome: 'Entregador (celular)', icone: 'smartphone', marca: ['entregar', 'checklist', 'caepi'] },
+    { id: 'consulta', nome: 'Só consulta', icone: 'eye', marca: ['dashboard', 'movimentacoes.consultar', 'estoque.consultar', 'pendencias', 'caepi'] },
+    { id: 'branco', nome: 'Em branco', icone: 'square-dashed', marca: [] }
+  ];
   const chaves = (t) => t.acoes.map(([a]) => `${t.k}.${a}`);
   const TODAS = ARVORE.flatMap((s) => s.telas.flatMap(chaves));
 
@@ -238,6 +248,7 @@
           <div><h3 id="prfModalTitulo">${copia ? 'Duplicar perfil' : p ? 'Alterar perfil' : 'Novo perfil'}</h3><p>Escolha o que quem tiver este perfil pode fazer.</p></div>
         </div>
         <div class="data-edit-body">
+          ${!base ? `<div class="prf-modelos" role="group" aria-label="Começar de um modelo"><span>Começar de um modelo</span><div>${MODELOS.map((x) => `<button type="button" class="prf-modelo" data-modelo="${x.id}" aria-pressed="false"><i data-lucide="${x.icone}"></i>${esc(x.nome)}</button>`).join('')}</div></div>` : ''}
           <div class="field prf-nome"><label for="prfNome">Nome*</label><input id="prfNome" maxlength="60" placeholder="Ex.: Almoxarife" value="${esc(copia ? `${base.nome} (cópia)` : p?.nome || '')}" autocomplete="off"></div>
           <div class="prf-corpo">
             <nav class="prf-nav" aria-label="Partes do sistema"></nav>
@@ -284,6 +295,25 @@
       icons();
     }
 
+    let modeloNome = '';
+    m.querySelector('.prf-modelos')?.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-modelo]'); if (!b) return;
+      const md = MODELOS.find((x) => x.id === b.dataset.modelo);
+      marc.clear();
+      for (const k of md.marca) {
+        const [tk, a] = k.split('.'), t = ARVORE.flatMap((s) => s.telas).find((x) => x.k === tk);
+        if (!t) continue;
+        if (a) { marc.add(k); marc.add(`${tk}.consultar`); } else marcarTela(t, true);
+      }
+      const campo = $('#prfNome', m), novo = md.id === 'branco' ? '' : md.nome;
+      if (!campo.value.trim() || campo.value.trim() === modeloNome) campo.value = novo;
+      modeloNome = novo;
+      m.querySelectorAll('[data-modelo]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      const prim = ARVORE.find((s) => s.telas.some((t) => chaves(t).some((k) => marc.has(k))));
+      if (prim) sec = prim.sec;
+      msg.textContent = '';
+      render();
+    });
     nav.addEventListener('click', (e) => { const b = e.target.closest('[data-sec]'); if (b) { sec = b.dataset.sec; render(); } });
     lado.addEventListener('click', (e) => {
       const b = e.target.closest('[data-abre]'); if (!b) return;
