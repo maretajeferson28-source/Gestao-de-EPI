@@ -224,6 +224,11 @@
     leaveHiddenPage();
     // Tela que cresceu para computador com o Início aberto: volta ao Dashboard.
     if (!media.matches && homeButton.classList.contains('active')) navList.querySelector('[data-page="dashboard"]')?.click();
+    // Entrega avulsa não tem botão no menu do PC: com ela aberta, vai para a Programar.
+    if (!media.matches && navList.querySelector('[data-page="nova"].active')) {
+      const prog = navList.querySelector('[data-page="programar"]');
+      (prog && !prog.hidden ? prog : navList.querySelector('[data-page="dashboard"]'))?.click();
+    }
     renderHome();
     syncTabbar();
     const active = sidebar.querySelector('[data-page].active')?.dataset.page;
