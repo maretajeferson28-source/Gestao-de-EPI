@@ -54,15 +54,19 @@
     const dias = Math.round((fim - ini) / 86400000) + 1;
     return { de: dataIso(new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() - dias)), ate: dataIso(new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() - 1)) };
   }
-  // Sem período no Dashboard: mês atual, comparado com o mês anterior.
+  // Meses "AAAA-MM": soma n meses; início e fim do mês.
+  const somaMes = (k, n) => { const d = new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+  const mesAtual = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+  const meses = (ref, cmp) => {
+    const fim = (k) => dataIso(new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)), 0));
+    return { refDe: `${ref}-01`, refAte: fim(ref), de: `${cmp}-01`, ate: fim(cmp) };
+  };
+  // Padrão: mês do Período do Dashboard, se tiver; senão o último mês
+  // fechado (o mês atual só entra se for escolhido). Referência = mês anterior.
   function padrao() {
-    const de = val('fDe'), ate = val('fAte');
-    if (de && ate) { const ref = anterior(de, ate); return { de, ate, refDe: ref.de, refAte: ref.ate }; }
-    const base = new Date();
-    const de2 = dataIso(new Date(base.getFullYear(), base.getMonth(), 1));
-    const ate2 = dataIso(new Date(base.getFullYear(), base.getMonth() + 1, 0));
-    const ref = anterior(de2, ate2);
-    return { de: de2, ate: ate2, refDe: ref.de, refAte: ref.ate };
+    const de = val('fDe');
+    const cmp = de ? de.slice(0, 7) : somaMes(mesAtual(), -1);
+    return meses(somaMes(cmp, -1), cmp);
   }
   // "out/2026" para mês inteiro; "01/10 a 15/10" para outros intervalos.
   function rotulo(de, ate) {
@@ -125,16 +129,13 @@
     return '<option value="">EPI</option>' + [...ids].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))
       .map(([id, nome]) => `<option value="${esc(id)}"${id === estado.epi ? ' selected' : ''}>${esc(nome)}</option>`).join('');
   }
-  function definirPeriodo(de, ate) {
-    const ref = anterior(de, ate) || { de: '', ate: '' };
-    Object.assign(estado, { de, ate, refDe: ref.de, refAte: ref.ate });
-  }
+  function definirMeses(ref, cmp) { Object.assign(estado, meses(ref, cmp)); }
 
   function montar(el, voltar) {
     raiz = el;
     const p = padrao();
     Object.assign(estado, { epi: '', busca: '' });
-    definirPeriodo(p.de, p.ate);
+    Object.assign(estado, p);
     el.innerHTML = `
       <div class="ecn">
         <div class="ecn-head">
@@ -152,36 +153,22 @@
         </div>
         <div class="ecn-meses">
           <div class="ecn-bloco">
-            <div class="ecn-per"><h3>Antes</h3><div class="stg-mes ecn-mes" data-econ-mes="refDe"></div><div class="stg-mes ecn-mes" data-econ-mes="refAte"></div></div>
+            <div class="ecn-per"><h3>Referência</h3><div class="stg-mes ecn-mes" data-econ-mes="ref"></div></div>
             <div data-econ-bloco="ref"></div>
           </div>
           <div class="ecn-bloco">
-            <div class="ecn-per"><h3>Agora</h3><div class="stg-mes ecn-mes" data-econ-mes="de"></div><div class="stg-mes ecn-mes" data-econ-mes="ate"></div></div>
+            <div class="ecn-per"><h3>Comparação</h3><div class="stg-mes ecn-mes" data-econ-mes="cmp"></div></div>
             <div data-econ-bloco="atual"></div>
           </div>
         </div>
         <div class="ecn-resultado" data-econ-resultado></div>
       </div>`;
     el.querySelector('[data-stage-voltar]').addEventListener('click', voltar);
-    // Dois períodos livres (De/Até). Mexer no "Agora" refaz o "Antes" com o
-    // período logo anterior (mês inteiro → mês anterior; senão, os mesmos
-    // dias logo antes); o "Antes" também pode ser escolhido à mão.
-    const fimMes = (d) => { const i = new Date(`${d}T00:00:00`); return dataIso(new Date(i.getFullYear(), i.getMonth() + 1, 0)); };
-    const iniMes = (d) => `${d.slice(0, 8)}01`;
-    const sel = {};
-    const escolher = (campo, d) => {
-      const par = { de: 'ate', ate: 'de', refDe: 'refAte', refAte: 'refDe' }[campo];
-      const ehInicio = campo === 'de' || campo === 'refDe';
-      let outro = estado[par];
-      if (!outro || (ehInicio ? d > outro : d < outro)) outro = ehInicio ? fimMes(d) : iniMes(d);
-      if (campo === 'de' || campo === 'ate') definirPeriodo(ehInicio ? d : outro, ehInicio ? outro : d);
-      else Object.assign(estado, { [campo]: d, [par]: outro });
-      sincronizar(); atualizar();
-    };
-    ['de', 'ate', 'refDe', 'refAte'].forEach((c) => {
-      sel[c] = seletorData($(`[data-econ-mes="${c}"]`, el), estado[c], c === 'de' || c === 'refDe' ? 'De' : 'Até', (d) => escolher(c, d));
-    });
-    sincronizar = () => Object.keys(sel).forEach((c) => sel[c].definir(estado[c]));
+    // Mês a mês: escolher a Referência põe a Comparação no mês seguinte;
+    // escolher a Comparação põe a Referência no mês anterior.
+    const selRef = seletorMes($('[data-econ-mes="ref"]', el), estado.refDe.slice(0, 7), (k) => { definirMeses(k, somaMes(k, 1)); sincronizar(); atualizar(); });
+    const selCmp = seletorMes($('[data-econ-mes="cmp"]', el), estado.de.slice(0, 7), (k) => { definirMeses(somaMes(k, -1), k); sincronizar(); atualizar(); });
+    sincronizar = () => { selRef.definir(estado.refDe.slice(0, 7)); selCmp.definir(estado.de.slice(0, 7)); };
     $('[data-econ-epi]', el).addEventListener('change', (e) => { estado.epi = e.target.value; atualizar(); });
     $('[data-econ-busca]', el).addEventListener('input', (e) => { estado.busca = e.target.value; atualizar(); });
     $('[data-econ-csv]', el).addEventListener('click', exportarCsv);
@@ -193,6 +180,47 @@
   // dias. Dia escolhido em verde; hoje com contorno.
   const MES_LONGO = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const dataBr = (d) => (d ? d.split('-').reverse().join('/') : '—');
+  // Seletor de mês: botão "nov/2026" e painel com ‹ ano › e os 12 meses.
+  // Meses depois do atual ficam desligados.
+  function seletorMes(caixa, valor, aoMudar) {
+    let k = valor, ano = Number(k.slice(0, 4));
+    caixa.innerHTML = `
+      <button type="button" class="stg-mes__botao" aria-haspopup="dialog" aria-expanded="false"><span></span><i data-lucide="chevron-down"></i></button>
+      <div class="stg-mes__painel" hidden>
+        <div class="stg-mes__ano"><button type="button" data-passo="-1" aria-label="Ano anterior"><i data-lucide="chevron-left"></i></button><strong></strong><button type="button" data-passo="1" aria-label="Próximo ano"><i data-lucide="chevron-right"></i></button></div>
+        <div class="stg-mes__grade"></div>
+      </div>`;
+    const botao = caixa.querySelector('.stg-mes__botao'), painel = caixa.querySelector('.stg-mes__painel');
+    const texto = () => { botao.querySelector('span').textContent = `${MES[Number(k.slice(5, 7)) - 1]}/${k.slice(0, 4)}`; };
+    const grade = () => {
+      painel.querySelector('strong').textContent = ano;
+      const hoje = mesAtual();
+      painel.querySelector('.stg-mes__grade').innerHTML = MES.map((m, i) => {
+        const v = `${ano}-${pad(i + 1)}`;
+        return `<button type="button" data-mes="${v}" class="${v === k ? 'is-sel' : ''}"${v > hoje ? ' disabled' : ''} aria-label="${MES_LONGO[i]} de ${ano}">${m}</button>`;
+      }).join('');
+    };
+    const abrir = (sim) => {
+      painel.hidden = !sim; botao.setAttribute('aria-expanded', sim ? 'true' : 'false');
+      if (sim) { ano = Number(k.slice(0, 4)); grade(); window.lucide?.createIcons?.({ attrs: { 'aria-hidden': 'true' } }); }
+    };
+    botao.addEventListener('click', () => {
+      document.querySelectorAll('.stg-mes__painel:not([hidden])').forEach((p) => { if (p !== painel) p.hidden = true; });
+      abrir(painel.hidden);
+    });
+    painel.addEventListener('click', (e) => {
+      const passo = e.target.closest('[data-passo]');
+      if (passo) { ano += Number(passo.dataset.passo); grade(); return; }
+      const b = e.target.closest('[data-mes]');
+      if (b && !b.disabled) { k = b.dataset.mes; texto(); abrir(false); botao.focus(); aoMudar(k); }
+    });
+    const fora = (e) => { if (!caixa.isConnected) { document.removeEventListener('click', fora); return; } if (!caixa.contains(e.target)) abrir(false); };
+    document.addEventListener('click', fora);
+    caixa.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !painel.hidden) { e.stopPropagation(); abrir(false); botao.focus(); } });
+    texto();
+    return { definir(v) { k = v; texto(); } };
+  }
+
   function seletorData(caixa, valor, prefixo, aoMudar) {
     let dia = valor || dataIso(new Date());
     let ano = Number(dia.slice(0, 4)), mes = Number(dia.slice(5, 7)) - 1;
@@ -266,8 +294,8 @@
     $('[data-econ-bloco="atual"]', raiz).innerHTML = bloco(atual, 'is-atual');
     $('[data-econ-resultado]', raiz).className = `ecn-resultado${neg ? ' is-neg' : zero ? ' is-zero' : ''}`;
     $('[data-econ-resultado]', raiz).innerHTML = `
-      <span>${dinheiro(ref.total)} <small>${esc(nRef)}</small></span><i>−</i>
-      <span>${dinheiro(atual.total)} <small>${esc(nAtual)}</small></span><i>=</i>
+      <span>${dinheiro(ref.total)} <small>${esc(nRef)} · ${num(ref.qtd)} itens</small></span><i>−</i>
+      <span>${dinheiro(atual.total)} <small>${esc(nAtual)} · ${num(atual.qtd)} itens</small></span><i>=</i>
       <strong class="${neg ? 'is-neg' : zero ? 'is-zero' : ''}">${neg ? '−' : ''}${dinheiro(Math.abs(total))} <small>${neg ? 'gasto a mais' : zero ? 'sem diferença' : 'de economia'}</small></strong>`;
     window.lucide?.createIcons?.({ attrs: { 'aria-hidden': 'true' } });
   }
@@ -301,7 +329,7 @@
   // Movimentações recarregadas: refaz as contas.
   ['fDe', 'fAte'].forEach((id) => document.getElementById(id)?.addEventListener('change', () => {
     if (!raiz || !raiz.isConnected) return;
-    const p = padrao(); Object.assign(estado, { de: p.de, ate: p.ate, refDe: p.refDe, refAte: p.refAte });
+    Object.assign(estado, padrao());
     sincronizar(); atualizar();
   }));
   window.addEventListener('epi:data-loaded', () => atualizar());

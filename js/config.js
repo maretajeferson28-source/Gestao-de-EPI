@@ -268,7 +268,7 @@ window.addEventListener('load', () => {
   }
   if (!document.querySelector('script[data-economia]')) {
     const economiaScript = document.createElement('script');
-    economiaScript.src = 'js/economia.js?v=20261217-4';
+    economiaScript.src = 'js/economia.js?v=20261217-6';
     economiaScript.dataset.economia = 'true';
     document.body.appendChild(economiaScript);
   }

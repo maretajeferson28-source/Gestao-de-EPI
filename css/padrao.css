@@ -3684,6 +3684,7 @@
     color:#C9D2DB;background:transparent;border:1px solid transparent
   }
   .stg-mes__grade button:hover{background:rgba(178,191,205,.08);color:#fff}
+  .stg-mes__grade button:disabled{opacity:.3;cursor:default;background:transparent}
   .stg-mes__grade button.is-sel{color:#06120C;background:var(--t);border-color:var(--t);font-weight:800}
 }
 /* Tela Economia: itens sem comparação e lista das entregas do período. */
