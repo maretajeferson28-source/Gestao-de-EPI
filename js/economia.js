@@ -54,12 +54,11 @@
     const dias = Math.round((fim - ini) / 86400000) + 1;
     return { de: dataIso(new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() - dias)), ate: dataIso(new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() - 1)) };
   }
-  // Sem período no Dashboard: último mês com entregas, comparado com o mês anterior.
+  // Sem período no Dashboard: mês atual, comparado com o mês anterior.
   function padrao() {
     const de = val('fDe'), ate = val('fAte');
     if (de && ate) { const ref = anterior(de, ate); return { de, ate, refDe: ref.de, refAte: ref.ate }; }
-    const ultima = entregas().map((m) => iso(m.data)).filter(Boolean).sort().pop();
-    const base = ultima ? new Date(`${ultima}T00:00:00`) : new Date();
+    const base = new Date();
     const de2 = dataIso(new Date(base.getFullYear(), base.getMonth(), 1));
     const ate2 = dataIso(new Date(base.getFullYear(), base.getMonth() + 1, 0));
     const ref = anterior(de2, ate2);
@@ -145,8 +144,11 @@
         <div class="ecn-barra">
           <label class="colab-busca ecn-busca"><i data-lucide="search" aria-hidden="true"></i><input type="search" data-econ-busca placeholder="Buscar colaborador, EPI ou C.A." autocomplete="off" aria-label="Buscar entrega"></label>
           <div class="ecn-filtros">
-            <div class="stg-mes ecn-mes" data-econ-mes="de"></div>
-            <div class="stg-mes ecn-mes" data-econ-mes="ate"></div>
+            <div class="ecn-mesnav" role="group" aria-label="Mês comparado">
+              <button type="button" data-econ-passo="-1" aria-label="Mês anterior"><i data-lucide="chevron-left"></i></button>
+              <span data-econ-mesrot></span>
+              <button type="button" data-econ-passo="1" aria-label="Próximo mês"><i data-lucide="chevron-right"></i></button>
+            </div>
             <label class="colab-filtro ecn-filtro"><select data-econ-epi aria-label="Filtrar por EPI"></select><i data-lucide="chevron-down" aria-hidden="true"></i></label>
           </div>
           <button type="button" class="btn ecn-btn ecn-btn--csv" data-econ-csv><i data-lucide="file-down"></i>Exportar CSV</button>
@@ -159,16 +161,14 @@
         <div class="ecn-resultado" data-econ-resultado></div>
       </div>`;
     el.querySelector('[data-stage-voltar]').addEventListener('click', voltar);
-    // "De" e "Até" são o período escolhido; o anterior vem sozinho
-    // (mês inteiro → mês anterior; senão, os mesmos dias logo antes).
-    const selDe = seletorData($('[data-econ-mes="de"]', el), estado.de, 'De', (d) => {
-      let ate = estado.ate; if (ate && d > ate) { ate = d; selAte.definir(d); }
-      definirPeriodo(d, ate); atualizar();
-    });
-    const selAte = seletorData($('[data-econ-mes="ate"]', el), estado.ate, 'Até', (d) => {
-      let de = estado.de; if (de && d < de) { de = d; selDe.definir(d); }
-      definirPeriodo(de, d); atualizar();
-    });
+    // ‹ mês › troca o mês comparado; o anterior vem sozinho. Não passa do mês atual.
+    el.querySelectorAll('[data-econ-passo]').forEach((b) => b.addEventListener('click', () => {
+      const i = new Date(`${estado.de}T00:00:00`), n = Number(b.dataset.econPasso);
+      const ini = new Date(i.getFullYear(), i.getMonth() + n, 1);
+      if (ini > new Date()) return;
+      definirPeriodo(dataIso(ini), dataIso(new Date(ini.getFullYear(), ini.getMonth() + 1, 0)));
+      atualizar();
+    }));
     $('[data-econ-epi]', el).addEventListener('change', (e) => { estado.epi = e.target.value; atualizar(); });
     $('[data-econ-busca]', el).addEventListener('input', (e) => { estado.busca = e.target.value; atualizar(); });
     $('[data-econ-csv]', el).addEventListener('click', exportarCsv);
@@ -247,6 +247,9 @@
     const { atual, ref, total } = calcular(estado);
     const nRef = rotulo(estado.refDe, estado.refAte), nAtual = rotulo(estado.de, estado.ate);
     const neg = total < -0.005, zero = Math.abs(total) < 0.005;
+    $('[data-econ-mesrot]', raiz).innerHTML = `<b>${esc(nAtual)}</b> contra ${esc(nRef)}`;
+    const prox = new Date(`${estado.de}T00:00:00`); prox.setDate(1); prox.setMonth(prox.getMonth() + 1);
+    $('[data-econ-passo="1"]', raiz).disabled = prox > new Date();
     $('[data-econ-resumo]', raiz).innerHTML = zero ? `Gasto igual em ${esc(nAtual)} e ${esc(nRef)}`
       : `<strong class="${neg ? 'is-neg' : ''}">${dinheiro(Math.abs(total))}</strong> ${neg ? 'gastos a mais' : 'economizados'} em ${esc(nAtual)}, comparado com ${esc(nRef)}`;
     $('[data-econ-bloco="ref"]', raiz).innerHTML = bloco(`Antes · ${nRef}`, ref, 'is-ref');
