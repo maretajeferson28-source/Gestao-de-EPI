@@ -442,7 +442,16 @@
       <button type="button" class="g-employee-page" data-nfl-pagina="${pag + 1}"${pag >= paginas ? ' disabled' : ''} aria-label="Próxima página"><i data-lucide="chevron-right"></i></button></nav>` : '');
     icons();
     const c = document.querySelector('.content');
-    if (c && c.scrollHeight > c.clientHeight + 1 && por > 5 && menos < 6) { menos++; desenhar(); }
+    // Acerta pelo que ficou na tela: o rodapé tem que caber até 6 px da borda
+    // de baixo; se passou, tira uma linha; se sobra espaço de uma linha, põe mais uma.
+    const rodTela = $('[data-nfl-rodape]', raiz);
+    if (c && rodTela && rodTela.offsetParent) {
+      const tr = $('[data-nfl-body] tr', raiz), rod = $('[data-nfl-rodape]', raiz);
+      const alt = (tr && tr.getBoundingClientRect().height) || 40;
+      const folga = c.getBoundingClientRect().bottom - 6 - rod.getBoundingClientRect().bottom;
+      if (folga < 0 && por > 5 && menos < 6) { menos++; desenhar(); }
+      else if (folga >= alt && daPagina.length === por && paginas > 1 && menos > -4) { menos--; desenhar(); }
+    }
   }
 
   // A página é criada pelo nfe.js; espera ela existir e recarrega ao abrir.

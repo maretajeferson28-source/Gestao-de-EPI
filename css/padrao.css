@@ -4504,6 +4504,8 @@
 @media (min-width:721px){ .nfl > .nfl-kpis{width:100%!important;justify-self:stretch!important;max-width:none!important} }
 @media (min-width:721px){ .nfl-tab .c-serie{width:64px} .nfl-tab tbody td{height:40px} }
 /* Notas Fiscais: busca e filtros acima dos cards. */
+/* Notas: a tabela pode usar o respiro de baixo do .content sem criar rolagem (js/notas-lista.js). */
+@media (min-width:721px){ .page[data-page-content="notas"]{margin-bottom:-6px} }
 @media (min-width:721px){ .page[data-page-content="notas"] .nfl{grid-template-areas:"head" "barra" "kpis" "tabela" "rodape"!important} .nfl > .nfl-barra{margin:0 0 14px!important} }
 /* Notas Fiscais: 5 cards; "Sem vínculo" clicável (filtra a tabela). */
 @media (min-width:721px){
