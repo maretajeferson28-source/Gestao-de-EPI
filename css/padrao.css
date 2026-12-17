@@ -3796,6 +3796,21 @@
   .ecn-tabela .ecn-motivo{font-size:12px;color:#9FB0C2}
   .ecn-traco{color:#7F8C99}
   .ecn-vazio{height:70px!important;text-align:center!important;color:#9FB0C2!important}
+  .ecn-meses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+  .ecn-meses .ecn-bloco{margin:0}
+  .ecn-tabela--mes .c-ca{width:84px}.ecn-tabela--mes .c-qtd{width:56px}.ecn-tabela--mes .c-num{width:118px}
+  .ecn-tabela--mes tfoot td{height:42px;padding:5px 10px;border-right:0;background:rgb(22,29,37);font:800 13.5px/1.2 Inter,Roboto,Arial,sans-serif;color:#F2F4F6}
+  .ecn-tabela--mes tfoot td.num{color:#F7F7F8}
+  .ecn-resultado{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px 18px;margin:18px 0 0;padding:18px 20px;border:1px solid rgba(27,214,106,.28);border-radius:14px;background:rgba(27,214,106,.06)}
+  .ecn-resultado span,.ecn-resultado strong{display:flex;flex-direction:column;align-items:center;gap:2px;font:700 20px/1.15 Inter,Roboto,Arial,sans-serif;color:#E9EDF1}
+  .ecn-resultado small{font:500 12px/1.2 Inter,Roboto,Arial,sans-serif;color:#A9B6C3}
+  .ecn-resultado i{font:600 22px/1 Inter,Roboto,Arial,sans-serif;font-style:normal;color:#7F8C99}
+  .ecn-resultado strong{font-size:26px;font-weight:800;color:#5BE39A}
+  .ecn-resultado strong.is-neg{color:#FB7373}
+  .ecn-resultado strong.is-zero{color:#C9D0D7}
+  .ecn-resultado.is-neg{border-color:rgba(251,115,115,.32);background:rgba(251,115,115,.06)}
+  .ecn-resultado.is-zero{border-color:rgba(178,191,205,.18);background:rgba(255,255,255,.02)}
+  @media (max-width:1100px){.ecn-meses{grid-template-columns:1fr}}
 
   /* Rodapé com páginas: verde no lugar do laranja */
   .ecn-rodape .g-employee-page.is-current{

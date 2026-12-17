@@ -2,11 +2,9 @@
   'use strict';
   // Economia por período (tela aberta pelo card Economia, js/dash-palco.js,
   // e o próprio card do Dashboard, js/dash-kpis.js).
-  // Para cada EPI / item: custo médio por unidade no período de referência
-  // menos o custo médio no período escolhido, vezes a quantidade entregue no
-  // período escolhido. O custo de cada entrega é o preço cadastrado do C.A.
-  // entregue (C.A. desativado também vale). Entrega sem preço fica de fora.
-  // Só lê dados.
+  // Economia = gasto do período anterior − gasto do período escolhido, somando
+  // todos os itens entregues (quantidade × preço cadastrado do C.A., igual ao
+  // Valor gasto). Entrega sem preço fica de fora. Só lê dados.
   if (window.__EPI_ECONOMIA__) return;
   window.__EPI_ECONOMIA__ = true;
 
@@ -77,66 +75,49 @@
     return `${br(de)} a ${br(ate)}`;
   }
 
-  // Custo médio por unidade de cada item num intervalo.
-  function resumoPorItem(de, ate, epi) {
+
+  // Gasto de um período agrupado por EPI + C.A. O custo de cada entrega é o
+  // mesmo do Valor gasto (movementCostInfo do app.js), para os dois baterem.
+  function custoDe(m) {
+    try { if (typeof movementCostInfo === 'function') { const c = movementCostInfo(m); return c.priced ? c.unitPrice : null; } } catch (_) {}
+    return precoDe(m);
+  }
+  function passaBusca(m, busca) {
+    const q = semAcento(String(busca || '').trim());
+    return !q || [m.colaborador, m.epi, m.ca, m.responsavel].some((v) => semAcento(v).includes(q));
+  }
+  function gastoDoPeriodo(de, ate, epi, busca) {
     const mapa = new Map();
+    let total = 0, semPreco = 0, qtd = 0;
     entregas().forEach((m) => {
       const d = iso(m.data);
-      if (!d || (de && d < de) || (ate && d > ate) || (epi && m.epi_id !== epi) || !passaFiltrosDash(m)) return;
-      const k = m.epi_id || m.epi;
-      const o = mapa.get(k) || { id: m.epi_id, nome: nomeEpi(m.epi_id, m), qtd: 0, qtdPreco: 0, valor: 0, semPreco: 0 };
-      const q = Number(m.quantidade) || 0, p = precoDe(m);
-      o.qtd += q;
-      if (p == null) o.semPreco += q; else { o.qtdPreco += q; o.valor += p * q; }
+      if (!d || (de && d < de) || (ate && d > ate) || (epi && m.epi_id !== epi) || !passaFiltrosDash(m) || !passaBusca(m, busca)) return;
+      const q = Number(m.quantidade) || 0, p = custoDe(m);
+      qtd += q;
+      if (p == null) { semPreco += q; return; }
+      const k = `${m.epi_id || m.epi}|${chave(m.ca)}`;
+      const o = mapa.get(k) || { epi: nomeEpi(m.epi_id, m), ca: m.ca || 'N/A', qtd: 0, custo: 0 };
+      o.qtd += q; o.custo += p * q; total += p * q;
       mapa.set(k, o);
     });
-    mapa.forEach((o) => { o.medio = o.qtdPreco ? o.valor / o.qtdPreco : null; });
-    return mapa;
+    const linhas = [...mapa.values()].sort((a, b) => b.custo - a.custo || a.epi.localeCompare(b.epi, 'pt-BR'));
+    return { linhas, total, semPreco, qtd };
   }
 
-  // A base de cada item é o primeiro mês do HISTÓRICO INTEIRO em que ele teve
-  // entrega com preço (custo médio desse mês), não o primeiro mês do período
-  // escolhido: assim, trocar De/Até só muda quais entregas entram na conta, e a
-  // economia não zera. Cada entrega depois do mês-base vale
-  // (custo médio da base − preço do C.A. entregue) × quantidade.
-  function calcular({ ate, refDe, epi }) {
-    const meses = new Map(); // item → mês → { qtdPreco, valor }
-    const lista = [];
-    entregas().forEach((m) => {
-      const d = iso(m.data);
-      if (!d || (epi && m.epi_id !== epi) || !passaFiltrosDash(m)) return;
-      if ((!refDe || d >= refDe) && (!ate || d <= ate)) lista.push(m);
-      const p = precoDe(m);
-      if (p == null) return;
-      const k = m.epi_id || m.epi, mes = d.slice(0, 7), q = Number(m.quantidade) || 0;
-      const item = meses.get(k) || new Map();
-      const o = item.get(mes) || { qtdPreco: 0, valor: 0 };
-      o.qtdPreco += q; o.valor += p * q;
-      item.set(mes, o); meses.set(k, item);
-    });
-    const refs = new Map(); // item → { medio, mes } do mês-base
-    meses.forEach((item, k) => {
-      const [mes, o] = [...item.entries()].filter(([, v]) => v.qtdPreco).sort((a, b) => a[0].localeCompare(b[0]))[0] || [];
-      if (mes) refs.set(k, { medio: o.valor / o.qtdPreco, mes });
-    });
-    lista.sort((a, b) => iso(b.data).localeCompare(iso(a.data)));
-    const econ = (m) => {
-      const p = precoDe(m), r = refs.get(m.epi_id || m.epi);
-      if (p == null) return { tipo: "sem" };
-      if (!r || iso(m.data).slice(0, 7) <= r.mes) return { tipo: "base", medio: r?.medio };
-      return { tipo: "valor", valor: (r.medio - p) * (Number(m.quantidade) || 0), medio: r.medio, mes: r.mes };
-    };
-    const total = lista.reduce((s, m) => { const e = econ(m); return s + (e.tipo === "valor" ? e.valor : 0); }, 0);
-    return { lista, econ, total };
+  // Economia = o que gastou no período anterior − o que gastou no período
+  // escolhido, somando todos os itens. Gastar menos (por preço ou porque o EPI
+  // durou mais e saiu menos) é economia.
+  function calcular({ de, ate, refDe, refAte, epi, busca }) {
+    const atual = gastoDoPeriodo(de, ate, epi, busca), ref = gastoDoPeriodo(refDe, refAte, epi, busca);
+    return { atual, ref, total: ref.total - atual.total };
   }
 
   // ---------------------------------------------------------------------
-  // Tela no estilo de Movimentações (cabeçalho com ícone, barra de filtros
-  // em pílulas, tabelas fechadas e rodapé com páginas), em verde.
+  // Tela: dois blocos lado a lado (período anterior e período escolhido),
+  // cada um com EPI, C.A., quantidade e custo, e a soma; embaixo a diferença.
   // ---------------------------------------------------------------------
   let raiz = null;
-  const estado = { de: '', ate: '', refDe: '', refAte: '', epi: '', busca: '', pagina: 1 };
-  const POR_PAGINA = 10;
+  const estado = { de: '', ate: '', refDe: '', refAte: '', epi: '', busca: '' };
 
   function opcoesEpi() {
     const ids = new Map();
@@ -144,16 +125,16 @@
     return '<option value="">EPI</option>' + [...ids].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))
       .map(([id, nome]) => `<option value="${esc(id)}"${id === estado.epi ? ' selected' : ''}>${esc(nome)}</option>`).join('');
   }
-
-  const mesTxt = (ym) => `${MES[Number(ym.slice(5, 7)) - 1]}/${ym.slice(0, 4)}`;
-  const celula = (o) => {
-    const quando = o.mes ? mesTxt(o.mes) : o.de === o.ate ? mesTxt(o.de) : `${mesTxt(o.de)} a ${mesTxt(o.ate)}`;
-    return `<b>${dinheiro(o.medio)}/un</b><small>${quando} · ${num(o.qtdPreco)} un${o.semPreco ? ` · ${num(o.semPreco)} sem preço` : ''}</small>`;
-  };
+  function definirPeriodo(de, ate) {
+    const ref = anterior(de, ate) || { de: '', ate: '' };
+    Object.assign(estado, { de, ate, refDe: ref.de, refAte: ref.ate });
+  }
 
   function montar(el, voltar) {
     raiz = el;
-    Object.assign(estado, padrao(), { epi: '', busca: '', pagina: 1 });
+    const p = padrao();
+    Object.assign(estado, { epi: '', busca: '' });
+    definirPeriodo(p.de, p.ate);
     el.innerHTML = `
       <div class="ecn">
         <div class="ecn-head">
@@ -164,45 +145,32 @@
         <div class="ecn-barra">
           <label class="colab-busca ecn-busca"><i data-lucide="search" aria-hidden="true"></i><input type="search" data-econ-busca placeholder="Buscar colaborador, EPI ou C.A." autocomplete="off" aria-label="Buscar entrega"></label>
           <div class="ecn-filtros">
-            <div class="stg-mes ecn-mes" data-econ-mes="ref"></div>
-            <div class="stg-mes ecn-mes" data-econ-mes="atual"></div>
+            <div class="stg-mes ecn-mes" data-econ-mes="de"></div>
+            <div class="stg-mes ecn-mes" data-econ-mes="ate"></div>
             <label class="colab-filtro ecn-filtro"><select data-econ-epi aria-label="Filtrar por EPI"></select><i data-lucide="chevron-down" aria-hidden="true"></i></label>
           </div>
           <button type="button" class="btn ecn-btn ecn-btn--csv" data-econ-csv><i data-lucide="file-down"></i>Exportar CSV</button>
           <button type="button" class="btn ecn-btn" data-stage-voltar><i data-lucide="arrow-left"></i>Voltar ao Dashboard</button>
         </div>
-
-        <div class="ecn-bloco">
-          <div class="ecn-bloco__titulo"><h3 data-econ-lista-titulo>Entregas do período</h3><p data-econ-lista-resumo></p></div>
-          <div class="ecn-tabela-wrap">
-            <table class="ecn-tabela">
-              <colgroup><col class="c-data"><col><col><col class="c-ca"><col class="c-qtd"><col class="c-num"><col class="c-num"><col class="c-num"></colgroup>
-              <thead><tr><th>Data</th><th>Colaborador</th><th>EPI</th><th>C.A</th><th class="num">Qtd</th><th class="num">Preço un.</th><th class="num">Custo</th><th class="num" title="Diferença entre o custo médio do item no primeiro mês do período (base) e o preço do C.A. entregue, vezes a quantidade">Economia</th></tr></thead>
-              <tbody data-econ-lista></tbody>
-            </table>
-          </div>
-          <footer class="g-employee-footer mov-rodape ecn-rodape" data-econ-rodape></footer>
+        <div class="ecn-meses">
+          <div class="ecn-bloco" data-econ-bloco="ref"></div>
+          <div class="ecn-bloco" data-econ-bloco="atual"></div>
         </div>
+        <div class="ecn-resultado" data-econ-resultado></div>
       </div>`;
     el.querySelector('[data-stage-voltar]').addEventListener('click', voltar);
-    // "De" e "Até" são dias: a conta vai de estado.refDe até estado.ate.
-    // Se um passar do outro, o outro acompanha.
-    const selDe = seletorData($('[data-econ-mes="ref"]', el), estado.refDe, 'De', (d) => {
-      estado.refDe = d;
-      if (estado.ate && d > estado.ate) { estado.ate = d; selAte.definir(d); }
-      estado.pagina = 1; atualizar();
+    // "De" e "Até" são o período escolhido; o anterior vem sozinho
+    // (mês inteiro → mês anterior; senão, os mesmos dias logo antes).
+    const selDe = seletorData($('[data-econ-mes="de"]', el), estado.de, 'De', (d) => {
+      let ate = estado.ate; if (ate && d > ate) { ate = d; selAte.definir(d); }
+      definirPeriodo(d, ate); atualizar();
     });
-    const selAte = seletorData($('[data-econ-mes="atual"]', el), estado.ate, 'Até', (d) => {
-      estado.ate = d;
-      if (estado.refDe && d < estado.refDe) { estado.refDe = d; selDe.definir(d); }
-      estado.pagina = 1; atualizar();
+    const selAte = seletorData($('[data-econ-mes="ate"]', el), estado.ate, 'Até', (d) => {
+      let de = estado.de; if (de && d < de) { de = d; selDe.definir(d); }
+      definirPeriodo(de, d); atualizar();
     });
-    $('[data-econ-epi]', el).addEventListener('change', (e) => { estado.epi = e.target.value; estado.pagina = 1; atualizar(); });
-    $('[data-econ-busca]', el).addEventListener('input', (e) => { estado.busca = e.target.value; estado.pagina = 1; atualizar(); });
-    $('[data-econ-rodape]', el).addEventListener('click', (e) => {
-      const b = e.target.closest('[data-econ-pagina]');
-      if (b && !b.disabled) { estado.pagina = Number(b.dataset.econPagina); atualizar(); }
-    });
+    $('[data-econ-epi]', el).addEventListener('change', (e) => { estado.epi = e.target.value; atualizar(); });
+    $('[data-econ-busca]', el).addEventListener('input', (e) => { estado.busca = e.target.value; atualizar(); });
     $('[data-econ-csv]', el).addEventListener('click', exportarCsv);
     atualizar();
   }
@@ -258,77 +226,54 @@
     return { definir(d) { dia = d; texto(); } };
   }
 
-  // Lista das entregas com a busca da barra.
-  function listaFiltrada(lista) {
-    const q = semAcento(estado.busca.trim());
-    if (!q) return lista;
-    return lista.filter((m) => [m.data, m.colaborador, m.epi, m.ca, m.responsavel].some((v) => semAcento(v).includes(q)));
-  }
-
-  // Coluna Economia: "base" no primeiro mês do item, valor nos meses seguintes.
-  function celulaEcon(e) {
-    if (e.tipo === 'sem') return '<span class="ecn-traco" title="C.A. sem preço cadastrado">—</span>';
-    if (e.tipo === 'base') return `<span class="ecn-base" title="Primeiro mês do item no período: é a base da comparação${e.medio != null ? ` (custo médio ${dinheiro(e.medio)}/un)` : ''}">base</span>`;
-    const t = `Comparado com ${dinheiro(e.medio)}/un, o custo médio em ${mesTxt(e.mes)}`;
-    if (Math.abs(e.valor) < 0.005) return `<span class="ecn-traco" title="${t}">R$ 0,00</span>`;
-    return `<b class="ecn-total${e.valor < 0 ? ' is-neg' : ''}" title="${t}">${e.valor > 0 ? '+' : '−'}${dinheiro(Math.abs(e.valor))}</b>`;
+  function bloco(titulo, g, classe) {
+    return `
+      <div class="ecn-bloco__titulo"><h3>${esc(titulo)}</h3><p>${num(g.qtd)} ${g.qtd === 1 ? 'item entregue' : 'itens entregues'}${g.semPreco ? ` · ${num(g.semPreco)} sem preço, fora da soma` : ''}</p></div>
+      <div class="ecn-tabela-wrap">
+        <table class="ecn-tabela ecn-tabela--mes">
+          <colgroup><col><col class="c-ca"><col class="c-qtd"><col class="c-num"></colgroup>
+          <thead><tr><th>EPI</th><th>C.A</th><th class="num">Qtd</th><th class="num">Custo</th></tr></thead>
+          <tbody>${g.linhas.length ? g.linhas.map((o) => `<tr><td><b>${esc(o.epi)}</b></td><td>${esc(o.ca)}</td><td class="num">${num(o.qtd)}</td><td class="num">${dinheiro(o.custo)}</td></tr>`).join('')
+            : '<tr><td colspan="4" class="ecn-vazio">Nenhuma entrega com preço.</td></tr>'}</tbody>
+          <tfoot><tr class="${classe}"><td colspan="3">Soma</td><td class="num">${dinheiro(g.total)}</td></tr></tfoot>
+        </table>
+      </div>`;
   }
 
   function atualizar() {
-    if (!raiz || !raiz.isConnected || !$('[data-econ-lista]', raiz)) return;
+    if (!raiz || !raiz.isConnected || !$('[data-econ-resultado]', raiz)) return;
     $('[data-econ-epi]', raiz).innerHTML = opcoesEpi();
     $('[data-econ-epi]', raiz).classList.toggle('tem-valor', !!estado.epi);
-    const { lista, econ, total } = calcular(estado);
-    const periodo = `${dataBr(estado.refDe)} até ${dataBr(estado.ate)}`;
-
-    // Subtítulo: o total do período.
-    $('[data-econ-resumo]', raiz).innerHTML = `<strong class="${total < 0 ? 'is-neg' : ''}">${dinheiro(Math.abs(total))}</strong> ${total < 0 ? 'gastos a mais' : 'economizados'} de ${periodo}`;
-
-    // Entregas do período, com busca e páginas.
-    const filtrada = listaFiltrada(lista);
-    const qtdTotal = filtrada.reduce((s, m) => s + (Number(m.quantidade) || 0), 0);
-    const custoTotal = filtrada.reduce((s, m) => { const p = precoDe(m); return s + (p == null ? 0 : p * (Number(m.quantidade) || 0)); }, 0);
-    $('[data-econ-lista-titulo]', raiz).textContent = `Entregas de ${periodo}`;
-    $('[data-econ-lista-resumo]', raiz).textContent = `${num(qtdTotal)} ${qtdTotal === 1 ? 'item entregue' : 'itens entregues'} · ${dinheiro(custoTotal)} em custo`;
-    const paginas = Math.max(1, Math.ceil(filtrada.length / POR_PAGINA));
-    if (estado.pagina > paginas) estado.pagina = paginas;
-    const daPagina = filtrada.slice((estado.pagina - 1) * POR_PAGINA, estado.pagina * POR_PAGINA);
-    $('[data-econ-lista]', raiz).innerHTML = daPagina.length ? daPagina.map((m) => {
-      const p = precoDe(m), q = Number(m.quantidade) || 0;
-      return `<tr>
-        <td>${esc(m.data)}</td>
-        <td><b>${esc(m.colaborador || '—')}</b></td>
-        <td><b>${esc(m.epi || nomeEpi(m.epi_id, m))}</b></td>
-        <td>${esc(m.ca || 'N/A')}</td>
-        <td class="num">${num(q)}</td>
-        <td class="num">${p == null ? '<span class="ecn-traco" title="C.A. sem preço cadastrado">sem preço</span>' : dinheiro(p)}</td>
-        <td class="num">${p == null ? '<span class="ecn-traco">—</span>' : dinheiro(p * q)}</td>
-        <td class="num">${celulaEcon(econ(m))}</td>
-      </tr>`;
-    }).join('') : '<tr><td colspan="8" class="ecn-vazio">Nenhuma entrega encontrada.</td></tr>';
-
-    // Rodapé igual ao de Movimentações.
-    let ini = Math.max(1, estado.pagina - 2); const fim = Math.min(paginas, ini + 4); ini = Math.max(1, fim - 4);
-    let nums = '';
-    for (let p = ini; p <= fim; p++) nums += `<button type="button" class="g-employee-page${p === estado.pagina ? ' is-current' : ''}" data-econ-pagina="${p}"${p === estado.pagina ? ' aria-current="page"' : ''} aria-label="Página ${p}">${p}</button>`;
-    $('[data-econ-rodape]', raiz).innerHTML = `<span class="g-employee-count">Exibindo ${num(daPagina.length)} de ${num(filtrada.length)} ${filtrada.length === 1 ? 'entrega' : 'entregas'}</span>` + (paginas > 1 ? `<nav class="g-employee-pagination" aria-label="Páginas">
-      <button type="button" class="g-employee-page" data-econ-pagina="${estado.pagina - 1}"${estado.pagina <= 1 ? ' disabled' : ''} aria-label="Página anterior"><i data-lucide="chevron-left"></i></button>${nums}
-      <button type="button" class="g-employee-page" data-econ-pagina="${estado.pagina + 1}"${estado.pagina >= paginas ? ' disabled' : ''} aria-label="Próxima página"><i data-lucide="chevron-right"></i></button></nav>` : '');
+    const { atual, ref, total } = calcular(estado);
+    const nRef = rotulo(estado.refDe, estado.refAte), nAtual = rotulo(estado.de, estado.ate);
+    const neg = total < -0.005, zero = Math.abs(total) < 0.005;
+    $('[data-econ-resumo]', raiz).innerHTML = zero ? `Gasto igual em ${esc(nAtual)} e ${esc(nRef)}`
+      : `<strong class="${neg ? 'is-neg' : ''}">${dinheiro(Math.abs(total))}</strong> ${neg ? 'gastos a mais' : 'economizados'} em ${esc(nAtual)}, comparado com ${esc(nRef)}`;
+    $('[data-econ-bloco="ref"]', raiz).innerHTML = bloco(`Antes · ${nRef}`, ref, 'is-ref');
+    $('[data-econ-bloco="atual"]', raiz).innerHTML = bloco(`Agora · ${nAtual}`, atual, 'is-atual');
+    $('[data-econ-resultado]', raiz).className = `ecn-resultado${neg ? ' is-neg' : zero ? ' is-zero' : ''}`;
+    $('[data-econ-resultado]', raiz).innerHTML = `
+      <span>${dinheiro(ref.total)} <small>${esc(nRef)}</small></span><i>−</i>
+      <span>${dinheiro(atual.total)} <small>${esc(nAtual)}</small></span><i>=</i>
+      <strong class="${neg ? 'is-neg' : zero ? 'is-zero' : ''}">${neg ? '−' : ''}${dinheiro(Math.abs(total))} <small>${neg ? 'gasto a mais' : zero ? 'sem diferença' : 'de economia'}</small></strong>`;
     window.lucide?.createIcons?.({ attrs: { 'aria-hidden': 'true' } });
   }
 
-  // CSV das entregas do período (com a busca e o filtro de EPI aplicados).
+  // CSV: os dois períodos, item a item, e a diferença.
   function exportarCsv() {
-    const { lista } = calcular(estado);
-    const linhas = [['Data', 'Colaborador', 'EPI', 'C.A.', 'Quantidade', 'Preço unitário', 'Custo']];
-    listaFiltrada(lista).forEach((m) => {
-      const p = precoDe(m), q = Number(m.quantidade) || 0;
-      linhas.push([m.data, m.colaborador || '', m.epi || '', m.ca || '', q, p == null ? '' : p.toFixed(2).replace('.', ','), p == null ? '' : (p * q).toFixed(2).replace('.', ',')]);
-    });
+    const { atual, ref, total } = calcular(estado);
+    const br = (n) => n.toFixed(2).replace('.', ',');
+    const nRef = rotulo(estado.refDe, estado.refAte), nAtual = rotulo(estado.de, estado.ate);
+    const linhas = [['Período', 'EPI', 'C.A.', 'Quantidade', 'Custo']];
+    ref.linhas.forEach((o) => linhas.push([nRef, o.epi, o.ca, o.qtd, br(o.custo)]));
+    linhas.push([nRef, 'Soma', '', '', br(ref.total)]);
+    atual.linhas.forEach((o) => linhas.push([nAtual, o.epi, o.ca, o.qtd, br(o.custo)]));
+    linhas.push([nAtual, 'Soma', '', '', br(atual.total)]);
+    linhas.push(['', 'Economia', '', '', br(total)]);
     const csv = '﻿' + linhas.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = `economia_${estado.refDe || ""}_a_${estado.ate || ""}.csv`;
+    a.download = `economia_${estado.de || ''}_a_${estado.ate || ''}.csv`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
@@ -336,7 +281,7 @@
   // Card Economia do Dashboard: mesma conta, com o período do Dashboard.
   function doCard() {
     const p = padrao();
-    return { total: calcular({ ...p, epi: '' }).total, texto: `de ${rotulo(p.refDe, p.refAte)} até ${rotulo(p.de, p.ate)}` };
+    return { total: calcular({ ...p, epi: '', busca: '' }).total, texto: `${rotulo(p.de, p.ate)} contra ${rotulo(p.refDe, p.refAte)}` };
   }
 
   window.EPI_PALCO_ECONOMIA = { montar, atualizar };

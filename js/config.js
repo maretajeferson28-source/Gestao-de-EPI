@@ -256,7 +256,7 @@ window.addEventListener('load', () => {
   }
   if (!document.querySelector('script[data-dash-kpis]')) {
     const dashKpisScript = document.createElement('script');
-    dashKpisScript.src = 'js/dash-kpis.js?v=20261113-4';
+    dashKpisScript.src = 'js/dash-kpis.js?v=20261217-1';
     dashKpisScript.dataset.dashKpis = 'true';
     document.body.appendChild(dashKpisScript);
   }
@@ -268,7 +268,7 @@ window.addEventListener('load', () => {
   }
   if (!document.querySelector('script[data-economia]')) {
     const economiaScript = document.createElement('script');
-    economiaScript.src = 'js/economia.js?v=20261117-1';
+    economiaScript.src = 'js/economia.js?v=20261217-2';
     economiaScript.dataset.economia = 'true';
     document.body.appendChild(economiaScript);
   }
