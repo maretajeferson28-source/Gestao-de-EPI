@@ -116,6 +116,7 @@
   // cada um com EPI, C.A., quantidade e custo, e a soma; embaixo a diferença.
   // ---------------------------------------------------------------------
   let raiz = null;
+  let sincronizar = () => {};
   const estado = { de: '', ate: '', refDe: '', refAte: '', epi: '', busca: '' };
 
   function opcoesEpi() {
@@ -144,31 +145,43 @@
         <div class="ecn-barra">
           <label class="colab-busca ecn-busca"><i data-lucide="search" aria-hidden="true"></i><input type="search" data-econ-busca placeholder="Buscar colaborador, EPI ou C.A." autocomplete="off" aria-label="Buscar entrega"></label>
           <div class="ecn-filtros">
-            <div class="ecn-mesnav" role="group" aria-label="Mês comparado">
-              <button type="button" data-econ-passo="-1" aria-label="Mês anterior"><i data-lucide="chevron-left"></i></button>
-              <span data-econ-mesrot></span>
-              <button type="button" data-econ-passo="1" aria-label="Próximo mês"><i data-lucide="chevron-right"></i></button>
-            </div>
             <label class="colab-filtro ecn-filtro"><select data-econ-epi aria-label="Filtrar por EPI"></select><i data-lucide="chevron-down" aria-hidden="true"></i></label>
           </div>
           <button type="button" class="btn ecn-btn ecn-btn--csv" data-econ-csv><i data-lucide="file-down"></i>Exportar CSV</button>
           <button type="button" class="btn ecn-btn" data-stage-voltar><i data-lucide="arrow-left"></i>Voltar ao Dashboard</button>
         </div>
         <div class="ecn-meses">
-          <div class="ecn-bloco" data-econ-bloco="ref"></div>
-          <div class="ecn-bloco" data-econ-bloco="atual"></div>
+          <div class="ecn-bloco">
+            <div class="ecn-per"><h3>Antes</h3><div class="stg-mes ecn-mes" data-econ-mes="refDe"></div><div class="stg-mes ecn-mes" data-econ-mes="refAte"></div></div>
+            <div data-econ-bloco="ref"></div>
+          </div>
+          <div class="ecn-bloco">
+            <div class="ecn-per"><h3>Agora</h3><div class="stg-mes ecn-mes" data-econ-mes="de"></div><div class="stg-mes ecn-mes" data-econ-mes="ate"></div></div>
+            <div data-econ-bloco="atual"></div>
+          </div>
         </div>
         <div class="ecn-resultado" data-econ-resultado></div>
       </div>`;
     el.querySelector('[data-stage-voltar]').addEventListener('click', voltar);
-    // ‹ mês › troca o mês comparado; o anterior vem sozinho. Não passa do mês atual.
-    el.querySelectorAll('[data-econ-passo]').forEach((b) => b.addEventListener('click', () => {
-      const i = new Date(`${estado.de}T00:00:00`), n = Number(b.dataset.econPasso);
-      const ini = new Date(i.getFullYear(), i.getMonth() + n, 1);
-      if (ini > new Date()) return;
-      definirPeriodo(dataIso(ini), dataIso(new Date(ini.getFullYear(), ini.getMonth() + 1, 0)));
-      atualizar();
-    }));
+    // Dois períodos livres (De/Até). Mexer no "Agora" refaz o "Antes" com o
+    // período logo anterior (mês inteiro → mês anterior; senão, os mesmos
+    // dias logo antes); o "Antes" também pode ser escolhido à mão.
+    const fimMes = (d) => { const i = new Date(`${d}T00:00:00`); return dataIso(new Date(i.getFullYear(), i.getMonth() + 1, 0)); };
+    const iniMes = (d) => `${d.slice(0, 8)}01`;
+    const sel = {};
+    const escolher = (campo, d) => {
+      const par = { de: 'ate', ate: 'de', refDe: 'refAte', refAte: 'refDe' }[campo];
+      const ehInicio = campo === 'de' || campo === 'refDe';
+      let outro = estado[par];
+      if (!outro || (ehInicio ? d > outro : d < outro)) outro = ehInicio ? fimMes(d) : iniMes(d);
+      if (campo === 'de' || campo === 'ate') definirPeriodo(ehInicio ? d : outro, ehInicio ? outro : d);
+      else Object.assign(estado, { [campo]: d, [par]: outro });
+      sincronizar(); atualizar();
+    };
+    ['de', 'ate', 'refDe', 'refAte'].forEach((c) => {
+      sel[c] = seletorData($(`[data-econ-mes="${c}"]`, el), estado[c], c === 'de' || c === 'refDe' ? 'De' : 'Até', (d) => escolher(c, d));
+    });
+    sincronizar = () => Object.keys(sel).forEach((c) => sel[c].definir(estado[c]));
     $('[data-econ-epi]', el).addEventListener('change', (e) => { estado.epi = e.target.value; atualizar(); });
     $('[data-econ-busca]', el).addEventListener('input', (e) => { estado.busca = e.target.value; atualizar(); });
     $('[data-econ-csv]', el).addEventListener('click', exportarCsv);
@@ -226,9 +239,9 @@
     return { definir(d) { dia = d; texto(); } };
   }
 
-  function bloco(titulo, g, classe) {
+  function bloco(g, classe) {
     return `
-      <div class="ecn-bloco__titulo"><h3>${esc(titulo)}</h3><p>${num(g.qtd)} ${g.qtd === 1 ? 'item entregue' : 'itens entregues'}${g.semPreco ? ` · ${num(g.semPreco)} sem preço, fora da soma` : ''}</p></div>
+      <div class="ecn-bloco__titulo"><p>${num(g.qtd)} ${g.qtd === 1 ? 'item entregue' : 'itens entregues'}${g.semPreco ? ` · ${num(g.semPreco)} sem preço, fora da soma` : ''}</p></div>
       <div class="ecn-tabela-wrap">
         <table class="ecn-tabela ecn-tabela--mes">
           <colgroup><col><col class="c-ca"><col class="c-qtd"><col class="c-num"></colgroup>
@@ -247,13 +260,10 @@
     const { atual, ref, total } = calcular(estado);
     const nRef = rotulo(estado.refDe, estado.refAte), nAtual = rotulo(estado.de, estado.ate);
     const neg = total < -0.005, zero = Math.abs(total) < 0.005;
-    $('[data-econ-mesrot]', raiz).innerHTML = `<b>${esc(nAtual)}</b> contra ${esc(nRef)}`;
-    const prox = new Date(`${estado.de}T00:00:00`); prox.setDate(1); prox.setMonth(prox.getMonth() + 1);
-    $('[data-econ-passo="1"]', raiz).disabled = prox > new Date();
     $('[data-econ-resumo]', raiz).innerHTML = zero ? `Gasto igual em ${esc(nAtual)} e ${esc(nRef)}`
       : `<strong class="${neg ? 'is-neg' : ''}">${dinheiro(Math.abs(total))}</strong> ${neg ? 'gastos a mais' : 'economizados'} em ${esc(nAtual)}, comparado com ${esc(nRef)}`;
-    $('[data-econ-bloco="ref"]', raiz).innerHTML = bloco(`Antes · ${nRef}`, ref, 'is-ref');
-    $('[data-econ-bloco="atual"]', raiz).innerHTML = bloco(`Agora · ${nAtual}`, atual, 'is-atual');
+    $('[data-econ-bloco="ref"]', raiz).innerHTML = bloco(ref, 'is-ref');
+    $('[data-econ-bloco="atual"]', raiz).innerHTML = bloco(atual, 'is-atual');
     $('[data-econ-resultado]', raiz).className = `ecn-resultado${neg ? ' is-neg' : zero ? ' is-zero' : ''}`;
     $('[data-econ-resultado]', raiz).innerHTML = `
       <span>${dinheiro(ref.total)} <small>${esc(nRef)}</small></span><i>−</i>
@@ -286,6 +296,15 @@
     const p = padrao();
     return { total: calcular({ ...p, epi: '', busca: '' }).total, texto: `${rotulo(p.de, p.ate)} contra ${rotulo(p.refDe, p.refAte)}` };
   }
+
+  // Período do Dashboard mudou com a tela aberta: recomeça dele.
+  // Movimentações recarregadas: refaz as contas.
+  ['fDe', 'fAte'].forEach((id) => document.getElementById(id)?.addEventListener('change', () => {
+    if (!raiz || !raiz.isConnected) return;
+    const p = padrao(); Object.assign(estado, { de: p.de, ate: p.ate, refDe: p.refDe, refAte: p.refAte });
+    sincronizar(); atualizar();
+  }));
+  window.addEventListener('epi:data-loaded', () => atualizar());
 
   window.EPI_PALCO_ECONOMIA = { montar, atualizar };
   window.EPI_ECONOMIA = { doCard, seletorData };
