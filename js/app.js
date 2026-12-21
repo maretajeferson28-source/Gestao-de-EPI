@@ -1748,6 +1748,8 @@ function renderEpiTabela(){
         <button class="btn movement-action-btn movement-delete-btn" type="button"${trava(pode('epis.excluir'))} data-epi-delete="${esc(c.id)}" title="Excluir item" aria-label="Excluir item"><i data-lucide="trash-2" aria-hidden="true"></i></button>
       </div></td></tr>`;
   }).join('')||'<tr><td colspan="9" class="epi-tab-nada">Nenhum EPI encontrado.</td></tr>';
+  // Última página mais curta: completa com linhas vazias para a tabela manter o mesmo tamanho.
+  if(paginas>1&&daPagina.length&&daPagina.length<porPag) body.insertAdjacentHTML('beforeend',('<tr class="epi-tab-vaga" aria-hidden="true">'+'<td></td>'.repeat(9)+'</tr>').repeat(porPag-daPagina.length));
   // Rodapé com páginas (mesmo de Movimentações)
   const rod=$('epiTabRodape');
   if(rod){

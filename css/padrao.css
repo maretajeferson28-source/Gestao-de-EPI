@@ -3178,6 +3178,7 @@
   .epi-tab td.acao .table-action-group{justify-content:center;gap:6px}
   .epi-tab tbody tr{cursor:default;transition:background 120ms ease}
   .epi-tab tbody tr:hover td{background:rgba(255,255,255,.03)}
+  .epi-tab tbody tr.epi-tab-vaga:hover td{background:transparent}
   .epi-tab tbody tr:focus-visible{outline:1px solid rgba(255,121,0,.55);outline-offset:-1px}
 
   .epi-tab td.foto{padding:4px 0 4px 12px}
