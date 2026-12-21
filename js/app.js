@@ -1681,7 +1681,7 @@ function epiCaPrincipal(id){
 function epiTabPorPagina(){
   const wrap=document.querySelector('.epi-tab-wrap');
   const topo=wrap&&wrap.offsetParent?wrap.getBoundingClientRect().top:200;
-  return Math.max(5,Math.floor((window.innerHeight-topo-38-50-16)/46));
+  return Math.max(8,Math.floor((window.innerHeight-topo-38-50-16)/46));
 }
 function renderEpiTabela(){
   const body=$('epiTabBody'); if(!body) return;
