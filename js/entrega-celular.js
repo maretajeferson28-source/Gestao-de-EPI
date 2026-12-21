@@ -43,13 +43,22 @@
       .sort((a, b) => isoDe(b.data).localeCompare(isoDe(a.data)))[0];
     return m ? String(m.tamanho).trim() : '';
   }
+  // Botas: o estoque mora na Sala de Uniformes Novos, por C.A. e tamanho.
+  const tamSala = new Map(); // epiId -> [{ ca, tamanho, quantidade }]
   async function saldoDoEpi(epiId) {
     if (saldos.has(epiId)) return saldos.get(epiId);
     let mapa = new Map();
-    try { const { data, error } = await sb.rpc('epi_stock_por_ca', { p_epi: epiId }); if (!error) mapa = new Map((data || []).map((r) => [normCa(r.ca), Number(r.saldo) || 0])); } catch (_) {}
+    try {
+      const [ca, tam] = await Promise.all([sb.rpc('epi_stock_por_ca', { p_epi: epiId }), sb.rpc('epi_stock_por_tamanho', { p_epi: epiId })]);
+      if (!ca.error) mapa = new Map((ca.data || []).map((r) => [normCa(r.ca), Number(r.saldo) || 0]));
+      tamSala.set(epiId, tam.error ? [] : tam.data || []);
+    } catch (_) {}
     saldos.set(epiId, mapa);
     return mapa;
   }
+  const normTam = (t) => String(t || '').trim().toUpperCase();
+  const tamsDaSala = (epiId, v) => (tamSala.get(epiId) || []).filter((r) => normCa(r.ca) === normCa(v?.ca));
+  const ehBota = (epiId) => (tamSala.get(epiId) || []).length > 0;
   const fotoPath = (it) => {
     const v = it.vars.find((x) => x.id === it.varId);
     return v?.imagem_path || it.vars.find((x) => x.imagem_path)?.imagem_path || null;
@@ -91,8 +100,14 @@
     const box = $('[data-ecl-itens]', el);
     box.innerHTML = itens.map((it) => {
       const v = it.vars.find((x) => x.id === it.varId);
-      const s = !saldos.has(it.epi.id) ? null : v ? saldos.get(it.epi.id).get(normCa(v.ca)) || 0 : 0;
-      const est = s == null ? '<em>consultando…</em>' : s <= 0 ? '<b class="is-ruim">sem estoque</b>' : it.qtd > s ? `<b class="is-aviso">só ${s}</b>` : '<b class="is-ok">disponível</b>';
+      // Bota: o estoque que vale é o do tamanho escolhido na sala.
+      const bota = ehBota(it.epi.id), daSala = bota ? tamsDaSala(it.epi.id, v) : [];
+      const s = !saldos.has(it.epi.id) ? null
+        : bota ? (it.tam ? daSala.filter((r) => normTam(r.tamanho) === normTam(it.tam)).reduce((t, r) => t + (Number(r.quantidade) || 0), 0) : undefined)
+        : v ? saldos.get(it.epi.id).get(normCa(v.ca)) || 0 : 0;
+      const est = s === undefined ? '<em>escolha o tamanho</em>' : s == null ? '<em>consultando…</em>' : s <= 0 ? `<b class="is-ruim">${bota ? 'tamanho acabou' : 'sem estoque'}</b>` : it.qtd > s ? `<b class="is-aviso">só ${s}</b>` : bota ? `<b class="is-ok">${s} no tam. ${h(it.tam)}</b>` : '<b class="is-ok">disponível</b>';
+      if (bota) it.tams = [...new Set(daSala.map((r) => r.tamanho))];
+      const qtdTam = (t) => daSala.filter((r) => normTam(r.tamanho) === normTam(t)).reduce((n, r) => n + (Number(r.quantidade) || 0), 0);
       const caLinha = it.vars.length > 1
         ? `<select data-ecl-ca="${it.key}" aria-label="C.A.">${it.vars.map((x) => `<option value="${h(x.id)}"${x.id === it.varId ? ' selected' : ''}>C.A. ${h(x.ca)}</option>`).join('')}</select>`
         : `<span>C.A. <b>${h(v?.ca || 'sem C.A.')}</b></span>`;
@@ -104,7 +119,7 @@
           <span class="ecl-pronto-qtd">${it.qtd}×</span><i data-lucide="circle-check" class="ecl-pronto-ok"></i></button>`;
       }
       if (it.tam && !it.tams.includes(it.tam)) it.tams.push(it.tam);
-      const tam = it.tams.length ? `<div class="ecl-campo"><span>Tamanho</span><select data-ecl-tam="${it.key}"><option value="">Escolher</option>${it.tams.map((t) => `<option${t === it.tam ? ' selected' : ''}>${h(t)}</option>`).join('')}</select></div>` : '';
+      const tam = it.tams.length ? `<div class="ecl-campo"><span>Tamanho</span><select data-ecl-tam="${it.key}"><option value="">Escolher</option>${it.tams.map((t) => `<option value="${h(t)}"${t === it.tam ? ' selected' : ''}>${h(t)}${bota ? ` · ${qtdTam(t) > 0 ? qtdTam(t) : 'acabou'}` : ''}</option>`).join('')}</select></div>` : '';
       return `<article class="ecl-item" data-key="${it.key}">
         <div class="ecl-foto" data-ecl-foto="${it.key}"><i data-lucide="hard-hat"></i></div>
         <div class="ecl-info">
@@ -316,7 +331,7 @@
     });
     el.addEventListener('change', (e) => {
       const s = e.target;
-      if (s.dataset.eclTam) { const it = itens.find((i) => i.key === s.dataset.eclTam); if (it) { it.tam = s.value; it.tamMao = true; } }
+      if (s.dataset.eclTam) { const it = itens.find((i) => i.key === s.dataset.eclTam); if (it) { it.tam = s.value; it.tamMao = true; if (ehBota(it.epi.id)) desenhar(); } }
       if (s.dataset.eclCa) { const it = itens.find((i) => i.key === s.dataset.eclCa); if (it) { it.varId = s.value; desenhar(); } }
     });
     el.addEventListener('input', (e) => { if (e.target.dataset.eclBusca) listar(e.target.dataset.eclBusca, e.target.value); });

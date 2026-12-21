@@ -48,12 +48,15 @@
 
   // Estoque mínimo de cada EPI (epis.estoque_minimo); null = sem mínimo.
   let minimos = {};
+  // Botas: o estoque mora na Sala de Uniformes Novos (entra pela nota ou pelo + da sala).
+  let botas = new Set();
   async function loadMinimos() {
     const client = db();
     if (!client) return;
-    const { data, error } = await client.from('epis').select('id,estoque_minimo');
+    const { data, error } = await client.from('epis').select('id,estoque_minimo,deposito_estoque_id');
     if (error) { console.error('[Estoque] Falha ao carregar mínimos', error); return; }
     minimos = Object.fromEntries((data || []).map((e) => [e.id, e.estoque_minimo == null ? null : Number(e.estoque_minimo)]));
+    botas = new Set((data || []).filter((e) => e.deposito_estoque_id).map((e) => e.id));
     fillMinimo();
   }
   function fillMinimo() {
@@ -337,6 +340,7 @@
     if (editandoId && qtdTxt !== '' && qtd === 0) return zerar(editandoId, epi, mudouMinimo ? minimo : undefined);
     if (!Number.isFinite(qtd) || qtd <= 0) return setMsg('Informe uma quantidade maior que zero.', true);
     if (!data) return setMsg('Informe a data.', true);
+    if (botas.has(epi.id) && !editandoId) return setMsg(`${epi.nome} fica na Sala de Uniformes Novos, por tamanho: lance pela nota ou pelo + do tamanho na sala.`, true);
 
     const varianteId = $('stockEntryCa').value || null;
     const variante = varianteId ? variants().find((v) => v.id === varianteId) : null;

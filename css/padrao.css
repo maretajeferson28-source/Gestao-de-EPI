@@ -4482,6 +4482,8 @@
   .nfe-conf select:focus,.nfe-conf input:focus{outline:0;border-color:rgba(255,121,0,.6)}
   .nfe-conf select option{background:#11171E}
   .nfe-conf input:disabled,.nfe-conf select:disabled{opacity:.5}
+  .nfe-conf input.nfl-tam{margin-top:4px;text-align:center}
+  .nfe-conf .nfl-tam-txt{display:block;margin-top:2px;color:#8E99A6;font-size:11px}
 }
 @media (min-width:721px){
   /* Com a nota carregada, a coluna do XML encolhe (só o cartão da nota e a troca de arquivo) */

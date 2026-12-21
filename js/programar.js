@@ -41,15 +41,39 @@
   }
 
   // Saldo por C.A. de cada EPI (epi_stock_por_ca), guardado enquanto a tela está aberta.
-  const saldos = new Map();
+  // Botas: o estoque mora na Sala de Uniformes Novos, por C.A. e tamanho
+  // (epi_stock_por_tamanho). EPI sem tamanhos na sala = lista vazia.
+  const saldos = new Map(), tamSala = new Map();
   async function saldoDoEpi(epiId) {
     if (saldos.has(epiId)) return saldos.get(epiId);
-    const { data, error } = await db().rpc('epi_stock_por_ca', { p_epi: epiId });
-    const mapa = new Map((error ? [] : data || []).map((r) => [r.ca || '', Number(r.saldo) || 0]));
+    const [ca, tam] = await Promise.all([
+      db().rpc('epi_stock_por_ca', { p_epi: epiId }),
+      db().rpc('epi_stock_por_tamanho', { p_epi: epiId })
+    ]);
+    const mapa = new Map((ca.error ? [] : ca.data || []).map((r) => [r.ca || '', Number(r.saldo) || 0]));
+    tamSala.set(epiId, tam.error ? [] : tam.data || []);
     saldos.set(epiId, mapa);
     return mapa;
   }
   const saldoCa = (epiId, v) => saldos.get(epiId)?.get(normCa(v?.ca)) || 0;
+  const ehBota = (epiId) => (tamSala.get(epiId) || []).length > 0;
+  const tamsDoCa = (epiId, v) => (tamSala.get(epiId) || []).filter((r) => !v || normCa(r.ca) === normCa(v.ca));
+  const normTam = (t) => String(t || '').trim().toUpperCase();
+  const saldoTam = (epiId, v, tam) => tamsDoCa(epiId, v).filter((r) => normTam(r.tamanho) === normTam(tam)).reduce((t, r) => t + (Number(r.quantidade) || 0), 0);
+  // Sugestões do campo Tamanho: na bota, os tamanhos da sala com a quantidade.
+  function opcoesTam(linha) {
+    const epiId = linha.dataset.epi, dl = linha.querySelector('datalist');
+    if (!epiId || !dl) return;
+    if (ehBota(epiId)) {
+      const v = linha.dataset.var ? lista('epiVariants').find((x) => x.id === linha.dataset.var) : null;
+      const soma = new Map();
+      tamsDoCa(epiId, v).forEach((r) => soma.set(r.tamanho, (soma.get(r.tamanho) || 0) + (Number(r.quantidade) || 0)));
+      dl.innerHTML = [...soma].map(([t, q]) => `<option value="${esc(t)}">${q > 0 ? fmt(q) + ' em estoque' : 'acabou'}</option>`).join('');
+      return;
+    }
+    const tams = [...new Set(lista('movements').filter((m) => m.epi_id === epiId).map((m) => String(m.tamanho || '').trim()).filter((t) => t && t !== 'N/A'))];
+    dl.innerHTML = tams.map((t) => `<option value="${esc(t)}">`).join('');
+  }
 
   // ---- Uniformes (botão "Uniforme" na Composição da entrega) ----
   // Com o botão ligado, a entrega inteira é de uniforme: cada linha escolhe
@@ -245,8 +269,7 @@
       } else {
         sel.innerHTML = '<option value="">Sem C.A.</option>';
       }
-      const tams = [...new Set(lista('movements').filter((m) => m.epi_id === epi.id).map((m) => String(m.tamanho || '').trim()).filter((t) => t && t !== 'N/A'))];
-      dlTam.innerHTML = tams.map((t) => `<option value="${esc(t)}">`).join('');
+      opcoesTam(linha);
     }
     icons();
     fotoLinha(linha);
@@ -255,6 +278,7 @@
 
   function marcarCa(linha, varId) {
     linha.dataset.var = varId;
+    opcoesTam(linha);
     fotoLinha(linha);
     avisar(linha);
   }
@@ -292,10 +316,20 @@
     const qtd = Number(linha.querySelector('[data-campo="qtd"]').value) || 0;
     const avisos = [];
     if (nomeEpi && !epiId) avisos.push('EPI não cadastrado. Escolha um da lista.');
+    const tamTxt = linha.querySelector('[data-campo="tam"]').value.trim();
     if (epiId && varId) {
       const v = lista('epiVariants').find((x) => x.id === varId);
-      const s = saldoCa(epiId, v);
-      if (qtd > s) avisos.push(s > 0 ? `Só tem ${fmt(s)} em estoque deste C.A.` : 'Este C.A. está sem estoque.');
+      if (ehBota(epiId)) {
+        // Bota: o que vale é o tamanho na sala.
+        if (!tamTxt) avisos.push('Escolha o tamanho.');
+        else {
+          const st = saldoTam(epiId, v, tamTxt);
+          if (qtd > st) avisos.push(st > 0 ? `Só tem ${fmt(st)} do tam. ${tamTxt} na sala.` : `O tam. ${tamTxt} acabou na sala.`);
+        }
+      } else {
+        const s = saldoCa(epiId, v);
+        if (qtd > s) avisos.push(s > 0 ? `Só tem ${fmt(s)} em estoque deste C.A.` : 'Este C.A. está sem estoque.');
+      }
       if (v?.data_validade && String(v.data_validade).slice(0, 10) < hoje()) avisos.push(`C.A. vencido em ${dataBR(v.data_validade)}.`);
     }
     if (epiId && !varId && variantes(epiId).length) avisos.push('Escolha o C.A. que vai ser entregue.');
@@ -304,7 +338,7 @@
     // Coluna Estoque: saldo do C.A. escolhido; aviso vira ícone com o motivo no título.
     const cel = linha.querySelector('[data-saldo]');
     const v = varId ? lista('epiVariants').find((x) => x.id === varId) : null;
-    const s = v ? saldoCa(epiId, v) : null;
+    const s = !v ? null : ehBota(epiId) && tamTxt ? saldoTam(epiId, v, tamTxt) : saldoCa(epiId, v);
     cel.className = 'prog-saldo' + (s == null ? '' : s <= 0 || qtd > s ? ' is-ruim' : ' is-ok') + (avisos.length ? ' tem-aviso' : '');
     cel.title = avisos.join(' ');
     cel.innerHTML = (avisos.length ? '<i data-lucide="triangle-alert"></i>' : '') + (s == null ? '—' : fmt(s));

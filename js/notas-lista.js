@@ -200,19 +200,28 @@
     } catch (err) { console.error(err); alert('Não foi possível abrir a nota: ' + (err.message || err)); }
   }
   // ---- Conferência salva de uma nota já importada (ver / editar) ----
-  const salva = { id: null, itens: [], original: '', editando: false, salvando: false, pendentes: 0, msg: '' };
+  const salva = { id: null, itens: [], original: '', editando: false, salvando: false, pendentes: 0, msg: '', botas: new Set() };
   const fmtQ = (n) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 }).format(Number(n) || 0);
   const codigo = (c) => (c ? (/^CI-/i.test(c) ? c : 'C.A. ' + c) : '');
-  const retrato = () => JSON.stringify(salva.itens.map((i) => [i.id, i.epi_id || null, i.ca || null, i.qtd ?? null, !!i.fora]));
+  const retrato = () => JSON.stringify(salva.itens.map((i) => [i.id, i.epi_id || null, i.ca || null, i.qtd ?? null, !!i.fora, i.tam || '']));
+  // Botas: a linha soma no tamanho certo da Sala de Novos. O tamanho vem da
+  // descrição ("T40", "TAM 39"); sem ele, a conferência pede para escolher.
+  const tamLido = (d) => (String(d || '').toUpperCase().match(/(?:^|[^A-Z0-9])T(?:AM(?:ANHO)?)?\.?\s*:?\s*(\d{2})(?:[^0-9]|$)/) || [])[1] || '';
+  const ehBota = (i) => !!i.epi_id && salva.botas.has(i.epi_id);
+  const tamDe = (i) => i.tam || tamLido(i.descricao);
   const FORA = '__fora__'; // valor da opção "Não é EPI / fica fora" no select de EPI
   const mudou = () => retrato() !== salva.original;
   async function carregarSalva(id) {
     salva.id = id; salva.editando = false; salva.msg = '';
-    const { data, error } = await db().from('nfe_entrada_itens')
-      .select('id,indice,codigo_produto,descricao,unidade,quantidade,quantidade_estoque,ca_detectado,epi_id,dados')
-      .eq('nfe_entrada_id', id).order('indice');
+    const [{ data, error }, botas] = await Promise.all([
+      db().from('nfe_entrada_itens')
+        .select('id,indice,codigo_produto,descricao,unidade,quantidade,quantidade_estoque,ca_detectado,epi_id,dados,tamanho')
+        .eq('nfe_entrada_id', id).order('indice'),
+      db().from('epis').select('id').not('deposito_estoque_id', 'is', null)
+    ]);
     if (error) throw error;
-    salva.itens = (data || []).map((i) => ({ ...i, ca: i.ca_detectado || '', qtd: i.quantidade_estoque, fora: !i.epi_id && !!i.dados?.fora }));
+    salva.botas = new Set((botas.data || []).map((e) => e.id));
+    salva.itens = (data || []).map((i) => ({ ...i, ca: i.ca_detectado || '', qtd: i.quantidade_estoque, fora: !i.epi_id && !!i.dados?.fora, tam: i.tamanho || '' }));
     salva.original = retrato();
     salva.pendentes = salva.itens.filter((i) => !i.epi_id && !i.fora).length;
     desenharSalva();
@@ -228,7 +237,8 @@
       const epi = cat.find((e) => e.id === i.epi_id) || (i.epi_id ? { id: i.epi_id, nome: 'EPI desativado' } : null);
       const vars = i.epi_id ? variantesDe(i.epi_id) : [];
       const falta = i.epi_id && !(Number(i.qtd) > 0);
-      const sit = i.fora ? ['naoepi', 'Não é EPI'] : !i.epi_id ? ['sem', 'Sem vínculo'] : falta ? ['atencao', 'Falta quantidade'] : ['ok', 'Ligado'];
+      const bota = ehBota(i), tam = bota ? tamDe(i) : '';
+      const sit = i.fora ? ['naoepi', 'Não é EPI'] : !i.epi_id ? ['sem', 'Sem vínculo'] : falta ? ['atencao', 'Falta quantidade'] : bota && !tam ? ['atencao', 'Falta tamanho'] : ['ok', 'Ligado'];
       let cEpi, cCa, cQtd;
       if (ed) {
         const opEpi = cat.some((e) => e.id === i.epi_id) || !epi ? '' : `<option value="${esc(epi.id)}" selected>${esc(epi.nome)}</option>`;
@@ -241,6 +251,10 @@
         cCa = i.ca ? esc(codigo(i.ca)) : '<span class="nfe-conf-vazio">—</span>';
         cQtd = i.epi_id && i.qtd != null ? fmtQ(i.qtd) : '<span class="nfe-conf-vazio">—</span>';
       }
+      // Bota: tamanho junto da quantidade (lido da descrição ou escolhido aqui).
+      if (bota) cQtd += ed
+        ? `<input class="nfl-tam" data-nfl-s-tam="${k}" value="${esc(i.tam || '')}" placeholder="${esc(tamLido(i.descricao) || 'Tam.')}" aria-label="Tamanho da linha ${i.indice}" title="Tamanho que entra na Sala de Novos">`
+        : `<small class="nfl-tam-txt">${tam ? 'tam. ' + esc(tam) : 'sem tamanho'}</small>`;
       return `<tr${falta ? ' class="is-pendente"' : ''}>
         <td><strong class="nfe-conf-prod" title="${esc(i.descricao)}">${esc(i.descricao)}</strong><small>${i.codigo_produto ? 'Cód. ' + esc(i.codigo_produto) : ''}</small></td>
         <td class="num">${fmtQ(i.quantidade)} ${esc(i.unidade || '')}</td>
@@ -278,6 +292,7 @@
     });
     box.addEventListener('input', (e) => {
       const s = e.target;
+      if (s.dataset.nflSTam != null) { salva.itens[Number(s.dataset.nflSTam)].tam = s.value.trim(); return; }
       if (s.dataset.nflSQtd == null) return;
       salva.itens[Number(s.dataset.nflSQtd)].qtd = s.value === '' ? null : Number(s.value);
       const tr = s.closest('tr'), falta = !(Number(s.value) > 0), p = tr && tr.querySelector('.epi-sit');
@@ -294,7 +309,7 @@
       if (salva.itens.some((i) => i.epi_id && !(Number(i.qtd) > 0))) { salva.msg = '!Informe a quantidade para estoque de cada linha ligada a um EPI.'; return desenharSalva(); }
       salva.salvando = true; desenharSalva();
       try {
-        const { data, error } = await db().rpc('epi_nfe_editar_itens', { p_nota: salva.id, p_itens: salva.itens.map((i) => ({ id: i.id, epi_id: i.epi_id || null, ca: i.epi_id ? (i.ca || null) : null, quantidade_estoque: i.epi_id ? i.qtd : null, fora: !i.epi_id && !!i.fora })) });
+        const { data, error } = await db().rpc('epi_nfe_editar_itens', { p_nota: salva.id, p_itens: salva.itens.map((i) => ({ id: i.id, epi_id: i.epi_id || null, ca: i.epi_id ? (i.ca || null) : null, quantidade_estoque: i.epi_id ? i.qtd : null, fora: !i.epi_id && !!i.fora, ...(ehBota(i) ? { tamanho: i.tam || null } : {}) })) });
         if (error) throw error;
         salva.salvando = false;
         await carregarSalva(salva.id);

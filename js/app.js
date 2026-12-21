@@ -1651,8 +1651,12 @@ async function carregarEpiEstoque(){
       sb.from('estoque_entradas_manuais').select('epi_id,data,ca'),
       sb.from('nfe_entrada_itens').select('epi_id,ca_detectado,nfe_entradas!inner(data_emissao,status)').not('epi_id','is',null).eq('nfe_entradas.status','entrada')
     ]);
-    const e={saldo:new Map(),minimo:new Map(),ultima:new Map(),ultimaCa:new Map()};
+    const e={saldo:new Map(),minimo:new Map(),ultima:new Map(),ultimaCa:new Map(),tams:new Map()};
     (itens.data||[]).forEach(r=>e.saldo.set(r.epi_id,Number(r.saldo)||0));
+    // Botas (estoque na Sala de Novos): quantidade de cada C.A. e tamanho.
+    const botas=(itens.data||[]).filter(r=>r.tam_zerados!=null).map(r=>r.epi_id);
+    const tams=await Promise.all(botas.map(id=>sb.rpc('epi_stock_por_tamanho',{p_epi:id})));
+    botas.forEach((id,k)=>{ if(!tams[k].error) e.tams.set(id,tams[k].data||[]); });
     (mins.data||[]).forEach(r=>{ if(r.estoque_minimo!=null) e.minimo.set(r.id,Number(r.estoque_minimo)); });
     const marcarEm=(mapa,id,d)=>{ if(!id||!d) return; const iso=String(d).slice(0,10); if(!mapa.has(id)||mapa.get(id)<iso) mapa.set(id,iso); };
     const marcar=(id,d,ca)=>{ marcarEm(e.ultima,id,d); if(ca) marcarEm(e.ultimaCa,id+'|'+epiCaNorm(ca),d); };
@@ -1664,10 +1668,20 @@ async function carregarEpiEstoque(){
   finally{ epiEstoqueCarregando=false; }
   renderEpiTabela();
 }
+// Bota: Crítico se algum tamanho zerou, Acabando se algum chegou no mínimo por tamanho.
+function epiSituacaoTam(rows){
+  const fmtT=r=>`${r.tamanho||'único'}${rows.some(x=>x.ca!==r.ca)?' (CA '+r.ca+')':''}`;
+  const zerou=rows.filter(r=>Number(r.quantidade)<=0), baixo=rows.filter(r=>Number(r.quantidade)>0&&r.minimo!=null&&Number(r.quantidade)<=r.minimo);
+  if(zerou.length) return {k:'critico',t:'Crítico',d:'Acabou: tam. '+zerou.map(fmtT).join(', ')+(baixo.length?' · Acabando: '+baixo.map(r=>fmtT(r)+' ('+r.quantidade+')').join(', '):'')};
+  if(baixo.length) return {k:'atencao',t:'Acabando',d:'Acabando: tam. '+baixo.map(r=>fmtT(r)+' ('+r.quantidade+')').join(', ')};
+  return null;
+}
 function epiSituacao(id){
   if(!epiEstoque) return null;
   if(!epiEstoque.saldo.has(id)) return {k:'sem',t:'Sem estoque'};
   const s=epiEstoque.saldo.get(id), m=epiEstoque.minimo.get(id);
+  const rows=epiEstoque.tams.get(id);
+  if(rows&&rows.length&&s>0){ const t=epiSituacaoTam(rows); if(t) return t; }
   if(s<=0||(m!=null&&s<m)) return {k:'critico',t:'Crítico'};
   if(m!=null&&s<=m*1.5) return {k:'atencao',t:'Atenção'};
   return {k:'ok',t:'Em dia'};
@@ -1726,6 +1740,8 @@ function renderEpiTabela(){
       saldo=saldos?(saldos.has(k)?saldos.get(k):undefined):null;
       ult=epiEstoque?.ultimaCa.get(c.id+'|'+k);
       s=saldos===null||saldos===undefined?null:saldo==null?{k:'sem',t:'Sem estoque'}:saldo<=0?{k:'critico',t:'Crítico'}:{k:'ok',t:'Em dia'};
+      const tamCa=(epiEstoque?.tams.get(c.id)||[]).filter(r=>epiCaNorm(r.ca)===k);
+      if(s&&saldo>0&&tamCa.length) s=epiSituacaoTam(tamCa)||s;
       varTxt=`<span class="epi-tab-var is-modelo" title="Mostrando o modelo ${sel+1} de ${modelos.length}">${sel+1}/${modelos.length}</span>`;
     }
     // A seta aparece em todas as linhas (números alinhados); sem outro modelo ativo fica apagada.
@@ -1740,7 +1756,7 @@ function renderEpiTabela(){
       <td class="var"><span class="epi-tab-var-box">${varTxt}${seta}</span></td>
       <td class="num">${saldo===null?'<span class="epi-tab-vazio">…</span>':saldo==null?'<span class="epi-tab-vazio">—</span>':`<b class="epi-tab-saldo${saldo<=0?' is-zero':''}">${fmt(saldo)}</b>`}</td>
       <td class="num">${min==null?'<span class="epi-tab-vazio" title="Sem estoque mínimo cadastrado">—</span>':fmt(min)}</td>
-      <td>${s?`<span class="epi-sit epi-sit--${s.k}">${s.t}</span>`:'<span class="epi-tab-vazio">…</span>'}</td>
+      <td>${s?`<span class="epi-sit epi-sit--${s.k}"${s.d?` title="${esc(s.d)}"`:''}>${s.t}</span>`:'<span class="epi-tab-vazio">…</span>'}</td>
       <td>${ult?ult.split('-').reverse().join('/'):'<span class="epi-tab-vazio">—</span>'}</td>
       <td class="acao"><div class="table-action-group">
         <button class="btn movement-action-btn epi-tab-prontuario" type="button" title="Abrir prontuário" aria-label="Abrir prontuário"><i data-lucide="file-text" aria-hidden="true"></i></button>
