@@ -37,6 +37,12 @@
     if (!dl) return [];
     return [...dl.options].map((o) => o.value).filter(Boolean);
   }
+  // Texto de apoio da opção (ex.: "9 em estoque" no tamanho da bota), se houver.
+  function rotulo(input, v) {
+    const o = [...(document.getElementById(input.dataset.lista)?.options || [])].find((x) => x.value === v);
+    const t = o ? o.textContent.trim() : '';
+    return t && t !== v ? t : '';
+  }
 
   function posicionar() {
     if (!campo || caixa.hidden) return;
@@ -44,7 +50,7 @@
     const abaixo = window.innerHeight - r.bottom;
     const alto = Math.min(260, caixa.scrollHeight || 260);
     caixa.style.left = `${Math.max(8, r.left)}px`;
-    caixa.style.width = `${r.width}px`;
+    caixa.style.width = `${Math.max(r.width, 150)}px`; // campo estreito (Tamanho) ainda mostra o texto de apoio
     // Abre para cima só se não couber embaixo e couber em cima.
     if (abaixo < alto + 12 && r.top > abaixo) {
       caixa.style.top = '';
@@ -69,7 +75,7 @@
     // Se o que está escrito já é exatamente a única opção, não precisa abrir.
     if (!itens.length || (itens.length === 1 && norm(itens[0]) === q)) return fechar();
     ativo = -1;
-    caixa.innerHTML = itens.map((v, i) => `<div class="auto-op" role="option" data-i="${i}">${esc(v)}</div>`).join('');
+    caixa.innerHTML = itens.map((v, i) => { const r = rotulo(campo, v); return `<div class="auto-op" role="option" data-i="${i}">${esc(v)}${r ? `<small class="auto-op-rot">${esc(r)}</small>` : ''}</div>`; }).join('');
     caixa.hidden = false;
     caixa.scrollTop = 0;
     posicionar();

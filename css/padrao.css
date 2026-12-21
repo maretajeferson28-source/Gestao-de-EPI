@@ -4010,6 +4010,7 @@
 .auto-lista::-webkit-scrollbar-thumb{background:#36404B;border-radius:8px}
 .auto-lista::-webkit-scrollbar-track{background:transparent}
 .auto-op{color:#D5DCE3!important;font:500 13px/1.2 Inter,Roboto,Arial,sans-serif}
+.auto-op-rot{margin-left:8px;color:#8E99A6;font-size:11px;font-weight:400}
 .auto-op:hover,.auto-op.is-ativo{background:rgba(178,191,205,.08)!important;color:#fff!important;box-shadow:inset 3px 0 0 #FF7A00!important}
 /* EPIs (PC): seta da coluna Variações. Troca o modelo (C.A.) mostrado na
    linha; a linha inteira acompanha (foto, C.A., saldo, situação, entrada). */
