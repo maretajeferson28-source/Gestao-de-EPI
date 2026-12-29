@@ -42,10 +42,14 @@
     tela.hidden = true;
     tela.innerHTML = `
       <section class="tc-passo" data-passo="colaborador">
-        <header class="tc-topo"><button type="button" class="tc-x" data-tc-fechar aria-label="Fechar"><i data-lucide="x"></i></button><h2>Termo de autorização</h2></header>
-        <p class="tc-ajuda">Escolha o colaborador que vai assinar.</p>
-        <input type="search" class="tc-busca" id="tcBusca" placeholder="Buscar colaborador" autocomplete="off">
-        <div class="tc-lista" id="tcLista"></div>
+        <h2 class="tc-titulo">Termo de autorização</h2>
+        <p class="tc-sub">Escolha quem vai assinar.</p>
+        <label class="tc-busca-caixa"><i data-lucide="search"></i><input type="search" class="tc-busca" id="tcBusca" placeholder="Buscar colaborador" aria-label="Buscar colaborador" autocomplete="off"></label>
+        <div class="tc-card">
+          <h3><i data-lucide="shield-check"></i>Colaboradores<span id="tcConta"></span></h3>
+          <div class="tc-lista" id="tcLista"></div>
+          <footer class="tc-rodape" id="tcRodape"></footer>
+        </div>
       </section>
 
       <section class="tc-passo tc-camera" data-passo="face">
@@ -84,12 +88,13 @@
     document.body.appendChild(tela);
 
     tela.addEventListener('click', (e) => {
-      if (e.target.closest('[data-tc-fechar]')) fechar();
+      const pg = e.target.closest('[data-tc-pagina]');
+      if (pg && !pg.disabled) { pagina = Number(pg.dataset.tcPagina) || 1; renderLista(); return; }
       if (e.target.closest('[data-tc-voltar]')) { if (pedido || (direto && tela.dataset.passo === 'face')) { fechar(); return; } passo(tela.dataset.passo === 'termo' ? 'face' : 'colaborador'); }
       const item = e.target.closest('[data-tc-colab]');
       if (item) { colaborador = colaboradores().find((c) => c.id === item.dataset.tcColab) || null; if (colaborador) passo('face'); }
     });
-    $('tcBusca').addEventListener('input', renderLista);
+    $('tcBusca').addEventListener('input', () => { pagina = 1; renderLista(); });
     $('tcAceite').addEventListener('change', validar);
     $('tcAssinar').addEventListener('click', abrirPad);
     $('tcLimpar').addEventListener('click', () => { assinatura.limpar(); validar(); });
@@ -98,7 +103,7 @@
       if (pedido?.tipo === 'assinatura') { const blob = await assinatura.blob(); responder(blob); fechar(); return; }
       salvar();
     });
-    window.addEventListener('resize', () => { if (!$('tcPad').hidden) ajustarPad(); });
+    window.addEventListener('resize', () => { if (!$('tcPad').hidden) ajustarPad(); if (naLista()) renderLista(); });
     $('tcGirar').addEventListener('click', () => {
       cameraFrente = !cameraFrente;
       pararCamera();
@@ -112,7 +117,9 @@
     tela.dataset.passo = nome;
     tela.querySelectorAll('.tc-passo').forEach((p) => { p.hidden = p.dataset.passo !== nome; });
     if (nome === 'face') iniciarCamera(); else pararCamera();
-    if (nome === 'colaborador') { $('tcBusca').value = ''; renderLista(); }
+    document.documentElement.classList.toggle('tc-lista-aberta', nome === 'colaborador' && !tela.hidden);
+    if (nome === 'colaborador') renderLista();
+    avisar();
     if (nome === 'termo') abrirTermo();
   }
 
@@ -125,6 +132,7 @@
     direto = !!colaborador;
     tela.hidden = false;
     document.documentElement.classList.add('tc-aberto');
+    if (!direto) { $('tcBusca').value = ''; pagina = 1; }
     passo(colaborador ? 'face' : 'colaborador');
   }
 
@@ -133,16 +141,47 @@
     if (tela && !$('tcPad').hidden) fecharPad();
     pararCamera();
     if (tela) tela.hidden = true;
-    document.documentElement.classList.remove('tc-aberto');
+    document.documentElement.classList.remove('tc-aberto', 'tc-lista-aberta');
+    avisar();
   }
 
   // ---------- 1. colaborador ----------
+  // A lista é uma tela do app: fica entre o topo e a barra de baixo. A barra
+  // (js/mobile.js) ouve epi:termo-lista para acender o "Termo".
+  let pagina = 1;
+  const alturaLinha = () => (window.innerHeight <= 720 ? 48 : 56);
+  function naLista() { return !!tela && !tela.hidden && tela.dataset.passo === 'colaborador'; }
+  function avisar() { window.dispatchEvent(new CustomEvent('epi:termo-lista')); }
+  document.addEventListener('click', (e) => { if (naLista() && e.target.closest('.sidebar [data-page],#sideUserProfile')) fechar(); }, true);
+  window.addEventListener('epi:termos-carregados', () => { if (naLista()) renderLista(); });
+
+  function paginacao(paginas) {
+    if (paginas <= 1) return '';
+    const fim = Math.min(paginas, Math.max(1, pagina - 2) + 4), ini = Math.max(1, fim - 4);
+    const botao = (p, dentro, extra = '') => `<button type="button" data-tc-pagina="${p}"${extra}>${dentro}</button>`;
+    let nums = '';
+    for (let p = ini; p <= fim; p++) nums += botao(p, p, ` aria-label="Página ${p}"${p === pagina ? ' class="is-atual" aria-current="page"' : ''}`);
+    return `<nav aria-label="Páginas">${botao(pagina - 1, '<i data-lucide="chevron-left"></i>', ` aria-label="Página anterior"${pagina <= 1 ? ' disabled' : ''}`)}${nums}${botao(pagina + 1, '<i data-lucide="chevron-right"></i>', ` aria-label="Próxima página"${pagina >= paginas ? ' disabled' : ''}`)}</nav>`;
+  }
+
   function renderLista() {
+    const topo = document.querySelector('#epiApp .topbar');
+    tela.style.setProperty('--tc-topo', `${topo ? topo.offsetHeight : 0}px`);
     const q = norm($('tcBusca').value.trim());
     const assinou = (id) => window.EPI_TERMO?.temAssinatura?.(id);
-    const lista = colaboradores().filter((c) => c.ativo !== false && (!q || norm(c.nome).includes(q)))
-      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-    $('tcLista').innerHTML = lista.length ? lista.map((c) => `
+    // Quem não usa EPI não assina termo; só aparece se já tiver assinado.
+    const todos = colaboradores().filter((c) => c.ativo !== false && (c.nao_usa_epi !== true || assinou(c.id)));
+    const achados = todos.filter((c) => !q || norm(c.nome).includes(q)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    const caixa = $('tcLista');
+    const porPagina = Math.max(3, Math.floor(caixa.clientHeight / alturaLinha()));
+    const paginas = Math.max(1, Math.ceil(achados.length / porPagina));
+    pagina = Math.min(Math.max(1, pagina), paginas);
+    const lista = achados.slice((pagina - 1) * porPagina, pagina * porPagina);
+    caixa.style.gridTemplateRows = `repeat(${porPagina},minmax(${alturaLinha()}px,1fr))`;
+    $('tcConta').textContent = `${todos.filter((c) => assinou(c.id)).length} de ${todos.length} assinados`;
+    const de = (pagina - 1) * porPagina + 1;
+    $('tcRodape').innerHTML = `<span>${achados.length ? `${de}–${de + lista.length - 1} de ${achados.length}` : ''}</span>${paginacao(paginas)}`;
+    caixa.innerHTML = lista.length ? lista.map((c) => `
       <button type="button" class="tc-item" data-tc-colab="${escHtml(c.id)}">
         <span class="tc-item-nome">${escHtml(c.nome)}<small>${escHtml([c.cargo, c.setor].filter(Boolean).join(' • ') || 'Sem cargo informado')}</small></span>
         ${assinou(c.id) ? '<span class="tc-item-ok"><i data-lucide="badge-check"></i>Assinado</span>' : '<i data-lucide="chevron-right"></i>'}
@@ -439,7 +478,8 @@
       await window.EPI_TERMO?.recarregar?.();
       msg.textContent = `Termo de ${colaborador.nome} assinado.`;
       msg.dataset.tipo = 'ok';
-      setTimeout(fechar, 1600);
+      // Veio da lista: volta para ela, na mesma página, para o próximo assinar.
+      setTimeout(() => { if (tela.hidden) return; if (direto) fechar(); else { fecharPad(); passo('colaborador'); } }, 1600);
     } catch (err) {
       console.error('[TERMO SALVAR]', etapa, err);
       if (enviados.length) await client.storage.from(bucket).remove(enviados).catch(() => {});
@@ -473,6 +513,7 @@
       colaborador = colab || null;
       tela.hidden = false;
       document.documentElement.classList.add('tc-aberto');
+      tela.dataset.passo = '';
       tela.querySelectorAll('.tc-passo').forEach((p) => { p.hidden = true; });
       pararCamera();
       abrirPad();

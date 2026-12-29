@@ -703,7 +703,7 @@
    distância da barra e do que vem em cima. */
 @media(max-width:720px){
   .mobile-tabbar{left:16px;right:16px}
-  .mobile-tab .mobile-tab-icon,.mobile-tab.is-main .mobile-tab-icon{width:42px;height:42px;margin:-6px auto 0;border:1px solid transparent;border-radius:50%;background:none;box-shadow:none;transition:background-color .15s,border-color .15s}
+  .mobile-tab .mobile-tab-icon,.mobile-tab.is-main .mobile-tab-icon{width:42px;height:42px;margin:-6px auto 0;border:1px solid transparent;border-radius:50%;background:none;box-shadow:none;transition:none}
   .mobile-tab .mobile-tab-icon svg,.mobile-tab.is-main .mobile-tab-icon svg{width:22px;height:22px;color:currentColor;stroke:currentColor}
   .mobile-tab.is-main:not(.active){color:#8a8a8a;font-weight:700}
   .mobile-tab.is-main.active{color:#ff7d17;font-weight:700}
@@ -716,4 +716,49 @@
 }
 @media(max-width:360px){
   .mobile-tabbar{left:12px;right:12px}
+}
+
+/* Termo: a lista é uma tela do app. Título, busca e barra parados; no meio um
+   card com páginas, cabendo na altura do telefone (js/termo-captura.js). */
+@media(max-width:720px){
+  html.tc-aberto.tc-lista-aberta body{overflow:visible}
+  html.tc-lista-aberta #epiApp .topbar{background:rgba(9,13,18,.92)!important;border-bottom-color:#1F2933!important;backdrop-filter:blur(14px)!important}
+  .tc-tela[data-passo="colaborador"]{z-index:25;padding-top:var(--tc-topo,64px);background-position:right -60px top 30px}
+  .tc-passo[data-passo="colaborador"]{height:100%;min-height:600px;padding:24px 16px calc(102px + env(safe-area-inset-bottom))}
+  .tc-titulo{flex:none;margin:0 4px;font-size:27px;line-height:1.15;letter-spacing:-.02em;font-weight:800;color:#fff}
+  .tc-sub{flex:none;margin:6px 4px 16px;color:#9a9a9a;font-size:14px}
+  .tc-busca-caixa{flex:none;position:relative;display:block}
+  .tc-busca-caixa svg{position:absolute;left:14px;top:50%;width:19px;height:19px;transform:translateY(-50%);color:#9a9a9a;pointer-events:none}
+  .tc-busca{height:50px;padding:0 12px 0 44px;border:1px solid #27313D;border-radius:14px;background:#11171F}
+  .tc-card{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:16px;padding:4px 16px 10px;border:1px solid #1F2933;border-radius:20px;background:#0E141B}
+  .tc-card h3{flex:none;display:flex;align-items:center;gap:10px;margin:0;padding:14px 0;border-bottom:1px solid #1F2933;font-size:17px;color:#fff}
+  .tc-card h3 svg{width:20px;height:20px;color:#FF8A1F}
+  .tc-card h3 span{margin-left:auto;color:#9a9a9a;font-size:12px;font-weight:500}
+  .tc-lista{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0;overflow-y:auto;scrollbar-width:none}
+  .tc-lista::-webkit-scrollbar{display:none}
+  .tc-item{padding:0;border:0;border-top:1px solid #19212B;border-radius:0;background:none}
+  .tc-item:first-child{border-top:0}
+  .tc-item:active{background:rgba(255,121,0,.08)}
+  .tc-item-nome{font-size:15px}
+  .tc-item-nome small{font-size:12px}
+  .tc-rodape{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding-top:10px;border-top:1px solid #1F2933}
+  .tc-rodape span{color:#9a9a9a;font-size:12px;white-space:nowrap}
+  .tc-rodape nav{display:flex;gap:2px}
+  .tc-rodape button{display:grid;place-items:center;min-width:32px;height:36px;padding:0;border:1px solid transparent;border-radius:10px;background:none;color:#D6DADE;font-size:14px;font-weight:600}
+  .tc-rodape button.is-atual{border-color:#FF7900;background:linear-gradient(105deg,#FF7000 0%,#C04B02 35%,#682C06 65%,#361C0D 100%);color:#fff}
+  .tc-rodape button:disabled{opacity:.3}
+  .tc-rodape svg{width:18px;height:18px}
+}
+@media(max-width:380px){
+  .tc-rodape button{min-width:27px}
+  .tc-rodape nav{gap:1px}
+}
+@media(max-width:720px) and (min-height:480px) and (max-height:720px){
+  .tc-passo[data-passo="colaborador"]{min-height:0;padding-top:14px}
+  .tc-titulo{margin-bottom:12px;font-size:23px}
+  .tc-sub{display:none}
+  .tc-busca{height:46px}
+  .tc-card{margin-top:12px;padding-bottom:4px}
+  .tc-card h3{padding:9px 0;font-size:16px}
+  .tc-rodape{min-height:42px;padding-top:4px}
 }

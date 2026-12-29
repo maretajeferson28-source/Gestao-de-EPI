@@ -117,8 +117,11 @@
     const tab = event.target.closest('[data-tab]');
     if (tab) navList.querySelector(`[data-page="${CSS.escape(tab.dataset.tab)}"]`)?.click();
   });
+  window.addEventListener('epi:termo-lista', syncTabbar);
   function syncTabbar() {
-    const active = sidebar.querySelector('[data-page].active')?.dataset.page;
+    // A lista do Termo cobre a página aberta: enquanto está na tela, só ela acende.
+    const noTermo = document.documentElement.classList.contains('tc-lista-aberta');
+    const active = noTermo ? '' : sidebar.querySelector('[data-page].active')?.dataset.page;
     tabbar.querySelectorAll('[data-tab]').forEach((tab) => {
       // Item que a pessoa não pode abrir (ex.: Entrega para leitor) some da barra.
       const target = navList.querySelector(`[data-page="${CSS.escape(tab.dataset.tab)}"]`);
@@ -126,7 +129,7 @@
       tab.classList.toggle('active', tab.dataset.tab === active);
     });
     const termo = tabbar.querySelector('[data-action="termo"]');
-    if (termo) { let admin = false; try { admin = typeof window.epiPode === 'function' ? window.epiPode('entregar.entregar') : currentIsAdmin === true; } catch (_) {} termo.hidden = !admin; }
+    if (termo) { let admin = false; try { admin = typeof window.epiPode === 'function' ? window.epiPode('entregar.entregar') : currentIsAdmin === true; } catch (_) {} termo.hidden = !admin; termo.classList.toggle('active', noTermo); }
   }
 
   // Início: resumo rápido das saídas (os atalhos agora estão na barra).
