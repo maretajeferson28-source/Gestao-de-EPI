@@ -85,7 +85,7 @@
 
     tela.addEventListener('click', (e) => {
       if (e.target.closest('[data-tc-fechar]')) fechar();
-      if (e.target.closest('[data-tc-voltar]')) { if (pedido) { fechar(); return; } passo(tela.dataset.passo === 'termo' ? 'face' : 'colaborador'); }
+      if (e.target.closest('[data-tc-voltar]')) { if (pedido || (direto && tela.dataset.passo === 'face')) { fechar(); return; } passo(tela.dataset.passo === 'termo' ? 'face' : 'colaborador'); }
       const item = e.target.closest('[data-tc-colab]');
       if (item) { colaborador = colaboradores().find((c) => c.id === item.dataset.tcColab) || null; if (colaborador) passo('face'); }
     });
@@ -116,13 +116,16 @@
     if (nome === 'termo') abrirTermo();
   }
 
-  function abrir() {
+  // abrir(c): vai direto para a foto da pessoa (ficha do colaborador no celular).
+  let direto = false;
+  function abrir(c) {
     if (!isAdmin()) return;
     montar();
-    colaborador = null;
+    colaborador = c?.id ? c : null;
+    direto = !!colaborador;
     tela.hidden = false;
     document.documentElement.classList.add('tc-aberto');
-    passo('colaborador');
+    passo(colaborador ? 'face' : 'colaborador');
   }
 
   function fechar() {

@@ -156,7 +156,7 @@
     temAssinatura: (colaboradorId) => termos.has(colaboradorId),
     termoDe: (colaboradorId) => termos.get(colaboradorId) || null,
     abrir,
-    recarregar: carregar
+    recarregar: () => carregarEAvisar()
   };
 
   // Avisa as telas (Colaboradores) quando os termos chegam: a lista pode ter

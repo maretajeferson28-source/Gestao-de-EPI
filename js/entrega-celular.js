@@ -296,6 +296,23 @@
     }
   }
 
+  function pegarColab(c) {
+    colab = c ? { id: c.id, nome: c.nome } : { bolsa: true, nome: BOLSA };
+    itens.forEach((it) => { if (!it.tamMao) it.tam = ultimoTamanho(it.epi.id); });
+    fecharFolha(); desenhar();
+    if (navigator.onLine) window.EPI_FACE?.preparar?.();
+  }
+  // Aberta pela ficha do colaborador (js/colab-celular.js): já com a pessoa escolhida.
+  window.EPI_ENTREGA_CELULAR = {
+    para(c) {
+      montar();
+      if (colab && colab.id !== c.id) { itens = []; aberto = null; }
+      $('[data-ecl-msg]').textContent = '';
+      pegarColab(c);
+      document.querySelector('.sidebar .nav [data-page="nova"]')?.click();
+    }
+  };
+
   // ---- Eventos ----
   function ligar(el) {
     el.addEventListener('click', (e) => {
@@ -316,11 +333,7 @@
       }
       if (b.dataset.eclPegaColab != null) {
         const id = b.dataset.eclPegaColab;
-        const c = id ? g('colabs').find((x) => x.id === id) : null;
-        colab = c ? { id: c.id, nome: c.nome } : { bolsa: true, nome: BOLSA };
-        itens.forEach((it) => { if (!it.tamMao) it.tam = ultimoTamanho(it.epi.id); });
-        fecharFolha(); desenhar();
-        if (navigator.onLine) window.EPI_FACE?.preparar?.();
+        pegarColab(id ? g('colabs').find((x) => x.id === id) : null);
         return;
       }
       if (b.dataset.eclPegaEpi) {

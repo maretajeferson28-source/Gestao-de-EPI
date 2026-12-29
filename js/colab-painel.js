@@ -153,6 +153,7 @@
 
   async function atualizar() {
     await carregarOrdens(); // a coluna O.S. da tabela precisa de todas
+    window.dispatchEvent(new Event('epi:colab-ordens'));
     render();
     renderTabela();
   }
@@ -414,6 +415,7 @@
     fotos.clear();
     data.forEach((d, i) => { if (d?.signedUrl) fotos.set(pares[i][0], d.signedUrl); });
     fotosEm = Date.now();
+    window.dispatchEvent(new Event('epi:colab-fotos'));
     aplicarFotos();
   }
   function aplicarFotos() {
@@ -430,6 +432,8 @@
 
   window.EPI_COLAB_PAINEL = {
     filtros,
+    osDe,
+    foto: (id) => fotos.get(id) || null, // usada também em js/colab-celular.js
     mostrar(id) { atualId = id; fechado = false; atualizar(); },
     fechar() { fechado = true; render(); },
     atualizar

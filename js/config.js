@@ -181,7 +181,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-entrega-celular]')) {
     const entregaCelScript = document.createElement('script');
-    entregaCelScript.src = 'js/entrega-celular.js?v=20261211-3';
+    entregaCelScript.src = 'js/entrega-celular.js?v=20261229-3';
     entregaCelScript.dataset.entregaCelular = 'true';
     document.body.appendChild(entregaCelScript);
   }
@@ -313,7 +313,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-termo]')) {
     const termoScript = document.createElement('script');
-    termoScript.src = 'js/termo.js?v=20261117-50';
+    termoScript.src = 'js/termo.js?v=20261229-3';
     termoScript.dataset.termo = 'true';
     document.body.appendChild(termoScript);
   }
@@ -341,16 +341,23 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-termo-captura]')) {
     const termoCapturaScript = document.createElement('script');
-    termoCapturaScript.src = 'js/termo-captura.js?v=20261117-50';
+    termoCapturaScript.src = 'js/termo-captura.js?v=20261229-3';
     termoCapturaScript.dataset.termoCaptura = 'true';
     document.body.appendChild(termoCapturaScript);
   }
 
   if (!document.querySelector('script[data-colab-painel]')) {
     const colabPainelScript = document.createElement('script');
-    colabPainelScript.src = 'js/colab-painel.js?v=20261229-1';
+    colabPainelScript.src = 'js/colab-painel.js?v=20261229-3';
     colabPainelScript.dataset.colabPainel = 'true';
     document.body.appendChild(colabPainelScript);
+  }
+
+  if (!document.querySelector('script[data-colab-celular]')) {
+    const colabCelScript = document.createElement('script');
+    colabCelScript.src = 'js/colab-celular.js?v=20261229-3';
+    colabCelScript.dataset.colabCelular = 'true';
+    document.body.appendChild(colabCelScript);
   }
 
   if (!document.querySelector('script[data-historico]')) {
