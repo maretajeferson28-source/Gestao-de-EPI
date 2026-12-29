@@ -390,16 +390,15 @@
     $('tcConfirmar').disabled = !(assinatura.ctx && !assinatura.vazio && (pedido || $('tcAceite').checked));
   }
 
-  // Quadro de assinatura deitado: tenta virar a tela de verdade (tela cheia +
-  // trava em paisagem, no Android); se o aparelho continuar em pé, gira o quadro
-  // 90° por CSS para a assinatura ocupar o lado comprido da tela.
+  // Quadro de assinatura deitado: a tela fica travada em pé e só o quadro gira 90°
+  // por CSS. Girar a tela de verdade fazia o app largo (de PC) piscar na volta.
   async function abrirPad() {
     if (!pedido && $('tcAssinar').disabled) return;
     $('tcPadNome').textContent = colaborador?.nome || '';
     $('tcMsg').textContent = '';
     $('tcPad').hidden = false;
     try { if (!document.fullscreenElement) await tela.requestFullscreen?.(); } catch (_) {}
-    try { await screen.orientation?.lock?.('landscape'); } catch (_) {}
+    try { await screen.orientation?.lock?.('portrait'); } catch (_) {}
     setTimeout(() => { ajustarPad(true); validar(); }, 120);
   }
 
@@ -415,10 +414,38 @@
     }
   }
 
+  // Reserva, para aparelho que não trava em pé (iPhone) e foi virado na mão: um fundo escuro cobre a tela
+  // até ele terminar de girar, senão aparece por um instante o app largo de PC.
+  function cobrirGiro() {
+    const deitado = () => window.innerWidth > window.innerHeight;
+    if (!deitado() || !matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) > 720) return;
+    document.querySelector('.tc-giro')?.remove();
+    const capa = document.createElement('div');
+    capa.className = 'tc-giro';
+    capa.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#090D12;transition:opacity .18s';
+    document.body.append(capa);
+    const inicio = Date.now();
+    const espera = setInterval(() => {
+      // Se a pessoa segurar o celular deitado, não prende a tela: sai em 2 s.
+      if (deitado() && Date.now() - inicio < 2000) return;
+      clearInterval(espera);
+      setTimeout(() => { capa.style.opacity = '0'; setTimeout(() => capa.remove(), 200); }, 120);
+    }, 50);
+  }
+
   function fecharPad() {
+    cobrirGiro();
     $('tcPad').hidden = true;
-    try { screen.orientation?.unlock?.(); } catch (_) {}
-    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    // Quem assinou ainda está com o celular virado na mão: sair da tela cheia solta a
+    // trava, então trava em pé de novo (vale no app instalado; no navegador é ignorado).
+    const travar = async () => {
+      try { if (document.fullscreenElement) await document.exitFullscreen?.(); } catch (_) {}
+      try {
+        if (Math.min(screen.width, screen.height) <= 720) await screen.orientation?.lock?.('portrait');
+        else screen.orientation?.unlock?.();
+      } catch (_) {}
+    };
+    travar();
     if (assinatura.ctx) assinatura.limpar();
     validar();
   }
