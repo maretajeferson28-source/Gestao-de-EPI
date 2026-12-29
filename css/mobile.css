@@ -697,3 +697,20 @@
   .caf>.cam>.cmb{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
   .cmb::-webkit-scrollbar{display:none}
 }
+
+/* Botão Entrega encaixado na barra (não sobe mais para fora dela). Nas telas
+   travadas o card desce até ficar à mesma distância da barra e do que vem em cima. */
+@media(max-width:720px){
+  .mobile-tabbar{left:16px;right:16px}
+  .mobile-tab.is-main .mobile-tab-icon{width:50px;height:36px;margin-top:0;border:0;border-radius:13px;background:linear-gradient(135deg,#FF9A3C,#FF6A00);box-shadow:0 4px 14px rgba(255,102,0,.30)}
+  .mobile-tab.is-main.active .mobile-tab-icon{box-shadow:0 0 0 2px rgba(255,154,60,.45),0 4px 14px rgba(255,102,0,.30)}
+  .mobile-tab.is-main .mobile-tab-icon svg{width:22px;height:22px}
+  .mobile-tab:not(.is-main) .mobile-tab-icon{height:30px}
+}
+@media(max-width:720px) and (min-height:560px){
+  .main > .content:has(> .page[data-page-content="inicio"].active){padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
+  .main > .content:has(> .page[data-page-content="caepi"].active){padding-bottom:calc(102px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:360px){
+  .mobile-tabbar{left:12px;right:12px}
+}
