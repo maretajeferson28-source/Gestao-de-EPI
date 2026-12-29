@@ -766,10 +766,11 @@
   .ecl-itens{gap:10px;padding:10px 0}
   /* Item em escolha: linhas com respiro e, sem tamanho, a quantidade ao lado do nome. */
   .ecl-linha{margin-top:10px}
-  .ecl-item-cab .ecl-feito{width:36px;height:36px;margin:-7px -8px -7px 0;color:#3BE07F}
-  .ecl-item-cab .ecl-feito svg{width:24px;height:24px}
-  .ecl-linha .ecl-tirar{flex:none;display:grid;place-items:center;width:36px;height:30px;margin:-5px -8px -5px auto;padding:0;border:0;background:none}
-  .ecl-linha .ecl-tirar svg{width:18px;height:18px;color:#aab3bc}
+  .ecl-item-cab .ecl-feito{width:40px;height:36px;margin:-7px -8px -7px 0;color:#3BE07F}
+  .ecl-item-cab .ecl-feito svg{width:29px;height:29px}
+  .ecl-linha select{min-width:0;flex:0 1 auto}
+  .ecl-linha .ecl-tirar{position:relative;top:7px;flex:none;display:grid;place-items:center;width:40px;height:32px;margin:-6px -8px -6px auto;padding:0;border:0;background:none}
+  .ecl-linha .ecl-tirar svg{width:23px;height:23px;color:#aab3bc}
   .ecl-campos{margin-top:12px}
   .ecl-item>.ecl-campos{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:25px;margin-top:0;padding-top:12px}
   .ecl-item>.ecl-campos .ecl-campo+.ecl-campo{position:relative;padding-left:0;margin-left:0;border-left:0}
