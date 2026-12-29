@@ -149,7 +149,7 @@
   // A lista é uma tela do app: fica entre o topo e a barra de baixo. A barra
   // (js/mobile.js) ouve epi:termo-lista para acender o "Termo".
   let pagina = 1;
-  const alturaLinha = () => (window.innerHeight <= 720 ? 60 : 66);
+  const alturaLinha = () => (window.innerHeight <= 720 ? 60 : 64);
   function naLista() { return !!tela && !tela.hidden && tela.dataset.passo === 'colaborador'; }
   function avisar() { window.dispatchEvent(new CustomEvent('epi:termo-lista')); }
   document.addEventListener('click', (e) => { if (naLista() && e.target.closest('.sidebar [data-page],#sideUserProfile')) fechar(); }, true);
@@ -157,7 +157,7 @@
 
   function paginacao(paginas) {
     if (paginas <= 1) return '';
-    const fim = Math.min(paginas, Math.max(1, pagina - 2) + 4), ini = Math.max(1, fim - 4);
+    const fim = Math.min(paginas, Math.max(1, pagina - 1) + 3), ini = Math.max(1, fim - 3);
     const botao = (p, dentro, extra = '') => `<button type="button" data-tc-pagina="${p}"${extra}>${dentro}</button>`;
     let nums = '';
     for (let p = ini; p <= fim; p++) nums += botao(p, p, ` aria-label="Página ${p}"${p === pagina ? ' class="is-atual" aria-current="page"' : ''}`);

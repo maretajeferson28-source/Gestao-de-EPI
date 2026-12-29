@@ -743,15 +743,11 @@
   .tc-item-nome small{margin-top:5px;font-size:12px;line-height:1.25}
   .tc-rodape{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding-top:10px;border-top:1px solid #1F2933}
   .tc-rodape span{color:#9a9a9a;font-size:12px;white-space:nowrap}
-  .tc-rodape nav{display:flex;gap:2px}
-  .tc-rodape button{display:grid;place-items:center;min-width:32px;height:36px;padding:0;border:1px solid transparent;border-radius:10px;background:none;color:#D6DADE;font-size:14px;font-weight:600}
+  .tc-rodape nav{display:flex;gap:1px}
+  .tc-rodape button{display:grid;place-items:center;min-width:35px;height:37px;padding:0;border:1px solid transparent;border-radius:11px;background:none;color:#D6DADE;font-size:15px;font-weight:600}
   .tc-rodape button.is-atual{border-color:#FF7900;background:linear-gradient(105deg,#FF7000 0%,#C04B02 35%,#682C06 65%,#361C0D 100%);color:#fff}
   .tc-rodape button:disabled{opacity:.3}
-  .tc-rodape svg{width:18px;height:18px}
-}
-@media(max-width:380px){
-  .tc-rodape button{min-width:27px}
-  .tc-rodape nav{gap:1px}
+  .tc-rodape svg{width:20px;height:20px}
 }
 @media(max-width:720px) and (min-height:480px) and (max-height:720px){
   .tc-passo[data-passo="colaborador"]{min-height:0;padding-top:14px}
@@ -760,5 +756,5 @@
   .tc-busca{height:46px}
   .tc-card{margin-top:12px;padding-bottom:4px}
   .tc-card h3{padding:9px 0;font-size:16px}
-  .tc-rodape{min-height:42px;padding-top:4px}
+  .tc-rodape{min-height:46px;padding-top:4px}
 }
