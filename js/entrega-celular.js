@@ -74,13 +74,12 @@
       <header class="ecl-cab"><h2>Entrega avulsa</h2><p>Registre a entrega de EPIs ao colaborador.</p></header>
       <button type="button" class="ecl-colab" data-ecl-colab><i data-lucide="user"></i><span class="ecl-colab-nome" data-ecl-colab-nome>Escolher colaborador</span><i data-lucide="chevron-down"></i></button>
       <p class="ecl-aviso" data-ecl-aviso hidden></p>
-      <h3 class="ecl-tit">Itens da entrega</h3>
-      <div class="ecl-itens" data-ecl-itens></div>
-      <button type="button" class="ecl-add" data-ecl-add><i data-lucide="plus"></i>Adicionar outro EPI</button>
-      <label class="ecl-obs"><span>Observação (opcional)</span><input data-ecl-obs placeholder="Ex.: Substituição por desgaste, nova admissão, etc." autocomplete="off"></label>
-      <p class="ecl-conta"><i data-lucide="layers"></i><span data-ecl-conta>Nenhum item selecionado</span></p>
-      <p class="ecl-msg" data-ecl-msg aria-live="polite"></p>
-      <button type="button" class="ecl-registrar" data-ecl-registrar disabled>Registrar entrega</button>
+      <section class="ecl-card">
+        <h3 class="ecl-tit"><i data-lucide="package"></i><span>Itens da entrega</span><button type="button" class="ecl-add" data-ecl-add aria-label="Adicionar EPI"><i data-lucide="plus"></i></button></h3>
+        <div class="ecl-itens" data-ecl-itens></div>
+        <p class="ecl-msg" data-ecl-msg aria-live="polite"></p>
+        <div class="ecl-pe"><span data-ecl-conta></span><button type="button" class="ecl-registrar" data-ecl-registrar disabled><i data-lucide="check"></i>Registrar</button></div>
+      </section>
       <div class="ecl-folha" data-ecl-folha hidden role="dialog" aria-modal="true">
         <div class="ecl-folha-fundo" data-ecl-fechar></div>
         <div class="ecl-folha-caixa">
@@ -91,6 +90,8 @@
     pg.appendChild(el);
     ligar(el);
     desenhar();
+    // Card mudou de tamanho (tela girou, apareceu um aviso): o item em escolha continua à vista.
+    new ResizeObserver(() => { if (itens.length && el.offsetHeight) posicionar(false); }).observe($('[data-ecl-itens]', el));
     icons();
   }
 
@@ -108,20 +109,21 @@
       const est = s === undefined ? '<em>escolha o tamanho</em>' : s == null ? '<em>consultando…</em>' : s <= 0 ? `<b class="is-ruim">${bota ? 'tamanho acabou' : 'sem estoque'}</b>` : it.qtd > s ? `<b class="is-aviso">só ${s}</b>` : bota ? `<b class="is-ok">${s} no tam. ${h(it.tam)}</b>` : '<b class="is-ok">disponível</b>';
       if (bota) it.tams = [...new Set(daSala.map((r) => r.tamanho))];
       const qtdTam = (t) => daSala.filter((r) => normTam(r.tamanho) === normTam(t)).reduce((n, r) => n + (Number(r.quantidade) || 0), 0);
+      const url = fotos.get(fotoPath(it)), foto = url ? `<img src="${h(url)}" alt="">` : '<i data-lucide="hard-hat"></i>';
       const caLinha = it.vars.length > 1
         ? `<select data-ecl-ca="${it.key}" aria-label="C.A.">${it.vars.map((x) => `<option value="${h(x.id)}"${x.id === it.varId ? ' selected' : ''}>C.A. ${h(x.ca)}</option>`).join('')}</select>`
         : `<span>C.A. <b>${h(v?.ca || 'sem C.A.')}</b></span>`;
       if (it.key !== aberto) {
         const det = [v?.ca ? `C.A. ${h(v.ca)}` : 'sem C.A.', it.tam ? `tam. ${h(it.tam)}` : (it.tams.length ? '<em>sem tamanho</em>' : '')].filter(Boolean).join(' · ');
         return `<button type="button" class="ecl-pronto" data-ecl-abrir="${it.key}">
-          <span class="ecl-pronto-foto" data-ecl-foto="${it.key}"><i data-lucide="hard-hat"></i></span>
+          <span class="ecl-pronto-foto" data-ecl-foto="${it.key}">${foto}</span>
           <span class="ecl-pronto-info"><b>${h(it.epi.nome)}</b><small>${det}</small></span>
           <span class="ecl-pronto-qtd">${it.qtd}×</span><i data-lucide="circle-check" class="ecl-pronto-ok"></i></button>`;
       }
       if (it.tam && !it.tams.includes(it.tam)) it.tams.push(it.tam);
-      const tam = it.tams.length ? `<div class="ecl-campo"><span>Tamanho</span><select data-ecl-tam="${it.key}"><option value="">Escolher</option>${it.tams.map((t) => `<option value="${h(t)}"${t === it.tam ? ' selected' : ''}>${h(t)}${bota ? ` · ${qtdTam(t) > 0 ? qtdTam(t) : 'acabou'}` : ''}</option>`).join('')}</select></div>` : '';
+      const tam = it.tams.length ? `<div class="ecl-campo"><span>Tamanho</span><select data-ecl-tam="${it.key}"><option value="">Qual?</option>${it.tams.map((t) => `<option value="${h(t)}"${t === it.tam ? ' selected' : ''}>${h(t)}${bota ? ` · ${qtdTam(t) > 0 ? qtdTam(t) : 'acabou'}` : ''}</option>`).join('')}</select></div>` : '';
       return `<article class="ecl-item" data-key="${it.key}">
-        <div class="ecl-foto" data-ecl-foto="${it.key}"><i data-lucide="hard-hat"></i></div>
+        <div class="ecl-foto" data-ecl-foto="${it.key}">${foto}</div>
         <div class="ecl-info">
           <div class="ecl-item-cab"><strong>${h(it.epi.nome)}</strong><button type="button" data-ecl-tirar="${it.key}" aria-label="Tirar ${h(it.epi.nome)}"><i data-lucide="trash-2"></i></button></div>
           <p class="ecl-linha"><i data-lucide="tag"></i>${caLinha}</p>
@@ -131,9 +133,9 @@
           </div>
         </div>
       </article>`;
-    }).join('');
+    }).join('') || '<button type="button" class="ecl-vazio" data-ecl-add><i data-lucide="hard-hat"></i><b>Nenhum EPI ainda</b><span>Toque para escolher o que vai entregar</span></button>';
     const n = itens.reduce((t, it) => t + it.qtd, 0);
-    $('[data-ecl-conta]', el).textContent = !itens.length ? 'Nenhum item selecionado' : `${n} ${n === 1 ? 'item selecionado' : 'itens selecionados'}`;
+    $('[data-ecl-conta]', el).textContent = itens.length ? `${n} ${n === 1 ? 'item' : 'itens'}` : '';
     $('[data-ecl-colab-nome]', el).textContent = colab ? colab.nome : 'Escolher colaborador';
     $('[data-ecl-colab]', el).classList.toggle('is-vazio', !colab);
     // Termo: quem não assinou não recebe.
@@ -153,7 +155,7 @@
       try {
         if (!fotos.has(p)) fotos.set(p, await variantImageUrl(p));
         const url = fotos.get(p);
-        if (url && box.isConnected) box.innerHTML = `<img src="${h(url)}" alt="">`;
+        if (url && box.isConnected && !$('img', box)) box.innerHTML = `<img src="${h(url)}" alt="">`;
       } catch (_) {}
     }
   }
@@ -164,8 +166,24 @@
     itens.push(it);
     aberto = it.key;
     desenhar();
+    posicionar();
     await saldoDoEpi(epi.id);
     desenhar();
+    posicionar();
+  }
+  // O item em escolha (ou o último) fica sempre inteiro no pé do card; conforme o
+  // card enche, os prontos sobem sozinhos por trás do título.
+  function posicionar(suave = true) {
+    const box = $('[data-ecl-itens]'), linhas = [...box.children], antes = box.scrollTop;
+    const alvo = box.querySelector('.ecl-item') || linhas[linhas.length - 1];
+    if (!alvo || !itens.length) return;
+    if (getComputedStyle(box).overflowY !== 'auto') { if (aberto && suave) alvo.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    const folga = parseFloat(getComputedStyle(box).paddingBottom) || 0;
+    box.scrollTop = alvo.offsetTop - box.offsetTop + alvo.offsetHeight + folga - box.clientHeight;
+    // A posição já é a final; a animação só mostra os itens subindo até ela.
+    const andou = box.scrollTop - antes;
+    if (!suave || !andou || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    linhas.forEach((el) => el.animate([{ transform: `translateY(${andou}px)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }));
   }
 
   // ---- Folha de escolha (colaborador / EPI) e de validação ----
@@ -219,7 +237,7 @@
     if (colab.bolsa) return gravar();
     val.facial = val.selfie = val.assinatura = null;
     folha('Validar a entrega', `
-      <p class="ecl-val-txt">Peça para <b>${h(colab.nome)}</b> confirmar o recebimento de ${$('[data-ecl-conta]').textContent.replace(' selecionados', '').replace(' selecionado', '')}.</p>
+      <p class="ecl-val-txt">Peça para <b>${h(colab.nome)}</b> confirmar o recebimento de ${$('[data-ecl-conta]').textContent}.</p>
       <div class="ecl-val">
         <button type="button" data-ecl-val="face"><i data-lucide="scan-face"></i>Facial</button>
         <button type="button" data-ecl-val="assinatura"><i data-lucide="signature"></i>Assinatura</button>
@@ -251,7 +269,6 @@
     botao.disabled = true;
     msgEl.className = 'ecl-msg';
     msgEl.textContent = 'Gravando…';
-    const obs = $('[data-ecl-obs]').value.trim() || null;
     const resp = document.getElementById('nResp')?.value.trim() || 'Jeferson';
     let gravados = 0, guardados = 0;
     try {
@@ -262,7 +279,7 @@
           colaborador_id: colab.bolsa ? null : colab.id, colaborador_nome_informado: colab.nome,
           epi_id: it.epi.id, epi_nome_original: it.epi.nome, quantidade: it.qtd,
           ca: v?.ca ? String(v.ca) : 'N/A', tamanho: it.tam || 'N/A',
-          responsavel: resp, observacao: obs, origem: 'Site Gestão EPI'
+          responsavel: resp, observacao: null, origem: 'Site Gestão EPI'
         };
         if (!colab.bolsa) aplicarFacial(payload, val.facial);
         try {
@@ -282,7 +299,6 @@
       const total = gravados + guardados;
       fecharFolha();
       colab = null; itens = []; aberto = null; saldos.clear();
-      $('[data-ecl-obs]').value = '';
       desenhar();
       const fim = $('[data-ecl-msg]');
       fim.className = 'ecl-msg is-ok';
@@ -324,8 +340,8 @@
       if (b.matches('[data-ecl-registrar]')) { $('[data-ecl-msg]', el).textContent = ''; return abrirValidacao(); }
       if (b.matches('[data-ecl-confirmar]')) return gravar();
       if (b.dataset.eclVal) return validar(b.dataset.eclVal);
-      if (b.dataset.eclTirar) { itens = itens.filter((i) => i.key !== b.dataset.eclTirar); if (aberto === b.dataset.eclTirar) aberto = null; return desenhar(); }
-      if (b.dataset.eclAbrir) { aberto = b.dataset.eclAbrir; desenhar(); $(`.ecl-item[data-key="${aberto}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+      if (b.dataset.eclTirar) { itens = itens.filter((i) => i.key !== b.dataset.eclTirar); if (aberto === b.dataset.eclTirar) aberto = null; desenhar(); return posicionar(); }
+      if (b.dataset.eclAbrir) { aberto = b.dataset.eclAbrir; desenhar(); return posicionar(); }
       if (b.dataset.eclPasso) {
         const it = itens.find((i) => i.key === b.dataset.eclPasso);
         if (it) { it.qtd = Math.max(1, Math.min(99, it.qtd + Number(b.dataset.d))); desenhar(); }
