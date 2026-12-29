@@ -698,14 +698,17 @@
   .cmb::-webkit-scrollbar{display:none}
 }
 
-/* Botão Entrega redondo, dentro da barra, com o degradê dos botões ativos do PC. Nas telas
-   travadas o card desce até ficar à mesma distância da barra e do que vem em cima. */
+/* Barra de baixo: o círculo com o degradê dos botões ativos do PC marca a tela
+   aberta, em qualquer aba. Nas telas travadas o card desce até ficar à mesma
+   distância da barra e do que vem em cima. */
 @media(max-width:720px){
   .mobile-tabbar{left:16px;right:16px}
-  .mobile-tab.is-main .mobile-tab-icon{width:42px;height:42px;margin-top:-6px;border:1px solid #FF7900;border-radius:50%;background:linear-gradient(105deg,#FF7000 0%,#C04B02 35%,#682C06 65%,#361C0D 100%);box-shadow:0 0 17px rgba(255,102,0,.15),inset 0 1px 0 rgba(255,190,100,.22)}
-  .mobile-tab.is-main.active .mobile-tab-icon{box-shadow:0 0 0 2px rgba(255,121,0,.35),0 0 17px rgba(255,102,0,.25),inset 0 1px 0 rgba(255,190,100,.22)}
-  .mobile-tab.is-main .mobile-tab-icon svg{width:22px;height:22px}
-  .mobile-tab:not(.is-main) .mobile-tab-icon{height:30px}
+  .mobile-tab .mobile-tab-icon,.mobile-tab.is-main .mobile-tab-icon{width:42px;height:42px;margin:-6px auto 0;border:1px solid transparent;border-radius:50%;background:none;box-shadow:none;transition:background-color .15s,border-color .15s}
+  .mobile-tab .mobile-tab-icon svg,.mobile-tab.is-main .mobile-tab-icon svg{width:22px;height:22px;color:currentColor;stroke:currentColor}
+  .mobile-tab.is-main:not(.active){color:#8a8a8a;font-weight:700}
+  .mobile-tab.is-main.active{color:#ff7d17;font-weight:700}
+  .mobile-tab.active .mobile-tab-icon,.mobile-tab.is-main.active .mobile-tab-icon{border-color:#FF7900;background:linear-gradient(105deg,#FF7000 0%,#C04B02 35%,#682C06 65%,#361C0D 100%);box-shadow:0 0 17px rgba(255,102,0,.15),inset 0 1px 0 rgba(255,190,100,.22)}
+  .mobile-tab.active .mobile-tab-icon svg,.mobile-tab.is-main.active .mobile-tab-icon svg{color:#fff;stroke:#fff}
 }
 @media(max-width:720px) and (min-height:560px){
   .main > .content:has(> .page[data-page-content="inicio"].active){padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
