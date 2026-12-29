@@ -345,15 +345,16 @@ function movementCostInfo(movement){
   const key=caKey(movement?.ca);
   if(!movement?.epi_id || !key) return {priced:false,total:0,unitPrice:null,variant:null};
 
-  const variant=epiVariants.find(v=>
+  // C.A. desativado ainda vale para o que já foi entregue dele.
+  const comPreco=epiVariants.filter(v=>
     v.epi_id===movement.epi_id &&
-    v.ativo!==false &&
     caKey(v.ca)===key &&
     v.preco!==null &&
     v.preco!==undefined &&
     v.preco!=='' &&
     Number.isFinite(Number(v.preco))
   );
+  const variant=comPreco.find(v=>v.ativo!==false)||comPreco[0];
 
   if(!variant) return {priced:false,total:0,unitPrice:null,variant:null};
 

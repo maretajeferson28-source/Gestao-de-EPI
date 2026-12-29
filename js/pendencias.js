@@ -32,7 +32,7 @@
     ]);
     return {
       termos: new Set((termos.data || []).map((t) => t.colaborador_id)),
-      estoque: (estoque.data || []).filter((i) => Number(i.saldo) <= 0 || (i.minimo != null && Number(i.saldo) <= Number(i.minimo))),
+      estoque: (estoque.data || []).filter((i) => Number(i.saldo) <= 0 || Number(i.tam_zerados) > 0 || Number(i.tam_baixos) > 0 || (i.minimo != null && Number(i.saldo) <= Number(i.minimo))),
       fila: fila.data || [],
       ordens: ordens.data || []
     };
@@ -47,7 +47,7 @@
     const nomeColab = (id) => lista('collaborators').find((c) => c.id === id)?.nome || '—';
     const funcao = (c) => c.funcao || c.cargo || '—';
 
-    const vencidos = variantes.filter((v) => v.data_validade && String(v.data_validade).slice(0, 10) < hoje() && !/^CI-/i.test(v.ca || ''))
+    const vencidos = variantes.filter((v) => v.data_validade && String(v.data_validade).slice(0, 10) < hoje())
       .map((v) => ({ epi: nomeEpi(v.epi_id), ca: v.ca, apelido: v.apelido, validade: v.data_validade }));
     const semTermo = ativos.filter((c) => !x.termos.has(c.id));
     const semOs = ativos.filter((c) => !c.os_id);
@@ -82,12 +82,12 @@
         { t: 'Entregas com nome', feito: movs.length - semNome.length, total: movs.length, un: 'entregas', alvo: 'pSemNome' }
       ],
       secoes: [
-        { id: 'pVencidos', tom: 'vermelho', icone: 'shield-alert', titulo: 'C.A. vencidos em uso', ok: 'Nenhum C.A. vencido',
+        { id: 'pVencidos', tom: 'vermelho', icone: 'shield-alert', titulo: 'C.A. e C.I. vencidos em uso', ok: 'Nenhum C.A. ou C.I. vencido',
           dica: 'EPI com C.A. vencido não pode ser entregue. Cadastre o C.A. novo e desative o vencido.', ir: 'estoque', rot: 'Abrir Estoque',
           cab: ['EPI', 'C.A.', 'Validade', ''], linhas: vencidos.map((v) => [v.epi + (v.apelido ? ` · ${v.apelido}` : ''), v.ca, dataBR(v.validade), `<em class="pd-tag is-vermelho">vencido há ${fmt(diasDesde(v.validade))} dias</em>`]) },
         { id: 'pEstoque', tom: 'vermelho', icone: 'package-x', titulo: 'Estoque no mínimo ou zerado', ok: 'Estoque em dia',
           dica: 'Faça o pedido antes que falte na hora da entrega.', ir: 'estoque', rot: 'Abrir Estoque',
-          cab: ['EPI', 'Em estoque', 'Mínimo'], linhas: x.estoque.map((i) => [i.nome, fmt(i.saldo), i.minimo == null ? '—' : fmt(i.minimo)]) },
+          cab: ['EPI', 'Em estoque', 'Mínimo'], linhas: x.estoque.map((i) => [i.nome + (Number(i.tam_zerados) > 0 ? ` · ${fmt(i.tam_zerados)} tam. zerado(s)` : '') + (Number(i.tam_baixos) > 0 ? ` · ${fmt(i.tam_baixos)} tam. acabando` : ''), fmt(i.saldo), i.minimo == null ? '—' : fmt(i.minimo)]) },
         { id: 'pTermo', tom: 'vermelho', icone: 'file-signature', titulo: 'Colaboradores sem termo assinado', ok: 'Todos com termo assinado',
           dica: 'Sem o termo o app bloqueia a entrega. A coleta é no celular, na aba Termo.', ir: 'colaboradores', rot: 'Abrir Colaboradores',
           nomes: semTermo.map((c) => ({ nome: c.nome, sub: funcao(c) })) },

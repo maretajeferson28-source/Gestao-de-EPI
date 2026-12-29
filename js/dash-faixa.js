@@ -156,7 +156,7 @@
       cli.from('entregas_programadas').select('id', { count: 'exact', head: true }).eq('status', 'programada').then((r) => r, () => ({ error: true }))
     ]);
     if (meu !== pedido) return;
-    mostrar(estEl, est.error || !Array.isArray(est.data) ? null : est.data.filter((i) => Number(i.saldo) <= 0 || (i.minimo != null && Number(i.saldo) <= Number(i.minimo))).length, 'amarelo');
+    mostrar(estEl, est.error || !Array.isArray(est.data) ? null : est.data.filter((i) => Number(i.saldo) <= 0 || Number(i.tam_zerados) > 0 || Number(i.tam_baixos) > 0 || (i.minimo != null && Number(i.saldo) <= Number(i.minimo))).length, 'amarelo');
     mostrar(filaEl, fila.error ? null : (fila.count || 0), 'azul');
   }
 

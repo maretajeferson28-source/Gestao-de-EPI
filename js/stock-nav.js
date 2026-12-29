@@ -110,8 +110,9 @@
     if (stockValue) stockValue.textContent = stockSummary ? formatNumber(stockSummary.saldo) : '—';
     if (outValue) outValue.textContent = stockSummary ? formatNumber(stockSummary.saidas) : '—';
     // Mínimo: quantos itens estão acima de zero mas no mínimo ou abaixo dele.
-    const comMinimo = Array.isArray(stockItens) ? stockItens.filter((i) => i.minimo != null) : [];
-    const baixos = comMinimo.filter((i) => Number(i.saldo) > 0 && Number(i.saldo) <= Number(i.minimo)).length;
+    // Bota conta por tamanho (tam_zerados / tam_baixos).
+    const comMinimo = Array.isArray(stockItens) ? stockItens.filter((i) => i.minimo != null || Number(i.tam_zerados) > 0 || Number(i.tam_baixos) > 0) : [];
+    const baixos = comMinimo.filter((i) => situacaoDe(i) === 'baixo').length;
     if (minValue) minValue.textContent = comMinimo.length ? formatNumber(baixos) : '—';
     const minSub = minValue?.parentElement?.querySelector('.sub');
     if (minSub) minSub.textContent = comMinimo.length ? 'no mínimo ou abaixo' : 'ainda não configurado';
@@ -143,8 +144,7 @@
       .sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'))
       .map((e) => ({ epi_id: e.id, nome: e.nome, entradas: 0, saidas: 0, saldo: 0, minimo: null, semEntrada: true }));
     const cards = [...stockItens, ...semEntrada].map((i) => {
-      const critico = !i.semEntrada && Number(i.saldo) <= 0;
-      const baixo = !critico && i.minimo != null && Number(i.saldo) <= Number(i.minimo);
+      const sit = situacaoDe(i), critico = sit === 'critico', baixo = sit === 'baixo';
       return `<article class="stock-item${i.semEntrada ? ' is-sem-entrada' : critico ? ' is-critico' : baixo ? ' is-baixo' : ''}" data-stock-epi="${esc(i.epi_id)}" data-stock-nome="${esc(i.nome)}" tabindex="0" role="button" title="${i.minimo != null ? `Mínimo: ${formatNumber(i.minimo)} • ` : ''}Clique para editar">
         <span class="stock-item-icone" aria-hidden="true"><i data-lucide="${esc(typeof epiCardIcon === 'function' ? epiCardIcon({ nome: i.nome }) : 'package')}"></i></span>
         <strong class="stock-item-nome" title="${esc(i.nome)}">${esc(i.nome)}</strong>
@@ -165,10 +165,12 @@
   const SIT = { ok: ['ok', 'OK'], baixo: ['atencao', 'Baixo'], critico: ['critico', 'Crítico'], sem: ['sem', 'Sem entrada'] };
   function situacaoDe(i) {
     if (i.semEntrada) return 'sem';
-    if (Number(i.saldo) <= 0) return 'critico';
+    if (Number(i.saldo) <= 0 || Number(i.tam_zerados) > 0) return 'critico';
+    if (Number(i.tam_baixos) > 0) return 'baixo';
     if (i.minimo != null && Number(i.saldo) <= Number(i.minimo)) return 'baixo';
     return 'ok';
   }
+  const dicaTam = (i) => [Number(i.tam_zerados) > 0 ? `${i.tam_zerados} tamanho(s) zerado(s)` : '', Number(i.tam_baixos) > 0 ? `${i.tam_baixos} tamanho(s) acabando` : ''].filter(Boolean).join(' · ');
   function estqPorPagina() {
     const wrap = document.querySelector('.estq-tab-wrap');
     const topo = wrap && wrap.offsetParent ? wrap.getBoundingClientRect().top : 380;
@@ -196,7 +198,7 @@
         <td class="num">${i.semEntrada ? '<span class="epi-tab-vazio">—</span>' : formatNumber(i.saidas)}</td>
         <td class="num">${i.semEntrada ? '<span class="epi-tab-vazio">—</span>' : `<b class="epi-tab-saldo${saldo <= 0 ? ' is-zero' : ''}">${formatNumber(saldo)}</b>`}</td>
         <td class="num">${i.minimo == null ? '<span class="epi-tab-vazio" title="Sem estoque mínimo cadastrado">—</span>' : formatNumber(i.minimo)}</td>
-        <td><span class="epi-sit epi-sit--${s[0]}">${s[1]}</span></td>
+        <td><span class="epi-sit epi-sit--${s[0]}"${dicaTam(i) ? ` title="${dicaTam(i)}"` : ''}>${s[1]}</span></td>
         <td class="acao"><div class="table-action-group">
           <button class="btn movement-action-btn estq-abrir" type="button" data-estq-abrir="${esc(i.epi_id)}" data-estq-nome="${esc(i.nome)}" title="Abrir estoque do item (C.A.s e lançamentos)" aria-label="Abrir estoque do item"><i data-lucide="package-open" aria-hidden="true"></i></button>
         </div></td>
