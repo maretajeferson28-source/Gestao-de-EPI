@@ -187,12 +187,23 @@
   }
 
   // ---- Folha de escolha (colaborador / EPI) e de validação ----
-  function folha(titulo, corpoHtml) {
+  // Na busca, o painel fica no topo e só ocupa o que sobra acima do teclado.
+  function caberNoTeclado() {
+    const f = $('[data-ecl-folha]'), vv = window.visualViewport;
+    if (!f) return;
+    const busca = !f.hidden && f.classList.contains('is-busca') && vv;
+    f.style.top = busca ? `${vv.offsetTop}px` : '';
+    f.style.height = busca ? `${vv.height}px` : '';
+  }
+  ['resize', 'scroll'].forEach((ev) => window.visualViewport?.addEventListener(ev, caberNoTeclado));
+  function folha(titulo, corpoHtml, busca = false) {
     const el = $('.ecl');
+    $('[data-ecl-folha]', el).classList.toggle('is-busca', busca);
     $('[data-ecl-folha-tit]', el).textContent = titulo;
     $('[data-ecl-folha-corpo]', el).innerHTML = corpoHtml;
     $('[data-ecl-folha]', el).hidden = false;
     document.body.classList.add('ecl-folha-aberta');
+    caberNoTeclado();
     icons();
   }
   function fecharFolha() {
@@ -203,7 +214,7 @@
   function escolher(tipo) {
     folha(tipo === 'colab' ? 'Colaborador' : 'Adicionar EPI', `
       <label class="ecl-busca"><i data-lucide="search"></i><input data-ecl-busca="${tipo}" placeholder="${tipo === 'colab' ? 'Buscar pelo nome' : 'Buscar EPI'}" autocomplete="off"></label>
-      <ul class="ecl-lista" data-ecl-lista></ul>`);
+      <ul class="ecl-lista" data-ecl-lista></ul>`, true);
     listar(tipo, '');
     setTimeout(() => $('[data-ecl-busca]')?.focus(), 50);
   }

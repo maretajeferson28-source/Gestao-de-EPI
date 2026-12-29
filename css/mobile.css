@@ -515,10 +515,10 @@
   .ecl-registrar{height:54px;border:0;border-radius:15px;background:linear-gradient(135deg,#FF9A3C,#FF6A00);color:#fff;font-size:18px;font-weight:800;box-shadow:0 10px 24px rgba(255,102,0,.3)}
   .ecl-registrar:disabled{opacity:.45;box-shadow:none}
   /* Folha de baixo (escolher colaborador/EPI e validar) */
-  .ecl-folha{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end}
+  .ecl-folha{position:fixed;inset:0;z-index:120;display:flex;align-items:center;padding:16px}
   .ecl-folha[hidden]{display:none}
   .ecl-folha-fundo{position:absolute;inset:0;background:rgba(0,0,0,.6)}
-  .ecl-folha-caixa{position:relative;width:100%;max-height:82vh;display:flex;flex-direction:column;gap:12px;padding:14px 16px calc(18px + env(safe-area-inset-bottom));border-top:1px solid #2B3642;border-radius:22px 22px 0 0;background:#10161D}
+  .ecl-folha-caixa{position:relative;width:100%;max-height:82vh;display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;border:1px solid #2B3642;border-radius:20px;background:#10161D}
   .ecl-folha-cab{display:flex;align-items:center;justify-content:space-between}
   .ecl-folha-cab strong{font-size:18px;color:#fff}
   .ecl-folha-cab button{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:10px;background:#1B242E;color:#fff}
@@ -800,4 +800,14 @@
   .ecl-itens{padding:5px 0}
   .ecl-campo select{padding:0 2px 0 6px;font-size:15px}
   .ecl-pe{padding:6px 0 7px 4px}
+}
+/* Painel de busca (colaborador / EPI): preso no topo para não ficar atrás do teclado. */
+@media(max-width:720px){
+  .ecl-folha.is-busca{bottom:auto;height:100dvh;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) 10px 10px}
+  .ecl-folha.is-busca .ecl-folha-fundo{position:fixed}
+  .ecl-folha.is-busca .ecl-folha-caixa{max-height:min(100%,440px);padding-bottom:8px}
+  .ecl-folha.is-busca .ecl-folha-cab,.ecl-folha.is-busca .ecl-busca{flex:none}
+  .ecl-folha.is-busca .ecl-folha-caixa>div:last-child{flex:0 1 auto}
+  .ecl-folha.is-busca .ecl-lista{flex:0 1 auto;min-height:0;max-height:none;overscroll-behavior:contain}
+  .ecl-folha.is-busca .ecl-lista li:last-child button{border-bottom:0}
 }
