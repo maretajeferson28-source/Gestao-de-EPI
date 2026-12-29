@@ -771,9 +771,9 @@
   .ecl-tit .ecl-add svg{width:22px;height:22px;color:#fff}
   .ecl-card .ecl-msg{flex:none;margin:0;padding:6px 4px 8px}
   .ecl-pe{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0 10px 4px;border-top:1px solid #1F2933;color:#9a9a9a;font-size:13px}
-  .ecl-card .ecl-registrar{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;height:38px;margin:0;padding:0 14px 0 11px;border:1px solid rgba(255,121,0,.45);border-radius:12px;background:#151C25;box-shadow:none;font-size:14px;font-weight:700}
+  .ecl-card .ecl-registrar{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;height:38px;margin:0;padding:0 14px 0 11px;border:1px solid rgba(255,121,0,.85);border-radius:12px;background:linear-gradient(105deg,rgba(255,112,0,.34),rgba(192,75,2,.16));box-shadow:0 0 12px rgba(255,102,0,.14);font-size:14px;font-weight:700}
   .ecl-card .ecl-registrar svg{width:17px;height:17px;color:#FF8A1F}
-  .ecl-card .ecl-registrar:disabled{border-color:#232D38;background:transparent}
+  .ecl-card .ecl-registrar:disabled{border-color:#232D38;background:transparent;box-shadow:none}
   .ecl-card .ecl-registrar:disabled svg{color:inherit}
   .ecl-card:has(.ecl-vazio) .ecl-pe{display:none}
   .ecl-registrar{border:1px solid #FF7900;background:linear-gradient(105deg,#FF7000 0%,#C04B02 45%,#8A3A05 100%);box-shadow:0 0 17px rgba(255,102,0,.18),inset 0 1px 0 rgba(255,190,100,.22)}
