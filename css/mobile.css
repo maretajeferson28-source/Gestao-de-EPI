@@ -484,7 +484,7 @@
   .ecl-linha b.is-aviso{color:#F5CF4A}
   .ecl-linha b.is-ruim{color:#FF6B6B}
   .ecl-linha em{color:#8a8a8a}
-  .ecl-linha select{max-width:100%;padding:2px 22px 2px 6px;border:1px solid #2B3642;border-radius:8px;background:#151C25;color:#fff;font-size:14px}
+  .ecl-linha select{-webkit-appearance:none;appearance:none;flex:none;width:auto;max-width:100%;padding:2px 24px 2px 8px;border:1px solid #2B3642;border-radius:8px;background:#151C25 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 7px center;color:#fff;font-size:14px}
   .ecl-campos{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;margin-top:10px;padding-top:10px;border-top:1px solid #232D38}
   .ecl-campos.so-qtd{grid-template-columns:auto}
   .ecl-campos:not(.so-qtd) .ecl-campo+.ecl-campo{padding-left:8px;margin-left:8px;border-left:1px solid #232D38}
@@ -772,7 +772,6 @@
   .ecl-linha{margin-top:10px}
   .ecl-item-cab .ecl-feito{width:40px;height:36px;margin:-7px -8px -7px 0;color:#3BE07F}
   .ecl-item-cab .ecl-feito svg{width:29px;height:29px}
-  .ecl-linha select{min-width:0;flex:0 1 auto}
   .ecl-linha .ecl-tirar{position:relative;top:7px;flex:none;display:grid;place-items:center;width:40px;height:32px;margin:-6px -8px -6px auto;padding:0;border:0;background:none}
   .ecl-linha .ecl-tirar svg{width:23px;height:23px;color:#aab3bc}
   .ecl-campos{margin-top:12px}
@@ -821,6 +820,12 @@
   .ecl-itens{padding:5px 0}
   .ecl-campo select{padding:0 2px 0 6px;font-size:15px}
   .ecl-pe{padding:6px 0 7px 4px}
+}
+/* Telefone estreito: foto menor para o C.A. aparecer inteiro ao lado da lixeira. */
+@media(max-width:355px){
+  .ecl-item{grid-template-columns:60px minmax(0,1fr)}
+  .ecl-item .ecl-foto{width:60px;height:72px}
+  .ecl-item .ecl-linha{gap:6px}
 }
 /* Painel de busca (colaborador / EPI): preso no topo para não ficar atrás do teclado. */
 @media(max-width:720px){
