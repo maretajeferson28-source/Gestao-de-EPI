@@ -774,6 +774,9 @@
   .ecl-item>.ecl-campos{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:25px;margin-top:0;padding-top:12px}
   .ecl-item>.ecl-campos .ecl-campo+.ecl-campo{position:relative;padding-left:0;margin-left:0;border-left:0}
   .ecl-item>.ecl-campos .ecl-campo+.ecl-campo::before{content:"";position:absolute;top:0;bottom:0;left:-13px;width:1px;background:#232D38}
+  .ecl-item>.ecl-campos .ecl-campo select{
+    -webkit-appearance:none;appearance:none;padding:0 22px;text-align:center;text-align-last:center;text-overflow:ellipsis;font-size:15px;
+    background:#11171F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center}
   .ecl-item>.ecl-campos .ecl-passo{width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}
   .ecl-campos.so-qtd{grid-template-columns:minmax(0,1fr)}
   .ecl-campos.so-qtd .ecl-campo{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
