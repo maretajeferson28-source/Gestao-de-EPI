@@ -293,6 +293,10 @@
     new MutationObserver(syncDesc).observe(caDesc, { childList: true, characterData: true, subtree: true });
   }
   media.addEventListener('change', () => { closeMenu(); if (media.matches) labelTables(); adaptNoteHint(); syncNavigation(); });
+  // O topo do Início só fica transparente (foto à mostra) enquanto não rolou.
+  const marcarRolagem = () => document.body.classList.toggle('m-rolou', window.scrollY > 8);
+  window.addEventListener('scroll', marcarRolagem, { passive: true });
+  marcarRolagem();
   syncNavigation();
   if (media.matches) labelTables();
   adaptNoteHint();
