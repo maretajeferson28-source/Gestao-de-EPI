@@ -122,16 +122,19 @@
       }
       if (it.tam && !it.tams.includes(it.tam)) it.tams.push(it.tam);
       const tam = it.tams.length ? `<div class="ecl-campo"><span>Tamanho</span><select data-ecl-tam="${it.key}"><option value="">Qual?</option>${it.tams.map((t) => `<option value="${h(t)}"${t === it.tam ? ' selected' : ''}>${h(t)}${bota ? ` · ${qtdTam(t) > 0 ? qtdTam(t) : 'acabou'}` : ''}</option>`).join('')}</select></div>` : '';
+      // Com tamanho, os campos ocupam a largura toda, embaixo da foto.
+      const campos = `<div class="ecl-campos${tam ? '' : ' so-qtd'}">${tam}
+          <div class="ecl-campo"><span>Quantidade</span><div class="ecl-passo"><button type="button" data-ecl-passo="${it.key}" data-d="-1" aria-label="Menos">−</button><output>${it.qtd}</output><button type="button" data-ecl-passo="${it.key}" data-d="1" aria-label="Mais">+</button></div></div>
+        </div>`;
       return `<article class="ecl-item" data-key="${it.key}">
         <div class="ecl-foto" data-ecl-foto="${it.key}">${foto}</div>
         <div class="ecl-info">
-          <div class="ecl-item-cab"><strong>${h(it.epi.nome)}</strong><button type="button" data-ecl-tirar="${it.key}" aria-label="Tirar ${h(it.epi.nome)}"><i data-lucide="trash-2"></i></button></div>
-          <p class="ecl-linha"><i data-lucide="tag"></i>${caLinha}</p>
+          <div class="ecl-item-cab"><strong>${h(it.epi.nome)}</strong><button type="button" class="ecl-feito" data-ecl-feito aria-label="Fechar ${h(it.epi.nome)}"><i data-lucide="circle-check"></i></button></div>
+          <p class="ecl-linha"><i data-lucide="tag"></i>${caLinha}<button type="button" class="ecl-tirar" data-ecl-tirar="${it.key}" aria-label="Tirar ${h(it.epi.nome)}"><i data-lucide="trash-2"></i></button></p>
           <p class="ecl-linha"><i data-lucide="layers"></i><span>Estoque: ${est}</span></p>
-          <div class="ecl-campos${tam ? '' : ' so-qtd'}">${tam}
-            <div class="ecl-campo"><span>Quantidade</span><div class="ecl-passo"><button type="button" data-ecl-passo="${it.key}" data-d="-1" aria-label="Menos">−</button><output>${it.qtd}</output><button type="button" data-ecl-passo="${it.key}" data-d="1" aria-label="Mais">+</button></div></div>
-          </div>
+          ${tam ? '' : campos}
         </div>
+        ${tam ? campos : ''}
       </article>`;
     }).join('') || '<button type="button" class="ecl-vazio" data-ecl-add><i data-lucide="hard-hat"></i><b>Nenhum EPI ainda</b><span>Toque para escolher o que vai entregar</span></button>';
     const n = itens.reduce((t, it) => t + it.qtd, 0);
@@ -344,6 +347,8 @@
   function ligar(el) {
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button,[data-ecl-fechar]');
+      // Fecha o item em escolha: no check, na foto ou no nome. Assim dá para conferir a lista.
+      if (b ? b.matches('[data-ecl-feito]') : e.target.closest('.ecl-foto,.ecl-item-cab')) { aberto = null; return desenhar(); }
       if (!b) return;
       if (b.matches('[data-ecl-fechar]')) return fecharFolha();
       if (b.matches('[data-ecl-colab]')) return escolher('colab');

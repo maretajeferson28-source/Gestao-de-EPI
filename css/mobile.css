@@ -764,6 +764,18 @@
   .ecl-tit svg{width:20px;height:20px;color:#FF8A1F}
   .ecl-tit span{flex:1;min-width:0}
   .ecl-itens{gap:10px;padding:10px 0}
+  /* Item em escolha: linhas com respiro e, sem tamanho, a quantidade ao lado do nome. */
+  .ecl-linha{margin-top:10px}
+  .ecl-item-cab .ecl-feito{width:36px;height:36px;margin:-7px -8px -7px 0;color:#3BE07F}
+  .ecl-item-cab .ecl-feito svg{width:24px;height:24px}
+  .ecl-linha .ecl-tirar{flex:none;display:grid;place-items:center;width:36px;height:30px;margin:-5px -8px -5px auto;padding:0;border:0;background:none}
+  .ecl-linha .ecl-tirar svg{width:18px;height:18px;color:#aab3bc}
+  .ecl-campos{margin-top:12px}
+  .ecl-item>.ecl-campos{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:0;padding-top:12px}
+  .ecl-item>.ecl-campos .ecl-campo+.ecl-campo{padding-left:0;margin-left:0;border-left:0}
+  .ecl-item>.ecl-campos .ecl-passo{width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ecl-campos.so-qtd{grid-template-columns:minmax(0,1fr)}
+  .ecl-campos.so-qtd .ecl-campo{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
   .ecl-vazio{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:150px;flex:1;border:0;background:none;color:#9a9a9a;font-size:13px}
   .ecl-vazio svg{width:34px;height:34px;margin-bottom:4px;color:#FF8A1F;stroke-width:1.5}
   .ecl-vazio b{color:#fff;font-size:16px}
