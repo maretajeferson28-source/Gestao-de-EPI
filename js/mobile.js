@@ -204,7 +204,10 @@
   // Páginas que o celular não mostra (o mobile.css esconde os botões). Se uma
   // delas estiver aberta — o app abre no Dashboard —, vai para a primeira
   // página permitida, que é o Início (primeiro botão do menu).
-  const MOBILE_HIDDEN_PAGES = ['dashboard', 'movimentacoes', 'notas', 'ciepi'];
+  const MOBILE_HIDDEN_PAGES = ['dashboard', 'movimentacoes', 'notas', 'ciepi', 'programar'];
+  // Celular deitado (a assinatura vira a tela) passa dos 720px, mas continua celular:
+  // sem isto o app achava que virou PC e trocava a página aberta por trás.
+  const telefone = () => matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) <= 720;
   let autoPage = null;
   function leaveHiddenPage() {
     if (!media.matches || app.classList.contains('app-hidden')) return;
@@ -212,6 +215,9 @@
     const preferred = [...sidebar.querySelectorAll('.nav [data-page]')]
       .find((button) => !button.hidden && !MOBILE_HIDDEN_PAGES.includes(button.dataset.page));
     if (!preferred) return;
+    // Programar é só do PC: no celular, quem é mandado para ela cai na Fila.
+    const fila = active?.dataset.page === 'programar' && navList.querySelector('[data-page="fila"]');
+    if (fila && !fila.hidden) { fila.click(); return; }
     const onHidden = !active || MOBILE_HIDDEN_PAGES.includes(active.dataset.page);
     const betterAuto = autoPage && active?.dataset.page === autoPage && preferred.dataset.page !== autoPage;
     if (onHidden || betterAuto) {
@@ -226,9 +232,10 @@
   function syncNavigation() {
     leaveHiddenPage();
     // Tela que cresceu para computador com o Início aberto: volta ao Dashboard.
-    if (!media.matches && homeButton.classList.contains('active')) navList.querySelector('[data-page="dashboard"]')?.click();
+    const pc = !media.matches && !telefone();
+    if (pc && homeButton.classList.contains('active')) navList.querySelector('[data-page="dashboard"]')?.click();
     // Entrega avulsa não tem botão no menu do PC: com ela aberta, vai para a Programar.
-    if (!media.matches && navList.querySelector('[data-page="nova"].active')) {
+    if (pc && navList.querySelector('[data-page="nova"].active')) {
       const prog = navList.querySelector('[data-page="programar"]');
       (prog && !prog.hidden ? prog : navList.querySelector('[data-page="dashboard"]'))?.click();
     }
