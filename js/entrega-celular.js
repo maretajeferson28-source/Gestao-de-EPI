@@ -72,7 +72,7 @@
     el.className = 'ecl';
     el.innerHTML = `
       <header class="ecl-cab"><h2>Entrega avulsa</h2><p>Registre a entrega de EPIs ao colaborador.</p></header>
-      <button type="button" class="ecl-colab" data-ecl-colab><i data-lucide="user"></i><span class="ecl-colab-nome" data-ecl-colab-nome>Escolher colaborador</span><i data-lucide="chevron-down"></i></button>
+      <button type="button" class="ecl-colab" data-ecl-colab><span class="ecl-rosto" data-ecl-rosto><i data-lucide="user"></i></span><span class="ecl-colab-nome" data-ecl-colab-nome>Escolher colaborador</span><i data-lucide="chevron-down"></i></button>
       <p class="ecl-aviso" data-ecl-aviso hidden></p>
       <section class="ecl-card">
         <h3 class="ecl-tit"><i data-lucide="package"></i><span>Itens da entrega</span><button type="button" class="ecl-add" data-ecl-add aria-label="Adicionar EPI"><i data-lucide="plus"></i></button></h3>
@@ -141,6 +141,7 @@
     $('[data-ecl-conta]', el).textContent = itens.length ? `${n} ${n === 1 ? 'item' : 'itens'}` : '';
     $('[data-ecl-colab-nome]', el).textContent = colab ? colab.nome : 'Escolher colaborador';
     $('[data-ecl-colab]', el).classList.toggle('is-vazio', !colab);
+    rosto();
     // Termo: quem não assinou não recebe.
     const semTermo = colab && !colab.bolsa && !window.EPI_TERMO?.temAssinatura?.(colab.id);
     const aviso = $('[data-ecl-aviso]', el);
@@ -161,6 +162,30 @@
         if (url && box.isConnected && !$('img', box)) box.innerHTML = `<img src="${h(url)}" alt="">`;
       } catch (_) {}
     }
+  }
+
+  // Foto do termo no lugar do bonequinho; sem foto (ou se falhar), fica o bonequinho.
+  async function rosto() {
+    const box = $('[data-ecl-rosto]'), id = colab && !colab.bolsa ? colab.id : '';
+    if (!box || (box.dataset.de || '') === id) return;
+    box.dataset.de = id;
+    $('img', box)?.remove();
+    if (!id) return;
+    const por = (url) => new Promise((ok) => {
+      if (!url) return ok(false);
+      const img = new Image();
+      img.alt = '';
+      img.onload = () => { if (box.dataset.de === id) { $('img', box)?.remove(); box.append(img); } ok(true); };
+      img.onerror = () => ok(false);
+      img.src = url;
+    });
+    try {
+      if (await por(window.EPI_COLAB_PAINEL?.foto?.(id))) return;
+      const path = window.EPI_TERMO?.termoDe?.(id)?.selfie_path;
+      if (!path || box.dataset.de !== id) return;
+      const { data } = await sb.storage.from(window.EPI_TERMO.bucket).createSignedUrl(path, 600);
+      await por(data?.signedUrl);
+    } catch (_) {}
   }
 
   async function adicionar(epi) {
