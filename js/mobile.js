@@ -164,7 +164,7 @@
     const qty = (rows) => rows.reduce((sum, row) => sum + (Number(row.quantidade) || 0), 0);
     const hoje = list.filter((row) => toIso(row.data) === today);
     const mes = list.filter((row) => toIso(row.data).slice(0, 7) === month);
-    const ultimas = list.slice().sort((a, b) => toIso(b.data).localeCompare(toIso(a.data)) || (b._order ?? 0) - (a._order ?? 0)).slice(0, 5);
+    const ultimas = list.slice().sort((a, b) => toIso(b.data).localeCompare(toIso(a.data)) || (b._order ?? 0) - (a._order ?? 0)).slice(0, 20);
     const data = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
     const html = `
       <header class="mh-ola">
