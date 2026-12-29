@@ -149,7 +149,7 @@
   // A lista é uma tela do app: fica entre o topo e a barra de baixo. A barra
   // (js/mobile.js) ouve epi:termo-lista para acender o "Termo".
   let pagina = 1;
-  const alturaLinha = () => (window.innerHeight <= 720 ? 48 : 56);
+  const alturaLinha = () => (window.innerHeight <= 720 ? 60 : 66);
   function naLista() { return !!tela && !tela.hidden && tela.dataset.passo === 'colaborador'; }
   function avisar() { window.dispatchEvent(new CustomEvent('epi:termo-lista')); }
   document.addEventListener('click', (e) => { if (naLista() && e.target.closest('.sidebar [data-page],#sideUserProfile')) fechar(); }, true);

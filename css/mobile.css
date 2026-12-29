@@ -736,11 +736,11 @@
   .tc-card h3 span{margin-left:auto;color:#9a9a9a;font-size:12px;font-weight:500}
   .tc-lista{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0;overflow-y:auto;scrollbar-width:none}
   .tc-lista::-webkit-scrollbar{display:none}
-  .tc-item{padding:0;border:0;border-top:1px solid #19212B;border-radius:0;background:none}
+  .tc-item{padding:0;border:0;border-top:1px solid #2C3743;border-radius:0;background:none}
   .tc-item:first-child{border-top:0}
   .tc-item:active{background:rgba(255,121,0,.08)}
-  .tc-item-nome{font-size:15px}
-  .tc-item-nome small{font-size:12px}
+  .tc-item-nome{font-size:15px;line-height:1.25}
+  .tc-item-nome small{margin-top:5px;font-size:12px;line-height:1.25}
   .tc-rodape{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding-top:10px;border-top:1px solid #1F2933}
   .tc-rodape span{color:#9a9a9a;font-size:12px;white-space:nowrap}
   .tc-rodape nav{display:flex;gap:2px}
