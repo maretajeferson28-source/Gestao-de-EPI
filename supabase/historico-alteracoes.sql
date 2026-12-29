@@ -107,6 +107,7 @@ begin
 end;
 $$;
 revoke all on function public.epi_historico_gatilho() from public, anon, authenticated;
+revoke execute on function public.epi_historico_rotulo(text, jsonb) from public, anon;
 
 do $$
 declare t text;

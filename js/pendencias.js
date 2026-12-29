@@ -49,8 +49,11 @@
 
     const vencidos = variantes.filter((v) => v.data_validade && String(v.data_validade).slice(0, 10) < hoje())
       .map((v) => ({ epi: nomeEpi(v.epi_id), ca: v.ca, apelido: v.apelido, validade: v.data_validade }));
-    const semTermo = ativos.filter((c) => !x.termos.has(c.id));
-    const semOs = ativos.filter((c) => !c.os_id);
+    // Quem não usa EPI (diretoria, financeiro) não deve termo nem O.S.; afastado assina quando voltar.
+    const usamEpi = ativos.filter((c) => c.nao_usa_epi !== true);
+    const cobraTermo = usamEpi.filter((c) => c.afastado !== true || x.termos.has(c.id));
+    const semTermo = cobraTermo.filter((c) => !x.termos.has(c.id));
+    const semOs = usamEpi.filter((c) => !c.os_id);
     const comCa = new Set(variantes.map((v) => v.epi_id));
     const episSemCa = epis.filter((e) => !comCa.has(e.id));
     const cadastrados = new Set(variantes.map((v) => normCa(v.ca)));
@@ -76,8 +79,8 @@
 
     return {
       conf: [
-        { t: 'Termo assinado', feito: ativos.length - semTermo.length, total: ativos.length, un: 'colaboradores', alvo: 'pTermo' },
-        { t: 'OS ligada', feito: ativos.length - semOs.length, total: ativos.length, un: 'colaboradores', alvo: 'pOs' },
+        { t: 'Termo assinado', feito: cobraTermo.length - semTermo.length, total: cobraTermo.length, un: 'colaboradores', alvo: 'pTermo' },
+        { t: 'OS ligada', feito: usamEpi.length - semOs.length, total: usamEpi.length, un: 'colaboradores', alvo: 'pOs' },
         { t: 'EPIs com C.A.', feito: epis.length - episSemCa.length, total: epis.length, un: 'EPIs', alvo: 'pEpiSemCa' },
         { t: 'Entregas com nome', feito: movs.length - semNome.length, total: movs.length, un: 'entregas', alvo: 'pSemNome' }
       ],

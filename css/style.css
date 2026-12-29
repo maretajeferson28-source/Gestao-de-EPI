@@ -2210,6 +2210,7 @@ tr:hover td{background:#202020}
   cursor:pointer;
   user-select:none;
 }
+.colab-switch:has(+ .colab-switch){margin-right:20px}
 .colab-switch input{position:absolute;opacity:0;pointer-events:none}
 .colab-switch-track{
   position:relative;

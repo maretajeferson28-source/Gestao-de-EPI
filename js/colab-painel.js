@@ -107,14 +107,15 @@
     const selos = [
       `<span class="colab-selo ${s.cls}"><span class="colab-selo-ponto"></span>${s.txt}</span>`,
       termo ? '<span class="colab-selo is-ok"><i data-lucide="check"></i>Termo assinado</span>'
-        : '<span class="colab-selo is-alerta"><i data-lucide="clock-3"></i>Termo pendente</span>',
+        : c.nao_usa_epi === true ? '<span class="colab-selo is-neutro"><i data-lucide="minus"></i>Não usa EPI</span>'
+          : '<span class="colab-selo is-alerta"><i data-lucide="clock-3"></i>Termo pendente</span>',
       os ? '<span class="colab-selo is-ok"><i data-lucide="check"></i>O.S. vigente</span>'
         : '<span class="colab-selo is-neutro"><i data-lucide="minus"></i>Sem O.S.</span>'
     ].join('');
 
     const osSub = os ? [os.funcao, os.revisao ? `Rev. ${os.revisao}` : '', os.data_os ? `Emitida em ${dataBR(os.data_os)}` : ''].filter(Boolean).join(' • ')
       : 'Nenhuma O.S. ligada à função';
-    const termoSub = termo ? `Assinado em ${dataLocal(termo.assinado_em)} • Vigente` : 'Ainda não assinou no celular';
+    const termoSub = termo ? `Assinado em ${dataLocal(termo.assinado_em)} • Vigente` : c.nao_usa_epi === true ? 'Não precisa: não usa EPI' : 'Ainda não assinou no celular';
     const episSub = ent.epis.length ? `${itensTxt(ent.epis.length)} • ${resumoNomes(ent.epis)}` : 'Nenhum EPI recebido ainda';
     const ultSub = ent.ultima ? `${ent.ultima} • ${itensTxt(ent.qtdUltima)} ${ent.qtdUltima === 1 ? 'entregue' : 'entregues'}` : 'Nenhuma entrega registrada';
 
@@ -266,7 +267,7 @@
       if (!f.status && c.ativo === false) return false;
       if (f.status && statusDe(c) !== f.status) return false;
       if (f.termo === 'assinado' && !temTermoAssinado(c)) return false;
-      if (f.termo === 'pendente' && temTermoAssinado(c)) return false;
+      if (f.termo === 'pendente' && (temTermoAssinado(c) || c.nao_usa_epi === true)) return false;
       return true;
     // Termos assinados primeiro, pendentes depois; nome em ordem dentro de cada grupo.
     }).sort((a, b) => (Number(!temTermoAssinado(a)) - Number(!temTermoAssinado(b)))
@@ -280,7 +281,7 @@
     const st = statusDe(c);
     // Selo do termo com a data em que assinou no celular.
     const t = window.EPI_TERMO?.termoDe?.(c.id);
-    const termo = t ? selo('is-good', 'check', t.assinado_em ? dataLocal(t.assinado_em) : 'Assinado') : st === 'desativado' ? falta : selo('is-warning', 'clock-3', 'Pendente');
+    const termo = t ? selo('is-good', 'check', t.assinado_em ? dataLocal(t.assinado_em) : 'Assinado') : st === 'desativado' ? falta : c.nao_usa_epi === true ? selo('is-neutro', 'minus', 'Não usa EPI') : selo('is-warning', 'clock-3', 'Pendente');
     const funcao = c.funcao || c.cargo || '';
     const data = ult.get(c.id);
     return `<tr data-colab-linha="${esc(c.id)}" tabindex="0" aria-label="${esc(c.nome)}">

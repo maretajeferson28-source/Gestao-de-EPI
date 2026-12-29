@@ -237,7 +237,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-pendencias]')) {
     const pendenciasScript = document.createElement('script');
-    pendenciasScript.src = 'js/pendencias.js?v=20261211-1';
+    pendenciasScript.src = 'js/pendencias.js?v=20261229-1';
     pendenciasScript.dataset.pendencias = 'true';
     document.body.appendChild(pendenciasScript);
   }
@@ -348,7 +348,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-colab-painel]')) {
     const colabPainelScript = document.createElement('script');
-    colabPainelScript.src = 'js/colab-painel.js?v=20261118-2';
+    colabPainelScript.src = 'js/colab-painel.js?v=20261229-1';
     colabPainelScript.dataset.colabPainel = 'true';
     document.body.appendChild(colabPainelScript);
   }
