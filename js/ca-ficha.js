@@ -269,6 +269,9 @@
     const box = $('[data-cmb]', el);
     if (!box) return;
     const estado = $('[data-caf-result]', el).dataset.state;
+    // No celular a ficha rola por dentro: C.A. novo começa do alto.
+    const buscado = $('[data-caf-input]', el).value.trim();
+    if (box.dataset.ca !== buscado) { box.dataset.ca = buscado; box.scrollTop = 0; }
     const val = (k) => esc($(`[data-caf-${k}]`, el)?.textContent || '—');
     if (!ctx) {
       const numero = $('[data-caf-input]', el).value.trim();

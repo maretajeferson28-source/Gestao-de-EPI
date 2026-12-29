@@ -250,7 +250,7 @@ window.addEventListener('load', () => {
   }
   if (!document.querySelector('script[data-ca-ficha]')) {
     const caFichaScript = document.createElement('script');
-    caFichaScript.src = 'js/ca-ficha.js?v=20261211-1';
+    caFichaScript.src = 'js/ca-ficha.js?v=20261229-5';
     caFichaScript.dataset.caFicha = 'true';
     document.body.appendChild(caFichaScript);
   }
