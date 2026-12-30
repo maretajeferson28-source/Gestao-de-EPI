@@ -120,7 +120,8 @@
   .is-entrada .auth-card .auth-seguro{display:none}
   .is-entrada .auth-card .auth-abre-email{display:flex;margin:0 auto 18px}
   .is-entrada .auth-card .auth-abre-email,.is-entrada .auth-card .google-btn{width:min(100%,264px);height:46px;border-radius:23px;font-size:16px}
-  .is-entrada .auth-card .google-btn{margin:0 auto;background:rgba(13,19,26,.72);border-color:rgba(178,191,205,.22)}
+  .is-entrada .auth-card .google-btn{margin:0 auto;border-color:#fff;background:#fff;color:#1B1F24}
+  .is-entrada .auth-card .google-btn:active{background:#E8EAED}
   .is-entrada #loginForm{margin-bottom:clamp(0px,calc((100dvh - 640px) * .38),90px)}
   .is-entrada #authMsg{width:min(100%,264px);margin-left:auto;margin-right:auto}
   .auth-card .mobile-install{height:44px;min-height:0;margin:8px 0 0;border:0;background:none;color:#9FB0C2;font:500 15px/1 Inter,Roboto,Arial,sans-serif}
@@ -131,8 +132,8 @@
   .auth-voltar svg{width:22px;height:22px}
   .auth-screen:not(.is-entrada) .auth-marca,.auth-screen:not(.is-entrada) .google-btn,.auth-screen:not(.is-entrada) .auth-separator,.auth-screen:not(.is-entrada) .auth-sub{display:none}
   #authScreen:not(.is-entrada) .mobile-install{display:none!important}
-  .auth-screen:not(.is-entrada) .auth-avatar{display:grid;place-items:center;align-self:center;overflow:hidden;width:88px;height:88px;margin:0 0 26px;border:1.5px solid rgba(255,121,0,.75);border-radius:50%;background:radial-gradient(circle at 30% 20%,rgba(255,121,0,.20),transparent 62%),#0B1118;box-shadow:0 0 0 6px rgba(2,5,11,.72);color:#E3E7EB}
-  .auth-avatar svg{width:46px;height:46px;fill:currentColor;stroke-width:1.6}
+  .auth-screen:not(.is-entrada) .auth-avatar{display:grid;place-items:center;align-self:center;overflow:hidden;width:88px;height:88px;margin:0 0 26px;border:1.5px solid rgba(255,121,0,.75);border-radius:50%;background:#0B1118;box-shadow:0 0 0 6px rgba(2,5,11,.72)}
+  .auth-avatar svg{width:46px;height:46px}
   .auth-screen:not(.is-entrada) h1,.auth-screen:not(.is-entrada) .auth-campo label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .auth-screen:not(.is-entrada) #loginForm{display:flex;flex:1;flex-direction:column;width:min(100%,326px);margin:0 auto}
   /* O selo da Cloudflare fica no rodapé, no centro. */
@@ -145,8 +146,7 @@
   .auth-caixa input:focus::placeholder{color:#6F7C89}
   .auth-caixa > svg{left:17px}
   .auth-olho{right:6px;border-radius:50%}
-  .auth-screen:not(.is-entrada) #authEntrar{width:190px;height:46px;margin:22px auto 0;border-color:rgba(255,121,0,.75);border-radius:23px;background:linear-gradient(110deg,rgba(255,121,0,.30),rgba(255,121,0,.07)),#0B1118;box-shadow:none}
-  .auth-screen:not(.is-entrada) #authEntrar svg{color:#FF8A24}
+  .auth-screen:not(.is-entrada) #authEntrar{width:190px;height:46px;margin:22px auto 0;border-radius:23px}
   .auth-card .auth-nova{margin-top:16px}
 }
 @media (prefers-reduced-motion:reduce){.auth-screen::before{transition:none!important}}
