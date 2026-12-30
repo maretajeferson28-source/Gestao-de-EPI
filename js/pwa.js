@@ -26,7 +26,8 @@
     if (event.key === 'Escape') closeHelp();
     if (event.key === 'Tab') { event.preventDefault(); help.querySelector('button').focus(); }
   });
-  ['.auth-card', '.sidebar'].forEach((selector) => {
+  // Só na tela de login: o menu do celular fica com a Fila e o perfil.
+  ['.auth-card'].forEach((selector) => {
     const target = document.querySelector(selector);
     if (!target) return;
     const button = document.createElement('button');

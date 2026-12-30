@@ -34,14 +34,24 @@
   app.appendChild(backdrop);
   const signOut = document.createElement('button');
   signOut.type = 'button';
-  signOut.className = 'mobile-only btn';
-  signOut.innerHTML = `${icon('log-out')}Sair da conta`;
-  signOut.addEventListener('click', () => { closeMenu(); document.getElementById('signOutBtn').click(); });
+  signOut.className = 'mobile-only btn mobile-sair';
+  signOut.setAttribute('aria-label', 'Sair da conta');
+  signOut.innerHTML = `${icon('log-out')}<span>Sair?</span>`;
+  // Ícone ao lado do perfil: o primeiro toque pergunta, o segundo sai.
+  let sairTimer = 0;
+  function sairNormal() { clearTimeout(sairTimer); signOut.classList.remove('is-pergunta'); signOut.setAttribute('aria-label', 'Sair da conta'); }
+  signOut.addEventListener('click', () => {
+    if (signOut.classList.contains('is-pergunta')) { sairNormal(); closeMenu(); document.getElementById('signOutBtn').click(); return; }
+    signOut.classList.add('is-pergunta');
+    signOut.setAttribute('aria-label', 'Toque de novo para sair da conta');
+    sairTimer = setTimeout(sairNormal, 3500);
+  });
   sidebar.appendChild(signOut);
   let returnFocus = menuButton;
   function closeMenu() {
     const wasOpen = document.body.classList.contains('mobile-menu-open');
     document.body.classList.remove('mobile-menu-open');
+    sairNormal();
     backdrop.hidden = true;
     menuButton.setAttribute('aria-expanded', 'false');
     sidebar.removeAttribute('role');
@@ -52,6 +62,8 @@
   function openMenu(event) {
     if (!media.matches) return;
     returnFocus = event.currentTarget;
+    const nomePerfil = document.getElementById('sideUserName');
+    if (nomePerfil) nomePerfil.dataset.cargo = typeof currentIsAdmin !== 'undefined' && currentIsAdmin === true ? 'Administrador' : 'Usuário';
     document.body.classList.add('mobile-menu-open');
     backdrop.hidden = false;
     menuButton.setAttribute('aria-expanded', 'true');
