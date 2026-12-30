@@ -24,7 +24,50 @@
     : [i.epi_variantes?.apelido, codigo(i.ca), i.tamanho ? 'Tam. ' + i.tamanho : ''].filter(Boolean).join(' · '));
   const codigo = (ca) => (ca ? (/^CI-/i.test(ca) ? ca : 'C.A. ' + ca) : 'Sem C.A.');
 
+  // Lista só para conferir (sem editar), igual à da Entrega avulsa: foto, nome,
+  // C.A. e quantidade. Uniforme não tem foto no cadastro: fica a camiseta.
+  const itensDe = (p) => [...(p.entregas_programadas_itens || [])].sort((a, b) => a.ordem - b.ordem);
+  const fotoDe = (i) => {
+    if (i.deposito_item_id) return '';
+    if (i.epi_variantes?.imagem_path) return i.epi_variantes.imagem_path;
+    try { return epiVariants.find((v) => v.epi_id === i.epi_id && v.imagem_path)?.imagem_path || ''; } catch (_) { return ''; }
+  };
+  const linhaItem = (i) => `<li class="fl-item">
+      <span class="fl-foto" data-fl-foto="${esc(fotoDe(i))}"><i data-lucide="${i.deposito_item_id ? 'shirt' : 'hard-hat'}"></i></span>
+      <span class="fl-info"><b>${esc(nomeItem(i))}</b><small>${esc(detalheItem(i))}</small></span>
+      <span class="fl-qtd">${fmt(i.quantidade)}×</span><i data-lucide="circle-check" class="fl-ok"></i></li>`;
+  // Põe a imagem no lugar do ícone; se falhar, o ícone fica.
+  const porImagem = (box, url) => new Promise((ok) => {
+    if (!url) return ok(false);
+    const img = new Image();
+    img.alt = '';
+    img.onload = () => { box.replaceChildren(img); ok(true); };
+    img.onerror = () => ok(false);
+    img.src = url;
+  });
+  function pintarFotos(raiz) {
+    if (typeof variantImageUrl !== 'function') return;
+    raiz.querySelectorAll('[data-fl-foto]').forEach(async (box) => {
+      const path = box.dataset.flFoto;
+      if (!path || box.querySelector('img')) return;
+      try { await porImagem(box, await variantImageUrl(path)); } catch (_) { /* fica o ícone */ }
+    });
+  }
+  function pintarRostos(raiz) {
+    raiz.querySelectorAll('[data-fl-rosto]').forEach(async (box) => {
+      const id = box.dataset.flRosto;
+      try {
+        if (await porImagem(box, window.EPI_COLAB_PAINEL?.foto?.(id))) return;
+        const path = window.EPI_TERMO?.termoDe?.(id)?.selfie_path;
+        if (!path) return;
+        const { data } = await db().storage.from(window.EPI_TERMO.bucket).createSignedUrl(path, 600);
+        await porImagem(box, data?.signedUrl);
+      } catch (_) { /* fica o bonequinho */ }
+    });
+  }
+
   let fila = [];
+  let expandida = null; // cartão aberto na lista (um por vez)
   let aberta = null; // programação em entrega
   const validacao = { facial: null, assinatura: null };
 
@@ -182,7 +225,7 @@
     if (!navigator.onLine) { box.innerHTML = '<p class="fila-vazio">Sem internet. A fila aparece quando voltar o sinal.</p>'; return; }
     box.innerHTML = '<p class="fila-vazio">Carregando…</p>';
     const { data, error } = await db().from('entregas_programadas')
-      .select('id,colaborador_id,data_prevista,observacao,created_at,colaboradores(nome),entregas_programadas_itens(id,ordem,quantidade,tamanho,ca,epi_id,epis(nome),epi_variantes(apelido),deposito_item_id,deposito_itens(peca,depositos(nome)))')
+      .select('id,colaborador_id,data_prevista,observacao,created_at,colaboradores(nome),entregas_programadas_itens(id,ordem,quantidade,tamanho,ca,epi_id,epis(nome),epi_variantes(apelido,imagem_path),deposito_item_id,deposito_itens(peca,depositos(nome)))')
       .eq('status', 'programada')
       .order('data_prevista', { ascending: true })
       .order('created_at', { ascending: true });
@@ -191,24 +234,44 @@
     marcarBadge(fila.length);
     if (!fila.length) { box.innerHTML = '<div class="fila-vazio-grande"><i data-lucide="party-popper"></i><strong>Nenhuma entrega na fila</strong><span>As entregas programadas no PC aparecem aqui.</span></div>'; icons(); return; }
     box.innerHTML = fila.map((p) => {
-      const itens = [...(p.entregas_programadas_itens || [])].sort((a, b) => a.ordem - b.ordem);
+      const itens = itensDe(p);
       const total = itens.reduce((a, i) => a + Number(i.quantidade || 0), 0);
+      const qtd = `${fmt(total)} ${total === 1 ? 'item' : 'itens'}`;
       const atrasada = String(p.data_prevista) < hoje();
       const ehHoje = String(p.data_prevista) === hoje();
-      return `<article class="fila-card">
-        <header>
-          <strong>${esc(p.colaboradores?.nome || 'Colaborador')}</strong>
-          <span class="fila-data${atrasada ? ' is-atrasada' : ehHoje ? ' is-hoje' : ''}">${atrasada ? 'Atrasada · ' : ehHoje ? 'Hoje · ' : ''}${dataBR(p.data_prevista)}</span>
-        </header>
-        <ul>${itens.map((i) => `<li><b>${fmt(i.quantidade)}×</b><span>${esc(nomeItem(i))}<small>${esc(detalheItem(i))}</small></span></li>`).join('')}</ul>
-        ${p.observacao ? `<p class="fila-obs"><i data-lucide="message-square"></i>${esc(p.observacao)}</p>` : ''}
-        <footer>
-          <button class="btn compact fila-cancelar" type="button" data-cancelar="${esc(p.id)}">Cancelar</button>
-          <button class="btn primary compact" type="button" data-entregar="${esc(p.id)}"><i data-lucide="package-check"></i>Entregar ${fmt(total)} ${total === 1 ? 'item' : 'itens'}</button>
-        </footer>
+      const abertoAqui = expandida === p.id;
+      return `<article class="fila-card fl-card${abertoAqui ? ' is-aberto' : ''}">
+        <button type="button" class="fl-cab" data-expandir="${esc(p.id)}" aria-expanded="${abertoAqui}">
+          <span class="fl-rosto" data-fl-rosto="${esc(p.colaborador_id)}"><i data-lucide="user"></i></span>
+          <span class="fl-quem"><strong>${esc(p.colaboradores?.nome || 'Colaborador')}</strong>
+            <small>${qtd} · <span class="fila-data${atrasada ? ' is-atrasada' : ehHoje ? ' is-hoje' : ''}">${atrasada ? 'Atrasada · ' : ehHoje ? 'Hoje · ' : ''}${dataBR(p.data_prevista)}</span></small></span>
+          <i data-lucide="chevron-down" class="fl-seta"></i>
+        </button>
+        <div class="fl-corpo"${abertoAqui ? '' : ' hidden'}>
+          <ul class="fl-itens">${itens.map(linhaItem).join('')}</ul>
+          ${p.observacao ? `<p class="fila-obs"><i data-lucide="message-square"></i>${esc(p.observacao)}</p>` : ''}
+          <footer>
+            <button class="btn compact fila-cancelar" type="button" data-cancelar="${esc(p.id)}">Cancelar</button>
+            <button class="btn primary compact" type="button" data-entregar="${esc(p.id)}"><i data-lucide="package-check"></i>Entregar ${qtd}</button>
+          </footer>
+        </div>
       </article>`;
     }).join('');
     icons();
+    pintarRostos(box);
+    if (expandida) pintarFotos(box.querySelector('.fl-card.is-aberto') || document.createElement('div'));
+  }
+
+  // Abre um cartão e fecha o que estava aberto; tocar de novo fecha.
+  function expandir(id) {
+    expandida = expandida === id ? null : id;
+    $('filaLista').querySelectorAll('.fl-card').forEach((card) => {
+      const cab = card.querySelector('[data-expandir]'), abre = cab.dataset.expandir === expandida;
+      card.classList.toggle('is-aberto', abre);
+      cab.setAttribute('aria-expanded', String(abre));
+      card.querySelector('.fl-corpo').hidden = !abre;
+      if (abre) { pintarFotos(card); card.scrollIntoView({ block: 'nearest' }); }
+    });
   }
 
   async function cancelar(id) {
@@ -243,17 +306,13 @@
     validacao.facial = null; validacao.assinatura = null;
     const col = colabs().find((c) => c.id === aberta.colaborador_id);
     const temTermo = window.EPI_TERMO?.temAssinatura?.(aberta.colaborador_id);
-    const itens = [...(aberta.entregas_programadas_itens || [])].sort((a, b) => a.ordem - b.ordem);
+    const itens = itensDe(aberta);
     $('filaTelaNome').textContent = aberta.colaboradores?.nome || col?.nome || 'Colaborador';
     $('filaTelaData').textContent = 'Programada para ' + dataBR(aberta.data_prevista);
     $('filaTelaTermo').innerHTML = temTermo ? '<i data-lucide="shield-check"></i>Termo assinado'
       : '<i data-lucide="triangle-alert"></i>Sem termo assinado: colete o termo (aba Termo) antes de entregar';
     $('filaTelaTermo').className = 'fila-termo ' + (temTermo ? 'is-ok' : 'is-ruim');
-    $('filaTelaItens').innerHTML = itens.map((i) => `
-      <li data-item="${esc(i.id)}">
-        <span class="fila-item-nome">${esc(nomeItem(i))}<small>${esc(detalheItem(i))}</small></span>
-        <span class="fila-qtd"><button type="button" data-passo="-1" aria-label="Diminuir"><i data-lucide="minus"></i></button><input type="number" min="0" step="1" inputmode="numeric" value="${esc(i.quantidade)}" aria-label="Quantidade"><button type="button" data-passo="1" aria-label="Aumentar"><i data-lucide="plus"></i></button></span>
-      </li>`).join('');
+    $('filaTelaItens').innerHTML = itens.map(linhaItem).join('');
     $('filaTelaObs').textContent = aberta.observacao || '';
     $('filaTelaObs').hidden = !aberta.observacao;
     $('filaFacial').disabled = $('filaAssinatura').disabled = !temTermo;
@@ -261,6 +320,7 @@
     marcarValidacao();
     $('filaTela').hidden = false;
     document.body.classList.add('fila-tela-aberta');
+    pintarFotos($('filaTelaItens'));
     if (navigator.onLine) window.EPI_FACE?.preparar?.();
   }
 
@@ -287,7 +347,7 @@
   async function confirmar() {
     if (!aberta || !validado()) return;
     if (!navigator.onLine) return telaMsg('Sem internet: a entrega da fila precisa de sinal para confirmar.', true);
-    const itens = [...$('filaTelaItens').querySelectorAll('[data-item]')].map((li) => ({ id: li.dataset.item, quantidade: Number(li.querySelector('input').value) || 0 }));
+    const itens = itensDe(aberta).map((i) => ({ id: i.id, quantidade: Number(i.quantidade) || 0 }));
     if (!itens.some((i) => i.quantidade > 0)) return telaMsg('Nenhum item com quantidade para entregar.', true);
     const botao = $('filaConfirmar');
     botao.disabled = true;
@@ -327,18 +387,13 @@
     document.querySelector('.nav [data-page="fila"]')?.addEventListener('click', carregar);
     $('filaLista').addEventListener('click', (e) => {
       const ent = e.target.closest('[data-entregar]'); if (ent) return abrirEntrega(ent.dataset.entregar);
-      const can = e.target.closest('[data-cancelar]'); if (can) cancelar(can.dataset.cancelar);
+      const can = e.target.closest('[data-cancelar]'); if (can) return cancelar(can.dataset.cancelar);
+      const cab = e.target.closest('[data-expandir]'); if (cab) expandir(cab.dataset.expandir);
     });
     $('filaTelaFechar').addEventListener('click', fecharEntrega);
     $('filaFacial').addEventListener('click', () => validar('face'));
     $('filaAssinatura').addEventListener('click', () => validar('assinatura'));
     $('filaConfirmar').addEventListener('click', confirmar);
-    $('filaTelaItens').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-passo]');
-      if (!b) return;
-      const inp = b.parentElement.querySelector('input');
-      inp.value = String(Math.max(0, (Number(inp.value) || 0) + Number(b.dataset.passo)));
-    });
     // Contador: ao carregar os dados do app, ao voltar o sinal e a cada 1 minuto.
     window.addEventListener('epi:data-loaded', contar);
     window.addEventListener('online', contar);

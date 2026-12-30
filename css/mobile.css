@@ -915,3 +915,31 @@
   .app .sidebar .mobile-sair,.app .sidebar .mobile-sair svg{color:#F0444F}
   .app .sidebar .mobile-sair:active{background:rgba(240,68,79,.14)}
 }
+
+/* Fila de entregas: cada pessoa num cartão que abre e fecha; dentro, a mesma
+   lista com foto da Entrega avulsa, só para conferir (js/fila.js). */
+@media(max-width:720px){
+  .fila-card.fl-card{padding:0;border-radius:18px;overflow:hidden}
+  .fl-cab{display:flex;align-items:center;gap:12px;width:100%;min-height:66px;padding:10px 14px 10px 12px;border:0;background:none;color:#fff;text-align:left}
+  .fl-rosto{flex:none;display:grid;place-items:center;width:44px;height:44px;border:1.5px solid #FF7900;border-radius:50%;background:#0C1117;color:#e6e6e6;overflow:hidden}
+  .fl-rosto svg{width:22px;height:22px}
+  .fl-rosto img{width:100%;height:100%;object-fit:cover}
+  .fl-quem{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .fl-quem strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:700}
+  .fl-quem small{color:#9a9a9a;font-size:12.5px}
+  .fl-quem .fila-data{font-size:inherit}
+  .fl-seta{flex:none;width:20px;height:20px;color:#e6e6e6;transition:transform .18s ease}
+  .fl-card.is-aberto .fl-seta{transform:rotate(180deg)}
+  .fl-corpo{padding:0 12px 12px;border-top:1px solid #1F2933}
+  .fl-corpo[hidden]{display:none}
+  .fila-card .fl-itens{display:flex;flex-direction:column;gap:8px;padding:10px 0 0}
+  .fila-card .fl-item,.fila-tela-itens .fl-item{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:8px 12px 8px 10px;border:1px solid #232D38;border-radius:15px;background:#0D1319;color:#eee}
+  .fl-foto{flex:none;display:grid;place-items:center;width:44px;height:44px;border:1px solid #1F2933;border-radius:11px;background:#0C1117;color:#6b747e;overflow:hidden}
+  .fl-foto svg{width:20px;height:20px}
+  .fl-foto img{width:100%;height:100%;padding:3px;object-fit:contain}
+  .fl-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .fila-card .fl-info b,.fl-info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:15px;font-weight:700}
+  .fila-card .fl-info small,.fl-info small{line-height:1.35;color:#9a9a9a;font-size:12.5px}
+  .fl-qtd{flex:none;color:#fff;font-size:15px;font-weight:800}
+  .fl-ok{flex:none;width:20px;height:20px;color:#3BE07F}
+}
