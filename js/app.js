@@ -3437,8 +3437,8 @@ function erroLogin(error){
   if(/fetch|network|timeout/i.test(t)) return 'Sem conexão com o servidor. Confira a internet e tente de novo.';
   return t||'Não foi possível entrar. Tente de novo.';
 }
-// No celular o login abre só com a arte e os dois botões; e-mail e senha vêm
-// depois do toque (o voltar do aparelho retorna). No PC a classe não muda nada.
+// O login abre só com a arte e os dois botões; e-mail e senha vêm depois do
+// toque (o voltar do aparelho ou do navegador retorna).
 function authEntrada(sim){$('authScreen').classList.toggle('is-entrada',sim)}
 $('authAbreEmail').addEventListener('click',()=>{
   authAviso(); authEntrada(false);
@@ -3453,7 +3453,7 @@ window.addEventListener('popstate',()=>{
   if($('authScreen').classList.contains('hidden')) return;
   authAviso(); authEntrada(true);
 });
-// A chave só existe na tela do celular; no PC continua sempre conectado.
+// A chave fica na etapa do e-mail; fora dela vale o padrão, sempre conectado.
 function querManter(){const c=$('authManter');return !c.closest('label').getClientRects().length||c.checked}
 $('authOlho').addEventListener('click',()=>{
   const campo=$('authPassword'), mostrar=campo.type==='password';

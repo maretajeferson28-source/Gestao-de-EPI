@@ -1,7 +1,7 @@
 /* =====================================================================
-   Login (30/12/2026). PC: arte do caminhão na tela toda e o formulário à
-   esquerda, na parte escura dela. Celular: a versão vertical dela no topo,
-   sumindo no fundo, e o formulário embaixo. A tela de "Acesso pendente"
+   Login (30/12/2026). Duas etapas: escolher como entrar e depois
+   e-mail e senha. PC: arte do caminhão na tela toda e o formulário à esquerda.
+   Celular: a versão vertical da arte no topo e o formulário embaixo. A tela de "Acesso pendente"
    usa o mesmo fundo.
    ===================================================================== */
 #authScreen,.access-wait-screen{position:relative;isolation:isolate;min-height:100dvh;background:#02050B;font-family:Inter,Roboto,Arial,sans-serif;overflow:hidden}
@@ -70,35 +70,52 @@
 .access-wait-account strong{font-size:14px}
 .access-wait-status{font-size:13px;color:#9FB0C2}
 
-@media (min-width:721px){
-  #authScreen.auth-screen:not(.hidden){display:flex;align-items:stretch;justify-content:flex-start;padding:0}
-  .auth-screen::before,.access-wait-screen::before{
-    inset:0;background-size:cover;background-position:100% 48%
-  }
-  #authScreen .auth-card{
-    display:flex;flex-direction:column;justify-content:safe center;width:clamp(400px,34vw,520px);height:100dvh;overflow-y:auto;padding:28px clamp(34px,3.4vw,60px);
-    border-radius:0;background:linear-gradient(90deg,rgba(2,5,11,.92) 0%,rgba(2,5,11,.80) 70%,transparent 100%)
-  }
-  .auth-marca{margin:0 0 clamp(20px,5vh,46px)}
-}
-@media (min-width:721px) and (max-height:680px){
-  .auth-caixa input{height:44px}
-  .auth-olho{top:2px}
-  .auth-campo{margin-bottom:11px}
-  .auth-card .auth-sub{margin-bottom:15px}
-  .auth-card .auth-entrar{height:46px}
-  .auth-card .google-btn{height:44px}
-  .auth-card .auth-separator{margin:12px 0}
-  .auth-card .auth-nova{margin-top:10px}
-  /* Com aviso na tela, abre espaço para o formulário caber sem rolar. */
-  #authScreen .auth-card:has(#authMsg:not(:empty)){padding-top:16px;padding-bottom:16px}
-  .auth-card:has(#authMsg:not(:empty)) .auth-marca{margin-bottom:18px}
-  .auth-card:has(#authMsg:not(:empty)) .auth-sub{display:none}
-  .auth-card:has(#authMsg:not(:empty)) h1{margin-bottom:12px}
-}
-
 .auth-voltar,.auth-avatar,.auth-manter,.auth-card .auth-abre-email{display:none}
-@media (min-width:721px){.auth-caixa input::placeholder{color:transparent}}
+/* Duas etapas, no PC e no celular. */
+
+/* 1. Entrada: a arte, o nome e os dois botões. */
+.is-entrada .auth-marca{flex-direction:column;gap:14px;margin:0 0 auto;padding:min(78vw,400px,41dvh) 0 16px;text-align:center}
+.is-entrada .auth-marca img{width:64px;height:64px}
+.is-entrada .auth-marca b{font-size:32px;letter-spacing:-.8px}
+.is-entrada .auth-marca small{margin-top:9px;font-size:11.5px;letter-spacing:4.5px;text-indent:4.5px;color:#9FB0C2}
+.is-entrada .auth-card h1,.is-entrada .auth-card .auth-sub,.is-entrada .auth-campo,.is-entrada #authEntrar,.is-entrada .auth-separator,.is-entrada .auth-nova{display:none}
+.is-entrada .auth-captcha{height:0;margin:0;border:0;opacity:0;overflow:hidden;visibility:hidden}
+.is-entrada .auth-card .auth-seguro{display:none}
+.is-entrada .auth-card .auth-abre-email{display:flex;margin:0 auto 18px}
+.is-entrada .auth-card .auth-abre-email,.is-entrada .auth-card .google-btn{width:min(100%,264px);height:46px;border-radius:23px;font-size:16px}
+.is-entrada .auth-card .google-btn{margin:0 auto;border-color:#fff;background:#fff;color:#1B1F24}
+.is-entrada .auth-card .google-btn:active{background:#E8EAED}
+.is-entrada #authMsg{width:min(100%,264px);margin-left:auto;margin-right:auto}
+
+/* 2. E-mail e senha: círculo no meio, campos em pílula e Entrar menor. */
+.auth-screen:not(.is-entrada) .auth-voltar{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;height:44px;margin:0 0 min(35vw,21dvh,180px) -8px;padding:0 10px 0 4px;border:0;background:none;color:#F5F6F8;font:600 16px/1 Inter,Roboto,Arial,sans-serif;cursor:pointer}
+.auth-voltar svg{width:22px;height:22px}
+.auth-screen:not(.is-entrada) .auth-marca,.auth-screen:not(.is-entrada) .google-btn,.auth-screen:not(.is-entrada) .auth-separator,.auth-screen:not(.is-entrada) .auth-sub{display:none}
+#authScreen:not(.is-entrada) .mobile-install{display:none!important}
+.auth-screen:not(.is-entrada) .auth-avatar{display:grid;place-items:center;align-self:center;overflow:hidden;width:88px;height:88px;margin:0 0 26px;border:1.5px solid rgba(255,121,0,.75);border-radius:50%;background:#0B1118;box-shadow:0 0 0 6px rgba(2,5,11,.72)}
+.auth-avatar svg{width:46px;height:46px}
+.auth-screen:not(.is-entrada) h1,.auth-screen:not(.is-entrada) .auth-campo label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.auth-screen:not(.is-entrada) #loginForm{display:flex;flex:1;flex-direction:column;width:min(100%,326px);margin:0 auto}
+/* O selo da Cloudflare fica no rodapé, no centro. */
+.auth-screen:not(.is-entrada) .auth-seguro{order:9;margin:auto 0 0;padding-top:10px}
+/* Manter conectado: no meio do espaço livre, entre o Criar conta e o selo. */
+.auth-screen:not(.is-entrada) .auth-manter{order:8;position:relative;display:flex;align-items:center;gap:11px;align-self:center;min-height:44px;margin:auto 0 0;padding:0 8px;font-size:15px;font-weight:500;letter-spacing:0;text-transform:none;color:#C9D0D7;cursor:pointer}
+.auth-manter input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.auth-manter span{position:relative;flex:0 0 42px;height:24px;border:1px solid rgba(178,191,205,.30);border-radius:12px;background:#0B1118;transition:background .15s,border-color .15s}
+.auth-manter span::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#7F8C99;transition:transform .15s,background .15s}
+.auth-manter input:checked + span{border-color:rgba(255,139,37,.72);background:linear-gradient(105deg,#FF7000,#C04B02)}
+.auth-manter input:checked + span::after{transform:translateX(18px);background:#fff}
+.auth-manter input:focus-visible + span{outline:2px solid #FF7900;outline-offset:3px}
+.auth-caixa input,.auth-caixa input#authPassword{height:48px;padding:0 46px;border-radius:24px;text-align:center}
+.auth-caixa input::placeholder{color:#C9D0D7;opacity:1}
+/* E-mail preenchido: o ícone sai para o endereço da empresa caber inteiro. */
+.auth-caixa input#authEmail:not(:placeholder-shown){padding:0 14px;letter-spacing:-.35px}
+.auth-caixa:has(#authEmail:not(:placeholder-shown)) > svg{display:none}
+.auth-caixa input:focus::placeholder{color:#6F7C89}
+.auth-caixa > svg{left:17px}
+.auth-olho{right:6px;border-radius:50%}
+.auth-screen:not(.is-entrada) #authEntrar{width:190px;height:46px;margin:22px auto 0;border-radius:23px}
+.auth-card .auth-nova{margin-top:16px}
 
 @media (max-width:720px){
   #authScreen.auth-screen:not(.hidden){display:flex;flex-direction:column;padding:0;overflow:hidden}
@@ -109,61 +126,56 @@
   }
   .auth-screen::before{background-position-y:0;transition:transform .35s ease,opacity .35s ease}
   #authScreen .auth-card{display:flex;flex-direction:column;width:100%;max-width:460px;min-height:100dvh;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom));border-radius:0;background:none}
-
-  /* 1. Entrada: a arte, o nome e os dois botões. */
-  .is-entrada .auth-marca{flex-direction:column;gap:14px;margin:0 0 auto;padding:min(78vw,400px,41dvh) 0 16px;text-align:center}
-  .is-entrada .auth-marca img{width:64px;height:64px}
-  .is-entrada .auth-marca b{font-size:32px;letter-spacing:-.8px}
-  .is-entrada .auth-marca small{margin-top:9px;font-size:11.5px;letter-spacing:4.5px;text-indent:4.5px;color:#9FB0C2}
-  .is-entrada .auth-card h1,.is-entrada .auth-card .auth-sub,.is-entrada .auth-campo,.is-entrada #authEntrar,.is-entrada .auth-separator,.is-entrada .auth-nova{display:none}
-  .is-entrada .auth-captcha{height:0;margin:0;border:0;opacity:0;overflow:hidden;visibility:hidden}
-  .is-entrada .auth-card .auth-seguro{display:none}
-  .is-entrada .auth-card .auth-abre-email{display:flex;margin:0 auto 18px}
-  .is-entrada .auth-card .auth-abre-email,.is-entrada .auth-card .google-btn{width:min(100%,264px);height:46px;border-radius:23px;font-size:16px}
-  .is-entrada .auth-card .google-btn{margin:0 auto;border-color:#fff;background:#fff;color:#1B1F24}
-  .is-entrada .auth-card .google-btn:active{background:#E8EAED}
   .is-entrada #loginForm{margin-bottom:clamp(0px,calc((100dvh - 640px) * .38),90px)}
-  .is-entrada #authMsg{width:min(100%,264px);margin-left:auto;margin-right:auto}
   .auth-card .mobile-install{height:44px;min-height:0;margin:8px 0 0;border:0;background:none;color:#9FB0C2;font:500 15px/1 Inter,Roboto,Arial,sans-serif}
-
-  /* 2. E-mail e senha: círculo no meio, campos em pílula e Entrar menor. */
   #authScreen:not(.is-entrada)::before{opacity:.5;transform:translateY(calc(-13 * var(--u)))}
-  .auth-screen:not(.is-entrada) .auth-voltar{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;height:44px;margin:0 0 min(35vw,21dvh,180px) -8px;padding:0 10px 0 4px;border:0;background:none;color:#F5F6F8;font:600 16px/1 Inter,Roboto,Arial,sans-serif;cursor:pointer}
-  .auth-voltar svg{width:22px;height:22px}
-  .auth-screen:not(.is-entrada) .auth-marca,.auth-screen:not(.is-entrada) .google-btn,.auth-screen:not(.is-entrada) .auth-separator,.auth-screen:not(.is-entrada) .auth-sub{display:none}
-  #authScreen:not(.is-entrada) .mobile-install{display:none!important}
-  .auth-screen:not(.is-entrada) .auth-avatar{display:grid;place-items:center;align-self:center;overflow:hidden;width:88px;height:88px;margin:0 0 26px;border:1.5px solid rgba(255,121,0,.75);border-radius:50%;background:#0B1118;box-shadow:0 0 0 6px rgba(2,5,11,.72)}
-  .auth-avatar svg{width:46px;height:46px}
-  .auth-screen:not(.is-entrada) h1,.auth-screen:not(.is-entrada) .auth-campo label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  .auth-screen:not(.is-entrada) #loginForm{display:flex;flex:1;flex-direction:column;width:min(100%,326px);margin:0 auto}
-  /* O selo da Cloudflare fica no rodapé, no centro. */
-  .auth-screen:not(.is-entrada) .auth-seguro{order:9;margin:auto 0 0;padding-top:10px}
-  /* Manter conectado: no meio do espaço livre, entre o Criar conta e o selo. */
-  .auth-screen:not(.is-entrada) .auth-manter{order:8;position:relative;display:flex;align-items:center;gap:11px;align-self:center;min-height:44px;margin:auto 0 0;padding:0 8px;font-size:15px;font-weight:500;letter-spacing:0;text-transform:none;color:#C9D0D7;cursor:pointer}
-  .auth-manter input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-  .auth-manter span{position:relative;flex:0 0 42px;height:24px;border:1px solid rgba(178,191,205,.30);border-radius:12px;background:#0B1118;transition:background .15s,border-color .15s}
-  .auth-manter span::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#7F8C99;transition:transform .15s,background .15s}
-  .auth-manter input:checked + span{border-color:rgba(255,139,37,.72);background:linear-gradient(105deg,#FF7000,#C04B02)}
-  .auth-manter input:checked + span::after{transform:translateX(18px);background:#fff}
-  .auth-manter input:focus-visible + span{outline:2px solid #FF7900;outline-offset:3px}
-  .auth-caixa input,.auth-caixa input#authPassword{height:48px;padding:0 46px;border-radius:24px;text-align:center}
-  .auth-caixa input::placeholder{color:#C9D0D7;opacity:1}
-  /* E-mail preenchido: o ícone sai para o endereço da empresa caber inteiro. */
-  .auth-caixa input#authEmail:not(:placeholder-shown){padding:0 14px;letter-spacing:-.35px}
-  .auth-caixa:has(#authEmail:not(:placeholder-shown)) > svg{display:none}
-  .auth-caixa input:focus::placeholder{color:#6F7C89}
-  .auth-caixa > svg{left:17px}
-  .auth-olho{right:6px;border-radius:50%}
-  .auth-screen:not(.is-entrada) #authEntrar{width:190px;height:46px;margin:22px auto 0;border-radius:23px}
-  .auth-card .auth-nova{margin-top:16px}
+}
+@media (min-width:721px){
+  /* A arte começa na largura da janela; o caminhão fica inteiro, logo depois do formulário. */
+  #authScreen.auth-screen:not(.hidden){display:flex;align-items:stretch;justify-content:flex-start;padding:0}
+  .auth-screen::before,.access-wait-screen::before{inset:0;background-size:max(100vw,960px) auto;background-position:0 48%}
+  .auth-screen::before{transition:opacity .35s ease}
+  #authScreen:not(.is-entrada)::before{opacity:.6}
+  #authScreen .auth-card{display:flex;flex-direction:column;justify-content:safe center;width:clamp(360px,36vw,620px);position:relative;height:100dvh;overflow-y:auto;padding:20px 22px;border-radius:0;background:linear-gradient(90deg,rgba(2,5,11,.94) 0%,rgba(2,5,11,.82) 78%,transparent 100%)}
+
+  /* 1. Entrada: cresce com a altura da janela. */
+  .is-entrada .auth-marca{gap:clamp(16px,3.6dvh,34px);margin:0 0 clamp(36px,9dvh,90px);padding:0}
+  .is-entrada .auth-marca img{width:clamp(88px,20dvh,176px);height:clamp(88px,20dvh,176px)}
+  .is-entrada .auth-marca b{font-size:clamp(36px,3.4vw,58px);letter-spacing:-1.2px}
+  .is-entrada .auth-marca small{margin-top:12px;font-size:clamp(12px,1vw,16px);letter-spacing:6px;text-indent:6px}
+  .is-entrada .auth-card .auth-abre-email,.is-entrada .auth-card .google-btn{width:min(100%,clamp(300px,26vw,420px));height:clamp(50px,9dvh,64px);border-radius:32px;font-size:18px}
+  .is-entrada .auth-card .google-btn:hover{border-color:#E8EAED;background:#E8EAED}
+  .is-entrada #authMsg{width:min(100%,clamp(300px,26vw,420px))}
+
+  /* 2. E-mail e senha, deitado: círculo ao lado do título e a chave ao lado do
+     Entrar. O Voltar fica no alto e o selo da Cloudflare no rodapé. */
+  #authScreen:not(.is-entrada) .auth-card{display:grid;grid-template-columns:auto 1fr;align-content:safe center;justify-content:center;column-gap:18px;padding:64px clamp(22px,3vw,56px) 60px}
+  #authScreen:not(.is-entrada) .auth-voltar{position:absolute;top:20px;left:22px;margin:0}
+  .auth-voltar:hover{color:#FF8A24}
+  .auth-voltar:focus-visible{outline:2px solid #FF7900;border-radius:10px}
+  #authScreen:not(.is-entrada) .auth-avatar{grid-row:1/3;width:clamp(64px,13dvh,100px);height:clamp(64px,13dvh,100px);margin:0;box-shadow:none}
+  .auth-avatar svg{width:54%;height:54%}
+  #authScreen:not(.is-entrada) h1{position:static;align-self:end;width:auto;height:auto;margin:0;overflow:visible;clip-path:none;white-space:normal;font-size:clamp(23px,2vw,34px)}
+  #authScreen:not(.is-entrada) .auth-sub{display:block;margin:5px 0 0;font-size:clamp(14px,1.1vw,18px);line-height:1.35}
+  #authScreen:not(.is-entrada) #loginForm{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:22px;width:100%;margin:clamp(20px,5dvh,46px) 0 0}
+  #loginForm > .msg,#loginForm > .auth-campo,#loginForm > .auth-captcha,#loginForm > .auth-nova{grid-column:1/-1}
+  .auth-campo{margin-bottom:clamp(12px,2.6dvh,22px)}
+  .auth-caixa input,.auth-caixa input#authPassword,.auth-caixa input#authEmail:not(:placeholder-shown){height:clamp(48px,9dvh,62px);padding:0 56px 0 54px;border-radius:32px;font-size:17px;letter-spacing:0;text-align:left}
+  .auth-caixa input#authEmail,.auth-caixa input#authEmail:not(:placeholder-shown){padding-right:18px}
+  .auth-caixa:has(#authEmail:not(:placeholder-shown)) > svg{display:block}
+  .auth-caixa > svg{left:21px;width:20px;height:20px}
+  .auth-olho{top:50%;right:10px;transform:translateY(-50%)}
+  .auth-screen:not(.is-entrada) .auth-manter{order:0;align-self:center;margin:0;padding:0 0 0 6px}
+  .auth-screen:not(.is-entrada) #authEntrar{width:100%;height:clamp(48px,9dvh,62px);margin:0;border-radius:32px;font-size:18px}
+  .auth-card .auth-nova{margin-top:clamp(12px,3dvh,26px)}
+  #authScreen:not(.is-entrada) .auth-seguro{position:absolute;left:0;right:0;bottom:22px;margin:0;padding:0}
+}
+/* Janela mais alta que a arte: as pontas dela somem no fundo. */
+@media (min-width:721px) and (max-aspect-ratio:3/2){
+  .auth-screen::before,.access-wait-screen::before{inset:auto 0 auto 0;top:50%;height:max(66.6vw,640px);margin-top:calc(max(66.6vw,640px) / -2);-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 74%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 74%,transparent 100%)}
 }
 @media (prefers-reduced-motion:reduce){.auth-screen::before{transition:none!important}}
 #authScreen.hidden{display:none}
-/* Janela estreita: a cabine chega perto do formulário, então o painel fecha mais. */
-@media (min-width:721px) and (max-width:1180px){
-  #authScreen .auth-card{background:linear-gradient(90deg,#02050B 0%,rgba(2,5,11,.96) 84%,transparent 100%)}
-}
-
 /* Abertura de quem já está logado: a logo no lugar do login. Ela só aparece
    se demorar um pouco; abrindo rápido, fica só o fundo escuro. */
 .app-abrindo{display:none}
