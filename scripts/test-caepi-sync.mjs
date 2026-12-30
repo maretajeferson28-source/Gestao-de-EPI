@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import fs from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { extractGzip, parseDelimitedRecords, toIsoDate, buildCsv, estimateImportBudget, validateApprovedHash, postgresEnvironment } from './sync-caepi-to-supabase.mjs';
+import { extractGzip, parseDelimitedRecords, toIsoDate, buildCsv, estimateImportBudget, validateApprovedHash, postgresEnvironment, lerBaseAtual, validarVariacao, aplicarDiario, registrarFalha } from './sync-caepi-to-supabase.mjs';
 
 const header = ['NR Registro CA','DATA DE VALIDADE','SITUACAO','RAZAO SOCIAL','EQUIPAMENTO','DESCRICAO EQUIPAMENTO'];
 const row = ['39707','29/10/2026','VÁLIDO','Fabricante Teste','MACACÃO','Descrição de teste'];
@@ -114,7 +116,7 @@ test('CLI bloqueia carga sem liberação, destino antigo e arquivo local em modo
     { SUPABASE_DB_URL:'postgresql://postgres:senha@db.railway.internal:5432/postgres', CAEPI_SYNC_ENABLED:'true', CAEPI_ARCHIVE_PATH:'arquivo.bin', expected:/somente em validação/ }
   ];
   for (const {expected,...config} of cases) {
-    const result=spawnSync(process.execPath,[script.pathname.replace(/^\/([A-Z]:)/i,'$1')],{
+    const result=spawnSync(process.execPath,[fileURLToPath(script)],{
       env:{...process.env,CAEPI_DRY_RUN:'0',CAEPI_ARCHIVE_PATH:'',...config},encoding:'utf8',timeout:10000
     });
     assert.equal(result.status,1);
@@ -129,4 +131,46 @@ test('workflow valida por padrão sem credencial e isola a credencial das execu�
   assert.doesNotMatch(workflow,/secrets\.SUPABASE_DB_URL/);
   assert.match(workflow,/--frozen-lockfile/);
   assert.match(workflow,/contents: read/);
+});
+
+test('modo diário: o CSV leva só as linhas novas e lista as que saíram',async()=>{
+  const outra=['43840','15/05/2029','VÁLIDO','Outro','CINTURÃO','Descrição'];
+  let hashes;
+  await build([header,row,outra],(r,texto)=>{ hashes=texto.trim().split('\n').slice(1).map((l)=>l.split(',')[1].replaceAll('"','')); });
+  const existentes=new Map([[hashes[0],'39707'],['f'.repeat(64),'999']]);
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'caepi-test-'));
+  try {
+    const file=path.join(dir,'d.csv');
+    const r=await buildCsv(csv([header,row,outra]),file,'11111111-1111-4111-8111-111111111111',{existentes});
+    assert.equal(r.prepared,2); assert.equal(r.novos,1); assert.equal(r.casSumidos,1);
+    assert.deepEqual(r.removidos,['f'.repeat(64)]);
+    const linhas=(await fs.readFile(file,'utf8')).trim().split('\n');
+    assert.equal(linhas.length,2); assert.match(linhas[1],/43840/);
+  } finally { await fs.rm(dir,{recursive:true,force:true}); }
+});
+test('modo diário: travas barram arquivo encolhido, C.A. sumindo, mudança brusca e coluna vazia',()=>{
+  const bom={antes:123912,casAntes:42492,prepared:123686,distinctCas:42723,novos:2562,removidos:2788,casSumidos:0,emptyFields:{norma:9496}};
+  assert.doesNotThrow(()=>validarVariacao(bom));
+  assert.doesNotThrow(()=>validarVariacao({...bom,novos:0,removidos:0}));
+  for (const [ruim,re] of [[{prepared:70000},/pequena/],[{distinctCas:20000},/pequena/],[{prepared:100000},/encolheu/],[{casSumidos:900},/sumiram/],[{novos:30000},/grande demais/],[{emptyFields:{situacao:9000}},/vazia/]]) {
+    assert.throws(()=>validarVariacao({...bom,...ruim}),re);
+  }
+});
+test('modo diário: SQL mexe só na diferença e termina em commit; ensaio termina em rollback',async()=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'caepi-test-'));
+  try {
+    for (const ensaio of [false,true]) {
+      let sql='',args;
+      aplicarDiario({csvPath:path.join(dir,'d.csv'),base:{id:'i',hash:'h'},built:{contentHash:'n',prepared:2,distinctCas:2,ignored:0,novos:1,removidos:['a'],originalHeaders:[]},download:{sourceBase:'b',sourceUrl:'u'},extracted:{format:'gzip'},archiveBytes:1,txtBytes:1,ensaio},(a)=>{ args=a; sql=readFileSync(a.at(-1),'utf8'); return ''; });
+      assert.doesNotMatch(sql,/__[A-Z_]+__|vacuum|truncate/i);
+      assert.match(sql.trim(),ensaio?/rollback;$/:/commit;$/);
+      assert.ok(args.includes('novos=1')&&args.includes('removidos=1'));
+    }
+  } finally { await fs.rm(dir,{recursive:true,force:true}); }
+});
+test('modo diário: lê a base ativa e registra a falha sem montar SQL com o texto',()=>{
+  const base=lerBaseAtual((a)=>a.at(-1).includes('source_hash')?'id1,hash1\n':'aa,1\nbb,2\n');
+  assert.deepEqual([base.id,base.hash,base.existentes.get('bb')],['id1','hash1','2']);
+  assert.throws(()=>lerBaseAtual(()=>''),/ativa/);
+  registrarFalha("site fora'; drop table x",(a,e)=>{ assert.ok(a.some((x)=>x.startsWith('msg=site fora'))); assert.doesNotMatch(e.input,/drop table/); });
 });

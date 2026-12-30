@@ -10,7 +10,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 RUN corepack enable && pnpm install --frozen-lockfile --prod
 COPY scripts/sync-caepi-to-supabase.mjs ./scripts/
-COPY supabase/caepi-import.sql ./supabase/
+COPY supabase/caepi-import.sql supabase/caepi-diario-aplica.sql ./supabase/
 COPY infra/railway/caepi/run.sh /usr/local/bin/caepi-run.sh
 RUN sed -i 's/\r$//' /usr/local/bin/caepi-run.sh && chmod +x /usr/local/bin/caepi-run.sh
 # Validação é o padrão da imagem: importar exige CAEPI_DRY_RUN=0 nas variáveis.

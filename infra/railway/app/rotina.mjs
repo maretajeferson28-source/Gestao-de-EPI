@@ -2,6 +2,7 @@
 // serviço avisos-cron do Railway às 7h (horário de Brasília):
 //   todo dia      -> estoque baixo (só se houver item zerado ou no mínimo)
 //   segunda-feira -> C.A. vencendo (só se houver) e resumo da semana
+//   base CAEPI parada -> avisa no 1º, no 3º e a cada 7 dias sem atualizar
 // Corpo opcional { forcar: ['estoque','cas','resumo'] } manda mesmo fora do dia
 // ou sem itens (usado no teste). Só aceita a chave de serviço no Authorization.
 // O aviso de Estoque segue a configuração da tela Administração > Avisos por
@@ -327,6 +328,40 @@ export async function handlePrevia(req, res, send) {
   }
 }
 
+// ---- Base CAEPI parada ----
+// O serviço caepi-sync atualiza a base de madrugada e anota em caepi_sync_log.
+// Sem registro nenhum (automação ainda não ligada), não avisa.
+export function caepiParada(log, agora = Date.now()) {
+  if (!log.length) return null;
+  const bom = log.find((l) => l.resultado !== 'falhou');
+  const desde = Date.parse((bom || log.at(-1)).em);
+  const dias = Math.floor((agora - desde) / 864e5);
+  if (!(dias === 1 || dias === 3 || (dias > 0 && dias % 7 === 0))) return null;
+  return { dias, ultima: bom ? bom.em : null, motivo: log[0].resultado === 'falhou' ? log[0].mensagem || '' : 'A atualização da madrugada não rodou.' };
+}
+
+function emailCaepi(p) {
+  const quando = p.ultima ? new Date(p.ultima).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : 'antes da automação';
+  const dias = `${num(p.dias)} dia${p.dias === 1 ? '' : 's'}`;
+  return {
+    assunto: `Base CAEPI sem atualizar há ${dias}`,
+    html: moldura({
+      etiqueta: 'Base CAEPI', titulo: `A base de C.A. não atualiza há ${dias}`,
+      intro: `O app continua funcionando com a última cópia boa, de <strong>${esc(quando)}</strong>. Amanhã de madrugada ele tenta de novo sozinho.`,
+      resumo: `Última cópia boa: ${quando}.`,
+      conteudo: `<div style="padding:14px 16px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;font-size:13px;line-height:1.6;color:#7c2d12"><strong>Motivo:</strong> ${esc(p.motivo)}</div>`,
+      rodape: 'Se for só o site do Ministério fora do ar, não precisa fazer nada. Se continuar por vários dias, a automação precisa ser vista.'
+    })
+  };
+}
+
+async function logCaepi() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/caepi_sync_log?select=em,resultado,mensagem&order=em.desc&limit=60`, { headers: svc() });
+    return r.ok ? await r.json() : [];
+  } catch { return []; }
+}
+
 export async function handleRotina(req, res, send) {
   const json = (status, obj) => send(res, status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, JSON.stringify(obj));
   if (!chaveOk(req)) return json(401, { erro: 'chave inválida' });
@@ -359,6 +394,8 @@ export async function handleRotina(req, res, send) {
     const res = emailResumo(d.resumo, config.resumo);
     const diaRes = res.cfg.ativo && res.cfg.dias.includes(hoje.dia) && (res.itens || !res.cfg.so_com_itens);
     if (diaRes || forcar.includes('resumo')) await manda('resumo', res, res.cfg.destinatarios.length ? res.cfg.destinatarios : [AVISO_ADMIN_EMAIL]);
+    const parada = caepiParada(await logCaepi());
+    if (parada) await manda('caepi', emailCaepi(parada));
     console.log(`[ROTINA] ${hoje.iso}: ${enviados.join(', ') || 'nada a enviar'}`);
     return json(200, { hoje: hoje.iso, enviados });
   } catch (e) {

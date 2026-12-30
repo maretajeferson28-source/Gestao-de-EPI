@@ -35,6 +35,9 @@ const MIN_DISTINCT_CA = 25000;
 
 const DB_URL = process.env.SUPABASE_DB_URL;
 const DRY_RUN = process.env.CAEPI_DRY_RUN === '1';
+// Modo diário (cron): atualiza só o que mudou, sem hash aprovado à mão; no lugar
+// dele valem as travas de validarVariacao.
+const DIARIO = process.env.CAEPI_MODO === 'diario';
 
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
 const onlyDigits = (value) => String(value || '').replace(/\D+/g, '');
@@ -516,7 +519,8 @@ function checkDatabaseBudget(csvBytes, rows) {
   return budget;
 }
 
-async function buildCsv(txtBuffer, csvPath, datasetId) {
+// existentes: códigos já na base; essas linhas são contadas, mas não vão ao CSV.
+async function buildCsv(txtBuffer, csvPath, datasetId, { existentes } = {}) {
   const hasUtf8Bom = txtBuffer.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]));
   const encoding = hasUtf8Bom ? 'utf-8' : 'windows-1252';
   const text = new TextDecoder(encoding).decode(txtBuffer).replace(/^\uFEFF+/, '');
@@ -662,7 +666,7 @@ async function buildCsv(txtBuffer, csvPath, datasetId) {
         '{}'
       ].map(csvCopyCell).join(',') + '\n';
 
-      if (!stream.write(line)) await once(stream, 'drain');
+      if (!existentes?.has(recordHash) && !stream.write(line)) await once(stream, 'drain');
       prepared += 1;
       distinct.add(ca);
     }
@@ -682,6 +686,11 @@ async function buildCsv(txtBuffer, csvPath, datasetId) {
     distinctCas: distinct.size,
     originalHeaders,
     contentHash: sha256(recordHashes.sort().join('\n')),
+    ...(existentes ? {
+      novos: recordHashes.filter((h) => !existentes.has(h)).length,
+      removidos: [...existentes.keys()].filter((h) => !seenRecordHashes.has(h)),
+      casSumidos: [...new Set(existentes.values())].filter((ca) => !distinct.has(ca)).length
+    } : {}),
     validationSamples: Object.fromEntries(validationSamples)
   };
 }
@@ -728,6 +737,58 @@ function importDataset({
   );
 }
 
+function psql(args, extra = {}) {
+  return execFileSync('psql', ['-X', '-At', '-v', 'ON_ERROR_STOP=1', ...args], {
+    encoding: 'utf8', timeout: 6 * 60 * 1000, maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, ...postgresEnvironment(DB_URL) }, ...extra
+  });
+}
+
+// Código e C.A. de cada linha da base ativa (uns 9 MB; sem descrição).
+function lerBaseAtual(rodar = psql) {
+  const [id, hash] = rodar(['-F', ',', '-c', "select id, source_hash from public.caepi_datasets where status = 'active'"]).trim().split(',');
+  if (!id) throw new Error('Não há base CAEPI ativa para atualizar.');
+  const linhas = rodar(['-F', ',', '-c', `select record_hash, ca from public.caepi_records where dataset_id = '${id}'`]);
+  const existentes = new Map(linhas.split(/\r?\n/).filter(Boolean).map((l) => l.split(',')));
+  return { id, hash, existentes };
+}
+
+// No lugar da aprovação à mão: arquivo que encolhe, perde C.A. ou muda demais de
+// um dia para o outro não entra, e a base antiga continua valendo.
+function validarVariacao({ antes, casAntes, prepared, distinctCas, novos, removidos, casSumidos, emptyFields = {} }) {
+  if (prepared < MIN_ROWS || distinctCas < MIN_DISTINCT_CA) throw new Error(`Base oficial pequena demais: ${prepared} registros, ${distinctCas} C.A.`);
+  if (prepared < antes * 0.95) throw new Error(`Base oficial encolheu de ${antes} para ${prepared} registros.`);
+  if (casSumidos > casAntes * 0.01) throw new Error(`${casSumidos} C.A. sumiram da base oficial.`);
+  if (novos + removidos > antes * 0.2) throw new Error(`Mudança grande demais de uma vez: ${novos} linhas novas e ${removidos} removidas.`);
+  for (const campo of ['data_de_validade', 'situacao', 'razao_social']) {
+    if ((emptyFields[campo] || 0) > prepared * 0.02) throw new Error(`Coluna ${campo} veio vazia em ${emptyFields[campo]} linhas.`);
+  }
+}
+
+function aplicarDiario({ csvPath, base, built, download, extracted, archiveBytes, txtBytes, ensaio = false }, rodar = psql) {
+  const dir = path.dirname(csvPath), sai = path.join(dir, 'caepi-sai.csv'), sql = path.join(dir, 'caepi-diario.sql');
+  const caminho = (p) => p.replaceAll('\\', '/').replace(/'/g, "''");
+  fs.writeFileSync(sai, built.removidos.map((h) => h + '\n').join(''));
+  fs.writeFileSync(sql, fs.readFileSync(path.resolve('supabase/caepi-diario-aplica.sql'), 'utf8')
+    .replace('__SAI_PATH__', () => caminho(sai)).replace('__CSV_PATH__', () => caminho(csvPath))
+    .replace('__FIM__', ensaio ? 'rollback' : 'commit'));
+  const v = {
+    dataset_id: base.id, hash_anterior: base.hash, source_hash: built.contentHash,
+    source_type: `${download.sourceBase}-${extracted.format}`, source_url: download.sourceUrl,
+    total_rows: built.prepared, distinct_cas: built.distinctCas, ignored_rows: built.ignored,
+    archive_bytes: archiveBytes, txt_bytes: txtBytes, novos: built.novos, removidos: built.removidos.length,
+    metadata: JSON.stringify({ modo: 'diario', extracted_file: extracted.fileName, header_columns: built.originalHeaders, generated_at: new Date().toISOString() })
+  };
+  return rodar(['-q', ...Object.entries(v).flatMap(([k, x]) => ['-v', `${k}=${x}`]), '-f', sql]).trim();
+}
+
+// A falha fica registrada para o e-mail da manhã; a base antiga continua no ar.
+function registrarFalha(mensagem, rodar = psql) {
+  rodar(['-q', '-v', `msg=${String(mensagem).slice(0, 300)}`], {
+    input: "insert into public.caepi_sync_log (resultado, mensagem) values ('falhou', :'msg');\n"
+  });
+}
+
 async function main() {
   if (!DRY_RUN) {
     if (!DB_URL || process.env.CAEPI_SYNC_ENABLED !== 'true') throw new Error('Carga bloqueada: credencial e liberação explícita são obrigatórias.');
@@ -741,6 +802,7 @@ async function main() {
     )) throw new Error('Carga bloqueada: a conexão não aponta para o projeto novo esperado.');
   }
   if (process.env.CAEPI_ARCHIVE_PATH && !DRY_RUN) throw new Error('Arquivo local permitido somente em validação sem banco.');
+  if (DIARIO && DRY_RUN) console.log('[CAEPI] modo diário em validação: nada será gravado.');
   const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'caepi-'));
   const archivePath = path.join(tempDir, 'caepi-oficial.bin');
   const txtPath = path.join(tempDir, 'caepi-oficial.csv');
@@ -750,14 +812,23 @@ async function main() {
 
   try {
     // Falha cedo se o banco estiver indisponível, antes de baixar/processar 150 MB.
-    const currentHash = DRY_RUN ? '' : activeHash();
+    const base = DIARIO && !DRY_RUN ? lerBaseAtual() : null;
+    const currentHash = DRY_RUN || base ? '' : activeHash();
     console.log('[CAEPI] baixando exportação atual da consulta pública oficial...');
     let download;
     if (process.env.CAEPI_ARCHIVE_PATH) {
       await fsp.copyFile(path.resolve(process.env.CAEPI_ARCHIVE_PATH), archivePath);
       download = await validateDownloadedArchive(archivePath, 'caepi-local-validation');
     } else {
-      download = await downloadPublicCaepi(archivePath, tempDir);
+      try {
+        download = await downloadPublicCaepi(archivePath, tempDir);
+      } catch (error) {
+        if (!base) throw error;
+        // O portal oscila: no modo diário, uma segunda tentativa depois de 1 min.
+        console.warn('[CAEPI] download falhou, tentando de novo:', error.message);
+        await new Promise((ok) => setTimeout(ok, 60_000));
+        download = await downloadPublicCaepi(archivePath, tempDir);
+      }
     }
 
     const archiveBytes = download.buffer.length;
@@ -776,8 +847,17 @@ async function main() {
 
     console.log('[CAEPI] normalizando e gerando CSV UTF-8...');
     const datasetId = crypto.randomUUID();
-    const built = await buildCsv(extracted.buffer, csvPath, datasetId);
+    const built = await buildCsv(extracted.buffer, csvPath, base?.id || datasetId, { existentes: base?.existentes });
     const sourceHash = built.contentHash;
+    if (base) {
+      validarVariacao({
+        ...built, removidos: built.removidos.length,
+        antes: base.existentes.size, casAntes: new Set(base.existentes.values()).size
+      });
+      console.log(`[CAEPI] mudou: ${built.novos} linhas novas, ${built.removidos.length} removidas`);
+      console.log('[CAEPI] resultado:', aplicarDiario({ csvPath, base, built, download, extracted, archiveBytes, txtBytes }));
+      return;
+    }
     if (!DRY_RUN) validateApprovedHash(sourceHash, process.env.CAEPI_APPROVED_HASH);
     const csvBytes = (await fsp.stat(csvPath)).size;
     if (csvBytes > MAX_TXT_BYTES) throw new Error('CSV preparado acima de 256 MiB.');
@@ -846,12 +926,17 @@ async function main() {
   }
 }
 
-export { extractGzip, extractTxt, parseDelimitedRecords, toIsoDate, buildCsv, estimateImportBudget, validateApprovedHash, postgresEnvironment };
+export { extractGzip, extractTxt, parseDelimitedRecords, toIsoDate, buildCsv, estimateImportBudget, validateApprovedHash, postgresEnvironment, lerBaseAtual, validarVariacao, aplicarDiario, registrarFalha };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
-    const message = String(error.message).replaceAll(DB_URL || '\u0000', '[CONEXÃO REDIGIDA]');
+    // Erro do psql: interessa a linha do banco, não o comando inteiro.
+    const doBanco = String(error.stderr || '').split(/\r?\n/).find((l) => /ERROR|ERRO|FATAL|error:/.test(l));
+    const message = String(doBanco || error.message).replaceAll(DB_URL || '\u0000', '[CONEXÃO REDIGIDA]');
     console.error('[CAEPI] ERRO:', message);
+    if (DIARIO && !DRY_RUN && DB_URL) {
+      try { registrarFalha(message); } catch { console.error('[CAEPI] não deu para registrar a falha no banco.'); }
+    }
     process.exitCode = 1;
   }).finally(() => {
     // No container do Railway algo do navegador segurava o processo aberto

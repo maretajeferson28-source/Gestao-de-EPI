@@ -1,6 +1,7 @@
 # Operação segura do CAEPI
 
-O workflow `Sync CAEPI` é **somente manual**, sem cron. O modo padrão é
+O workflow `Sync CAEPI` do GitHub é **somente manual**, sem cron; quem atualiza
+todo dia é o Railway (ver abaixo). O modo padrão do workflow é
 `validate`: baixa, valida e prepara a fonte oficial sem credencial de banco.
 Um erro encerra a execução; não há fallback automático nem repetição de carga.
 
@@ -31,7 +32,27 @@ duplicatas exatas, mínimo de 80.000 registros e 25.000 C.A.s distintos.
 Campos ausentes são contabilizados, nunca completados por adivinhação.
 Limites: download de 64 MiB; arquivo extraído e CSV preparado de 256 MiB.
 
-## Importação no Railway (banco atual)
+## Atualização diária (automática)
+
+O serviço `caepi-sync` roda por cron no Railway (07:30 UTC, 4h30 em Brasília)
+com `CAEPI_MODO=diario`, `CAEPI_DRY_RUN=0` e `CAEPI_SYNC_ENABLED=true`:
+
+1. Baixa o arquivo oficial (duas tentativas) e faz as validações abaixo.
+2. Compara linha a linha (`record_hash`) com a base ativa.
+3. Numa transação só, apaga as linhas que saíram e grava as novas
+   (`supabase/caepi-diario-aplica.sql`). Não existe segunda cópia da base,
+   então disco e WAL quase não mexem (75 dias de mudança: 4 MB).
+4. Atualiza validade e situação dos prontuários (`caepi_atualiza_prontuarios`);
+   o Histórico registra cada troca.
+5. Anota o resultado em `caepi_sync_log` (`supabase/caepi-diario.sql`).
+
+Não usa hash aprovado: no lugar dele, `validarVariacao` recusa arquivo que
+encolheu mais de 5%, perdeu mais de 1% dos C.A., mudou mais de 20% das linhas ou
+veio com validade, situação ou fabricante em branco. Se algo falhar, a base
+anterior continua no ar e a rotina das 7h avisa por e-mail no 1º, no 3º e a cada
+7 dias parada. Para desligar: `CAEPI_SYNC_ENABLED=false` ou tirar o cron.
+
+## Importação completa no Railway (manual)
 
 Desde a migração para o Railway (15/10/2026), o banco só é alcançável pela
 rede privada do projeto. A importação roda no serviço `caepi-sync`
