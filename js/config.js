@@ -223,7 +223,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-fila]')) {
     const filaScript = document.createElement('script');
-    filaScript.src = 'js/fila.js?v=20261230-6';
+    filaScript.src = 'js/fila.js?v=20261230-7';
     filaScript.dataset.fila = 'true';
     document.body.appendChild(filaScript);
   }

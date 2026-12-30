@@ -943,3 +943,22 @@
   .fl-qtd{flex:none;color:#fff;font-size:15px;font-weight:800}
   .fl-ok{flex:none;width:20px;height:20px;color:#3BE07F}
 }
+/* Fila: título, nome da pessoa e botões ficam parados; só os itens rolam.
+   Com muita gente na fila, a lista de cartões também rola. */
+@media(max-width:720px) and (min-height:560px){
+  .main:has(> .content > .page[data-page-content="fila"].active){display:flex;flex-direction:column;height:100dvh;min-height:0;overflow:hidden}
+  .main:has(> .content > .page[data-page-content="fila"].active) .topbar{flex:none}
+  .main > .content:has(> .page[data-page-content="fila"].active){flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
+  .page[data-page-content="fila"].active{flex:1;display:flex;flex-direction:column;min-height:0}
+  .page[data-page-content="fila"].active>*{flex:none}
+  .page[data-page-content="fila"].active>#filaLista{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow-y:auto;scrollbar-width:none}
+  #filaLista::-webkit-scrollbar,.fl-itens::-webkit-scrollbar{display:none}
+  .fila-card.fl-card{flex:none;margin:0}
+  .fl-card.is-aberto{flex:0 1 auto;display:flex;flex-direction:column;max-height:100%;min-height:min(100%,calc(140px + min(var(--itens)*62px,210px)))}
+  .fl-card.is-aberto .fl-cab{flex:none}
+  .fl-card.is-aberto .fl-corpo{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+  .fl-corpo>*{flex:none}
+  .fila-card .fl-itens{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+  .fl-itens>.fl-item{flex:none}
+  .fl-itens.tem-mais{-webkit-mask-image:linear-gradient(#000 calc(100% - 56px),rgba(0,0,0,.12));mask-image:linear-gradient(#000 calc(100% - 56px),rgba(0,0,0,.12))}
+}

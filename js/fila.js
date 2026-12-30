@@ -240,7 +240,7 @@
       const atrasada = String(p.data_prevista) < hoje();
       const ehHoje = String(p.data_prevista) === hoje();
       const abertoAqui = expandida === p.id;
-      return `<article class="fila-card fl-card${abertoAqui ? ' is-aberto' : ''}">
+      return `<article class="fila-card fl-card${abertoAqui ? ' is-aberto' : ''}" style="--itens:${itens.length}">
         <button type="button" class="fl-cab" data-expandir="${esc(p.id)}" aria-expanded="${abertoAqui}">
           <span class="fl-rosto" data-fl-rosto="${esc(p.colaborador_id)}"><i data-lucide="user"></i></span>
           <span class="fl-quem"><strong>${esc(p.colaboradores?.nome || 'Colaborador')}</strong>
@@ -260,6 +260,13 @@
     icons();
     pintarRostos(box);
     if (expandida) pintarFotos(box.querySelector('.fl-card.is-aberto') || document.createElement('div'));
+    marcarMais();
+  }
+
+  // Esmaece o fim da lista enquanto houver item escondido embaixo.
+  function marcarMais() {
+    const ul = $('filaLista').querySelector('.fl-card.is-aberto .fl-itens');
+    ul?.classList.toggle('tem-mais', ul.scrollHeight - ul.clientHeight - ul.scrollTop > 4);
   }
 
   // Abre um cartão e fecha o que estava aberto; tocar de novo fecha.
@@ -272,6 +279,7 @@
       card.querySelector('.fl-corpo').hidden = !abre;
       if (abre) { pintarFotos(card); card.scrollIntoView({ block: 'nearest' }); }
     });
+    marcarMais();
   }
 
   async function cancelar(id) {
@@ -390,6 +398,8 @@
       const can = e.target.closest('[data-cancelar]'); if (can) return cancelar(can.dataset.cancelar);
       const cab = e.target.closest('[data-expandir]'); if (cab) expandir(cab.dataset.expandir);
     });
+    $('filaLista').addEventListener('scroll', marcarMais, { capture: true, passive: true });
+    window.addEventListener('resize', marcarMais);
     $('filaTelaFechar').addEventListener('click', fecharEntrega);
     $('filaFacial').addEventListener('click', () => validar('face'));
     $('filaAssinatura').addEventListener('click', () => validar('assinatura'));
