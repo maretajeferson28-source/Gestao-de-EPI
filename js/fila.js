@@ -34,10 +34,19 @@
   }
 
   // ---- Sininho de notificações (ao lado do Sincronizar) ----
-  // Por enquanto avisa as entregas programadas na fila. "Novas" = criadas
+  // Um aviso por acontecimento, do mais novo para o mais velho: entrega
+  // esperando na fila, entrega feita e termo assinado (os dois últimos, por
+  // DIAS_AVISO dias). Cada tipo tem o seu ícone em TIPOS. "Novas" = criadas
   // depois da última vez que o sininho foi aberto neste aparelho.
   const VISTO = 'epi-notif-visto';
+  const DIAS_AVISO = 7;
+  const TIPOS = {
+    fila: { icone: 'list-checks', nome: 'Na fila' },
+    entrega: { icone: 'package', nome: 'Entregue' },
+    termo: { icone: 'user', nome: 'Termo assinado' }
+  };
   let notifs = [];
+  const ehNova = (n, visto) => !n.meu && Date.parse(n.quando) > visto;
   const lerVisto = () => { try { return Number(localStorage.getItem(VISTO)) || 0; } catch (_) { return 0; } };
   const gravarVisto = () => { try { localStorage.setItem(VISTO, String(Date.now())); } catch (_) { /* sem armazenamento */ } };
   const haQuanto = (iso) => {
@@ -70,7 +79,7 @@
 
   function renderSino() {
     const visto = lerVisto();
-    const novos = notifs.filter((n) => Date.parse(n.created_at) > visto).length;
+    const novos = notifs.filter((n) => ehNova(n, visto)).length;
     document.querySelectorAll('.notif-badge').forEach((b) => { b.textContent = novos > 99 ? '99+' : String(novos); b.hidden = !novos; });
     document.querySelectorAll('[data-notif-btn]').forEach((b) => b.classList.toggle('tem-novo', !!novos));
   }
@@ -84,19 +93,18 @@
   function alternarPainel(botao) {
     if (!painel.hidden) return fecharPainel();
     const visto = lerVisto();
+    const novas = notifs.filter((n) => ehNova(n, visto)).length;
     painel.innerHTML = `
-      <div class="notif-topo"><strong>Notificações</strong><span>${notifs.length ? `${notifs.length} na fila` : ''}</span></div>
+      <div class="notif-topo"><i data-lucide="bell"></i><strong>Notificações</strong>${novas ? `<span>${novas} ${novas === 1 ? 'nova' : 'novas'}</span>` : ''}</div>
       ${notifs.length ? `<ul class="notif-lista">${notifs.map((n) => {
-        const itens = (n.entregas_programadas_itens || []).reduce((a, i) => a + Number(i.quantidade || 0), 0);
-        const novo = Date.parse(n.created_at) > visto;
-        return `<li><button type="button" data-notif-abrir class="${novo ? 'is-novo' : ''}">
-          <span class="notif-icone"><i data-lucide="calendar-clock"></i></span>
-          <span class="notif-texto">Entrega programada para <strong>${esc(n.colaboradores?.nome || 'colaborador')}</strong>
-            <small>${fmt(itens)} ${itens === 1 ? 'item' : 'itens'} · para ${dataBR(n.data_prevista)} · ${haQuanto(n.created_at)}</small></span>
+        const novo = ehNova(n, visto);
+        return `<li><button type="button" data-notif-abrir="${n.tipo}" class="is-${n.tipo}${novo ? ' is-novo' : ''}">
+          <span class="notif-icone"><i data-lucide="${TIPOS[n.tipo].icone}"></i></span>
+          <span class="notif-texto"><strong>${esc(n.nome || 'Colaborador')}</strong>
+            <small>${[TIPOS[n.tipo].nome, n.detalhe, haQuanto(n.quando)].filter(Boolean).map(esc).join(' · ')}</small></span>
           ${novo ? '<span class="notif-ponto" aria-label="Nova"></span>' : ''}
         </button></li>`;
-      }).join('')}</ul>` : '<p class="notif-vazio">Nenhuma novidade por aqui.</p>'}
-      <button type="button" class="notif-rodape" data-notif-abrir>Abrir fila de entregas</button>`;
+      }).join('')}</ul>` : '<div class="notif-vazio"><span><i data-lucide="check"></i></span><strong>Tudo em dia</strong><small>Nenhuma notificação por aqui.</small></div>'}`;
     painel.hidden = false;
     icons();
     const r = botao.getBoundingClientRect();
@@ -110,9 +118,14 @@
   // O sininho do Dashboard (js/dash-hero.js) abre o mesmo painel, ancorado nele.
   window.epiAlternarNotificacoes = (botao) => { if (isAdmin()) alternarPainel(botao); };
   painel.addEventListener('click', (e) => {
-    if (!e.target.closest('[data-notif-abrir]')) return;
+    const tipo = e.target.closest('[data-notif-abrir]')?.dataset.notifAbrir;
+    if (!tipo) return;
     fecharPainel();
-    document.querySelector('.nav [data-page="fila"]')?.click();
+    const celular = window.innerWidth <= 720;
+    // No celular não há Movimentações nem Colaboradores: vai para o Início e para o Termo.
+    if (tipo === 'termo' && celular) { window.EPI_TERMO_CAPTURA?.abrir(); return; }
+    const pagina = { fila: 'fila', entrega: celular ? 'inicio' : 'movimentacoes', termo: 'colaboradores' }[tipo];
+    document.querySelector(`.nav [data-page="${pagina}"]`)?.click();
   });
   document.addEventListener('click', (e) => { if (!painel.hidden && !painel.contains(e.target)) fecharPainel(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharPainel(); });
@@ -120,14 +133,45 @@
   async function contar() {
     if (!isAdmin() || !db() || !navigator.onLine) return;
     montarSino();
-    const { data, error } = await db().from('entregas_programadas')
-      .select('id,created_at,data_prevista,colaboradores(nome),entregas_programadas_itens(quantidade)')
-      .eq('status', 'programada')
-      .order('created_at', { ascending: false })
-      .limit(30);
-    if (error) return;
-    notifs = data || [];
-    marcarBadge(notifs.length);
+    const desde = new Date(Date.now() - DIAS_AVISO * 864e5).toISOString();
+    const [f, m, t] = await Promise.all([
+      db().from('entregas_programadas')
+        .select('id,created_at,data_prevista,colaboradores(nome),entregas_programadas_itens(quantidade)')
+        .eq('status', 'programada').order('created_at', { ascending: false }).limit(30),
+      // Só o que foi entregue por este app: as importações não são acontecimento.
+      db().from('movimentacoes_epi')
+        .select('id,created_at,colaborador_id,colaborador_nome_informado,quantidade,responsavel,programacao_id')
+        .in('origem', ['Site Gestão EPI', 'Fila de entregas']).gte('created_at', desde)
+        .order('created_at', { ascending: false }).limit(200),
+      db().from('termos_epi')
+        .select('id,assinado_em,created_by_email,colaborador_id')
+        .not('assinatura_path', 'is', null).gte('assinado_em', desde)
+        .order('assinado_em', { ascending: false }).limit(30)
+    ]);
+    if (f.error) return;
+    const qtdItens = (n) => `${fmt(n)} ${n === 1 ? 'item' : 'itens'}`;
+    const eu = (document.getElementById('sideUserName')?.textContent || '').trim();
+    let email = '';
+    try { email = (await db().auth.getSession()).data.session?.user?.email || ''; } catch (_) { /* sem sessão */ }
+    // Uma entrega grava uma linha por item: junta as da mesma programação ou do
+    // mesmo colaborador no mesmo minuto.
+    const feitas = new Map();
+    for (const x of m.data || []) {
+      const k = x.programacao_id || `${x.colaborador_id || x.colaborador_nome_informado}|${x.created_at.slice(0, 16)}`;
+      const e = feitas.get(k) || { tipo: 'entrega', quando: x.created_at, nome: x.colaborador_nome_informado, total: 0, meu: !!eu && x.responsavel === eu };
+      e.total += Number(x.quantidade) || 0;
+      feitas.set(k, e);
+    }
+    const nomeDe = (id) => colabs().find((c) => c.id === id)?.nome || '';
+    notifs = [
+      ...(f.data || []).map((n) => ({
+        tipo: 'fila', quando: n.created_at, nome: n.colaboradores?.nome,
+        detalhe: `${qtdItens((n.entregas_programadas_itens || []).reduce((a, i) => a + Number(i.quantidade || 0), 0))} · ${dataBR(n.data_prevista).slice(0, 5)}`
+      })),
+      ...[...feitas.values()].map((e) => ({ ...e, detalhe: qtdItens(e.total) })),
+      ...(t.data || []).map((x) => ({ tipo: 'termo', quando: x.assinado_em, nome: nomeDe(x.colaborador_id), meu: !!email && x.created_by_email === email }))
+    ].sort((a, b) => Date.parse(b.quando) - Date.parse(a.quando)).slice(0, 30);
+    marcarBadge((f.data || []).length);
     renderSino();
   }
 

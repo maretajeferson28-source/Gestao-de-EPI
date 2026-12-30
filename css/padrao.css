@@ -5679,3 +5679,38 @@ html.pdin-on,html.pdin-on body{overflow:hidden!important}
 .pdin-semsetor span{margin-left:auto;color:#FF9A3C;font-weight:600}
 .pdin-semsetor:hover{border-color:rgba(255,121,0,.45);color:#DDE3E9}
 .pdin-pos sup{font-size:8px;margin-left:1px;vertical-align:super}
+
+/* =====================================================================
+   Janela de notificações do sino (js/fila.js): celular e computador.
+   Vence o visual antigo que está no style.css.
+   ===================================================================== */
+.notif-painel{
+  width:360px;padding:0;overflow:hidden auto;border:1px solid #1E2730;border-radius:18px;color:#F5F6F8;
+  background:radial-gradient(ellipse at 100% 0%,rgba(70,87,105,.22),transparent 46%),linear-gradient(180deg,#0D131A,#080C11);
+  box-shadow:0 22px 48px rgba(0,0,0,.65);scrollbar-width:none
+}
+.notif-painel::-webkit-scrollbar{display:none}
+.notif-topo{display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:0 16px;padding:16px 0 13px;border-bottom:1px solid #1E2730}
+.notif-topo > svg{width:18px;height:18px;flex:0 0 18px;color:#FF7A1A}
+.notif-topo strong{font-size:16px;font-weight:700;color:#F5F6F8}
+.notif-topo span{margin-left:auto;color:#8E97A2;font-size:12px;font-weight:500}
+/* Lista enxuta: linha fina entre os avisos; o novo só ganha a bolinha e o nome mais claro */
+.notif-lista{display:block;padding:4px 16px 8px}
+.notif-lista li + li{border-top:1px solid #161D25}
+.notif-lista button{grid-template-columns:20px minmax(0,1fr) 7px;gap:13px;min-height:54px;padding:9px 0;border:0;border-radius:0;background:none;color:#8E97A2}
+.notif-lista button:hover{background:none}
+.notif-lista button:hover strong{color:#fff}
+.notif-icone{width:20px;height:20px;border:0;border-radius:0;background:none;color:#8E97A2}
+.notif-icone svg{width:19px;height:19px;stroke-width:1.8}
+.notif-texto{min-width:0}
+.notif-texto strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600;color:#C9CFD6}
+.notif-texto small{margin-top:2px;font-size:12px;color:#8E97A2}
+.notif-lista .is-novo .notif-icone{color:#FF7A1A}
+.notif-lista .is-novo .notif-texto strong{color:#F5F6F8}
+.notif-ponto{width:7px;height:7px;background:#FF6B00}
+.notif-vazio{display:grid;justify-items:center;gap:4px;padding:26px 16px 28px;text-align:center}
+.notif-vazio span{display:grid;place-items:center;width:44px;height:44px;margin-bottom:8px;border-radius:50%;background:rgba(27,214,106,.1);color:#1BD66A}
+.notif-vazio span svg{width:22px;height:22px}
+.notif-vazio strong{font-size:15px;font-weight:700;color:#F5F6F8}
+.notif-vazio small{font-size:13px;color:#A7AFB9}
+@media (max-width:720px){.notif-painel{width:auto;max-width:none}}
