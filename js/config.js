@@ -174,7 +174,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-historico-alt]')) {
     const historicoAltScript = document.createElement('script');
-    historicoAltScript.src = 'js/historico.js?v=20261211-2';
+    historicoAltScript.src = 'js/historico.js?v=20261230-1';
     historicoAltScript.dataset.historicoAlt = 'true';
     document.body.appendChild(historicoAltScript);
   }
@@ -202,7 +202,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-precos]')) {
     const precosScript = document.createElement('script');
-    precosScript.src = 'js/precos.js?v=20261230-1';
+    precosScript.src = 'js/precos.js?v=20261230-2';
     precosScript.dataset.precos = 'true';
     document.body.appendChild(precosScript);
   }
@@ -223,7 +223,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-fila]')) {
     const filaScript = document.createElement('script');
-    filaScript.src = 'js/fila.js?v=20261230-3';
+    filaScript.src = 'js/fila.js?v=20261230-4';
     filaScript.dataset.fila = 'true';
     document.body.appendChild(filaScript);
   }

@@ -18,7 +18,7 @@
 
   let eventos = new Map();
   async function carregar() {
-    const { data, error } = await db().from('epi_precos_eventos').select('epi_id,chave,preco,desde,created_at');
+    const { data, error } = await db().from('epi_precos_eventos').select('epi_id,chave,preco,desde,origem,documento,created_at');
     if (error) return console.warn('[Preços]', error.message);
     const m = new Map();
     (data || []).forEach((e) => { const k = e.epi_id + '|' + e.chave; if (!m.has(k)) m.set(k, []); m.get(k).push(e); });
@@ -37,6 +37,23 @@
     if (t.length < 2 || Number(t.at(-1).preco) !== numero(v.preco)) return '';
     const todos = t.map((e) => `${e.desde ? 'Desde ' + br(e.desde) : 'Antes'}: ${dinheiro(e.preco)}`).join('\n');
     return `<small class="preco-antes" title="${esc(todos)}">Era ${esc(dinheiro(t.at(-2).preco))} até ${esc(br(t.at(-1).desde))}</small>`;
+  }
+
+  // Linha do histórico (epi_variantes) em que o preço mudou: de quanto para
+  // quanto e de onde veio. Edição à mão grava um evento 'cadastro' na mesma hora.
+  const codigoRotulo = (r) => String(r || '').replace(/C\.A\. (CI-)/i, '$1');
+  function troca(l) {
+    if (l?.tabela !== 'epi_variantes' || l.acao !== 'editou' || numero(l.depois?.preco) == null) return null;
+    const v = lista().find((x) => x.id === l.registro), de = numero(l.antes?.preco), para = Number(l.depois.preco);
+    const evs = v ? eventos.get(v.epi_id + '|' + chave(v.ca)) || [] : [];
+    const mao = evs.some((e) => e.origem === 'cadastro' && e.desde && Math.abs(Date.parse(e.created_at) - Date.parse(l.em)) < 15000);
+    const compra = mao ? null : evs.filter((e) => e.origem !== 'cadastro' && Number(e.preco) === para && Date.parse(e.created_at) <= Date.parse(l.em) + 15000).at(-1);
+    return {
+      epi: v?.epi_id || null, ca: v?.ca || '', nome: codigoRotulo(l.rotulo), auto: !!compra,
+      valores: `${de == null ? 'sem preço' : dinheiro(de)} → ${dinheiro(para)}`,
+      verbo: de == null ? 'cadastrado' : para > de ? 'subiu' : 'baixou',
+      origem: !compra ? '' : compra.origem === 'nota' ? `pela nota ${compra.documento || ''}`.trim() : 'pela entrada sem nota'
+    };
   }
 
   let timer = null;
@@ -59,10 +76,11 @@
     if (!mudou.length) return;
     avisar(mudou);
     if (typeof loadAll === 'function') await loadAll(false);
+    window.dispatchEvent(new CustomEvent('epi:preco-mudou'));
   }
 
   window.addEventListener('epi:stock-changed', () => { conferir().catch((e) => console.warn('[Preços]', e)); });
   window.addEventListener('epi:data-loaded', () => { carregar().catch(() => {}); });
-  window.EPI_PRECOS = { linha, trocas, conferir, carregar };
+  window.EPI_PRECOS = { linha, trocas, troca, conferir, carregar };
   if (lista().length) carregar().catch(() => {});
 })();

@@ -27,7 +27,7 @@
     quantidade_estoque: 'Qtd. no estoque', ca_detectado: 'C.A. vinculado', estoque_minimo: 'Estoque mínimo', data_validade: 'Validade',
     data_prevista: 'Data prevista', colaborador_nome_informado: 'Colaborador (nome)', epi_nome_original: 'EPI (nome)', ativo: 'Ativo',
     admin: 'Administrador', perfil_id: 'Perfil', observacao: 'Observação', observacoes: 'Observações', funcao: 'Função', data_admissao: 'Admissão',
-    descricao: 'Descrição', preco: 'Preço', fabricante: 'Fabricante', fornecedor: 'Fornecedor', responsavel: 'Responsável', numero: 'Número'
+    descricao: 'Descrição', preco: 'Preço', preco_unitario: 'Preço unitário', preco_estimado: 'Preço estimado', fabricante: 'Fabricante', fornecedor: 'Fornecedor', responsavel: 'Responsável', numero: 'Número'
   };
   const OCULTOS = new Set(['id', 'created_by', 'created_by_email', 'origem_registro_id', 'imagem_path', 'selfie_path', 'assinatura_path',
     'validacao_selfie_path', 'validacao_assinatura_path', 'assinatura_responsavel_path', 'assinatura_motorista_path', 'boletim_path', 'xml_original', 'texto']);
@@ -37,8 +37,9 @@
   const filtro = { busca: '', tabela: '', acao: '', periodo: '30' };
 
   const nomeCampo = (k) => CAMPOS[k] || (k.charAt(0).toUpperCase() + k.slice(1)).replace(/_/g, ' ');
-  function valor(v) {
+  function valor(v, k) {
     if (v === null || v === undefined || v === '') return '<span class="hst-vazio">vazio</span>';
+    if (/^preco/.test(k || '') && !isNaN(v) && typeof v !== 'boolean') return esc(Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
     if (v === true) return 'sim';
     if (v === false) return 'não';
     if (typeof v === 'object') return `<code>${esc(JSON.stringify(v)).slice(0, 300)}</code>`;
@@ -67,7 +68,7 @@
     raiz.innerHTML = `
       <div class="hst-barra">
         <label class="hst-busca"><i data-lucide="search"></i><input type="search" data-hst-busca placeholder="Buscar por item ou pessoa" autocomplete="off"></label>
-        <select data-hst-tabela aria-label="Cadastro"><option value="">Todos os cadastros</option>${Object.entries(TABELAS).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select>
+        <select data-hst-tabela aria-label="Cadastro"><option value="">Todos os cadastros</option><option value="preco">Preço alterado</option>${Object.entries(TABELAS).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select>
         <div class="avm-seg hst-seg" role="radiogroup" aria-label="O que foi feito">
           ${[['', 'Tudo'], ['incluiu', 'Incluiu'], ['editou', 'Editou'], ['apagou', 'Apagou']].map(([v, n]) => `<button type="button" role="radio" data-hst-acao="${v}" aria-checked="${filtro.acao === v}">${n}</button>`).join('')}
         </div>
@@ -99,7 +100,8 @@
 
   function query() {
     let q = db().from('historico_alteracoes').select('id,em,tabela,registro,rotulo,acao,usuario_email,antes,depois').order('em', { ascending: false }).order('id', { ascending: false });
-    if (filtro.tabela) q = q.eq('tabela', filtro.tabela);
+    if (filtro.tabela === 'preco') q = q.eq('tabela', 'epi_variantes').eq('acao', 'editou').not('depois->>preco', 'is', null);
+    else if (filtro.tabela) q = q.eq('tabela', filtro.tabela);
     if (filtro.acao) q = q.eq('acao', filtro.acao);
     if (filtro.periodo) q = q.gte('em', new Date(Date.now() - Number(filtro.periodo) * 864e5).toISOString());
     if (filtro.busca) {
@@ -135,12 +137,12 @@
     if (l.acao === 'editou') {
       const ks = Object.keys(l.depois || {}).filter((k) => !OCULTOS.has(k));
       if (!ks.length) return '<p class="hst-msg">Só campos internos mudaram.</p>';
-      return `<table class="hst-dif"><thead><tr><th>Campo</th><th>Antes</th><th>Depois</th></tr></thead><tbody>${ks.map((k) => `<tr><td>${esc(nomeCampo(k))}</td><td class="is-antes">${valor(l.antes?.[k])}</td><td class="is-depois">${valor(l.depois?.[k])}</td></tr>`).join('')}</tbody></table>`;
+      return `<table class="hst-dif"><thead><tr><th>Campo</th><th>Antes</th><th>Depois</th></tr></thead><tbody>${ks.map((k) => `<tr><td>${esc(nomeCampo(k))}</td><td class="is-antes">${valor(l.antes?.[k], k)}</td><td class="is-depois">${valor(l.depois?.[k], k)}</td></tr>`).join('')}</tbody></table>`;
     }
     const d = (l.acao === 'apagou' ? l.antes : l.depois) || {};
     const ks = Object.keys(d).filter((k) => !OCULTOS.has(k) && d[k] !== null && d[k] !== '' && !(typeof d[k] === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(d[k])));
     if (!ks.length) return '<p class="hst-msg">Sem outros dados.</p>';
-    return `<table class="hst-dif hst-dif--um"><tbody>${ks.map((k) => `<tr><td>${esc(nomeCampo(k))}</td><td>${valor(d[k])}</td></tr>`).join('')}</tbody></table>`;
+    return `<table class="hst-dif hst-dif--um"><tbody>${ks.map((k) => `<tr><td>${esc(nomeCampo(k))}</td><td>${valor(d[k], k)}</td></tr>`).join('')}</tbody></table>`;
   }
 
   function desenhar() {
@@ -156,10 +158,13 @@
       const d = dia(x.em);
       if (d !== diaAtual) { html += `${diaAtual ? '</ul>' : ''}<h4 class="hst-dia">${esc(d)}</h4><ul class="hst-grupo">`; diaAtual = d; }
       const [ic, verbo] = ACOES[x.acao] || ['dot', x.acao];
-      html += `<li class="hst-item hst-item--${x.acao}">
+      const p = window.EPI_PRECOS?.troca(x);
+      html += `<li class="hst-item hst-item--${x.acao}${p ? ' hst-item--preco' : ''}">
         <button type="button" class="hst-linha" data-hst-abre aria-expanded="false">
-          <span class="hst-ic" aria-hidden="true"><i data-lucide="${ic}"></i></span>
-          <span class="hst-txt"><b>${esc(pessoa(x))}</b> ${verbo} <span class="hst-tab">${esc(TABELAS[x.tabela] || x.tabela)}</span> <span class="hst-rot">${esc(x.rotulo || '')}</span></span>
+          <span class="hst-ic" aria-hidden="true"><i data-lucide="${p ? 'banknote' : ic}"></i></span>
+          <span class="hst-txt">${p
+            ? `<span class="hst-tab">Preço ${p.verbo}</span> <span class="hst-rot">${esc(p.nome)}</span> <b class="hst-preco">${esc(p.valores)}</b> <span class="hst-origem">${esc(p.origem ? `${p.origem}${pessoa(x) === 'Sistema' ? '' : ' · ' + pessoa(x)}` : pessoa(x))}</span>`
+            : `<b>${esc(pessoa(x))}</b> ${verbo} <span class="hst-tab">${esc(TABELAS[x.tabela] || x.tabela)}</span> <span class="hst-rot">${esc(x.rotulo || '')}</span>`}</span>
           <time class="hst-hora">${hora(x.em)}</time>
           <i data-lucide="chevron-down" class="hst-seta" aria-hidden="true"></i>
         </button>
@@ -178,6 +183,7 @@
       const { data } = await db().rpc('epi_admin_list_usuarios');
       nomes = Object.fromEntries((data || []).filter((u) => u.nome).map((u) => [String(u.email).toLowerCase(), u.nome]));
     } catch (_) { /* sem nomes, mostra o e-mail */ }
+    try { await window.EPI_PRECOS?.carregar(); } catch (_) { /* sem origem do preço */ }
     recarregar();
   }
 

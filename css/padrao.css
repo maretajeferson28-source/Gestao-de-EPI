@@ -5722,3 +5722,6 @@ html.pdin-on,html.pdin-on body{overflow:hidden!important}
 .preco-aviso strong{color:#F5F6F8;font-size:14px}
 .preco-aviso b{color:#35C96D}
 @media (max-width:720px){.preco-aviso{left:14px;right:14px;bottom:100px;max-width:none}}
+.hst-item--preco .hst-ic{color:#FF8A24;border-color:rgba(255,122,26,.35);background:rgba(255,122,26,.10)}
+.hst-txt .hst-preco{margin:0 4px;color:#FF9A4D}
+.hst-origem{color:#A9B6C3}
