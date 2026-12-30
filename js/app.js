@@ -270,7 +270,7 @@ async function loadAll(showBusy=true){
         .select('id,epi_id,ca,apelido,fabricante,cnpj,marca,referencia,descricao,data_validade,situacao,norma,caracteristicas,preco,preco_referencia,preco_promocional,comparativo_status,fornecedor,unidade,observacao,imagem_path,imagem_nome,imagem_updated_at,ativo,origem,created_at,updated_at')
         .order('created_at',{ascending:true}),
       sb.from('movimentacoes_epi')
-        .select('id,data,colaborador_id,colaborador_nome_informado,epi_id,epi_nome_original,quantidade,ca,tamanho,responsavel,observacao,origem,created_at,deposito_item_id,colaboradores(nome),epis(nome)')
+        .select('id,data,colaborador_id,colaborador_nome_informado,epi_id,epi_nome_original,quantidade,ca,tamanho,responsavel,observacao,origem,created_at,deposito_item_id,preco_unitario,preco_estimado,colaboradores(nome),epis(nome)')
         .order('data',{ascending:true})
         .order('created_at',{ascending:true})
     ]);
@@ -297,6 +297,8 @@ async function loadAll(showBusy=true){
       responsavel:r.responsavel || '—',
       observacao:r.observacao || '',
       origem:r.origem || '',
+      preco_unitario:r.preco_unitario==null?null:Number(r.preco_unitario),
+      preco_estimado:r.preco_estimado===true,
       custom:(r.origem || '').startsWith('Site Gestão EPI'),
       _order:idx
     }));
@@ -342,6 +344,12 @@ function caKey(value){
 }
 
 function movementCostInfo(movement){
+  // Preço guardado no dia da entrega: não muda quando o prontuário muda.
+  if(movement?.epi_id && movement.preco_unitario!=null){
+    const unitPrice=Number(movement.preco_unitario);
+    return {priced:true,total:(Number(movement.quantidade)||0)*unitPrice,unitPrice,variant:null};
+  }
+  // Sem preço guardado (ex.: entrega ainda na fila do aparelho): preço de hoje.
   const key=caKey(movement?.ca);
   if(!movement?.epi_id || !key) return {priced:false,total:0,unitPrice:null,variant:null};
 
@@ -2161,7 +2169,7 @@ function renderEpiVariantList(){
           <small>${esc([v.marca,v.referencia].filter(Boolean).join(' • ')||'Marca / referência não informada')}</small>
           <div class="epi-dossier-destaques">
             <div><span><i data-lucide="calendar-check" aria-hidden="true"></i>Validade do ${codeTerm(v.ca)}</span><b>${esc(dateBR(v.data_validade)||'—')}</b></div>
-            <div><span><i data-lucide="banknote" aria-hidden="true"></i>Preço</span><b>${esc(v.preco!=null&&v.preco!==''?moneyBR(v.preco):'—')}</b></div>
+            <div><span><i data-lucide="banknote" aria-hidden="true"></i>Preço</span><b>${esc(v.preco!=null&&v.preco!==''?moneyBR(v.preco):'—')}</b>${window.EPI_PRECOS?.linha(v)||''}</div>
           </div>
         </div>
       </div>

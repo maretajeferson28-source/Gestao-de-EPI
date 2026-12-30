@@ -83,7 +83,7 @@
 
   function atualizarFormItem() {
     const travado = !!itemFixo && !caDoItem;
-    ['stockEntryQtd', 'stockEntryMenos', 'stockEntryMais', 'stockEntryData', 'stockEntryObs', 'stockEntrySave'].forEach((id) => { if ($(id)) $(id).disabled = travado; });
+    ['stockEntryQtd', 'stockEntryMenos', 'stockEntryMais', 'stockEntryData', 'stockEntryPreco', 'stockEntryObs', 'stockEntrySave'].forEach((id) => { if ($(id)) $(id).disabled = travado; });
     $('stockEntryModal').classList.toggle('aguardando-ca', travado);
   }
 
@@ -109,6 +109,7 @@
     $('stockEntryQtd').value = r.quantidade;
     $('stockEntryMotivo').value = r.motivo;
     $('stockEntryData').value = String(r.data || '').slice(0, 10);
+    $('stockEntryPreco').value = r.preco_unitario ?? '';
     $('stockEntryObs').value = r.observacao || '';
     $('stockEntrySave').innerHTML = '<i data-lucide="save" aria-hidden="true"></i>Salvar alteração';
     $('stockEntryCancel').textContent = 'Cancelar edição';
@@ -144,6 +145,7 @@
       fillCaOptions();
       $('stockEntryCa').value = varId;
       $('stockEntryQtd').value = '';
+      $('stockEntryPreco').value = '';
       $('stockEntryObs').value = '';
       $('stockEntryMotivo').value = 'saldo_inicial';
       $('stockEntryData').value = today();
@@ -159,6 +161,7 @@
   function resetItemFields() {
     $('stockEntryEpi').value = itemFixo ? itemFixo.nome : '';
     $('stockEntryQtd').value = '';
+    $('stockEntryPreco').value = '';
     $('stockEntryObs').value = '';
     fillCaOptions();
   }
@@ -259,7 +262,7 @@
     const client = db();
     if (!box || !client) return;
     let query = client.from('estoque_entradas_manuais')
-      .select('id,epi_id,variante_id,quantidade,motivo,data,ca,observacao,epis(nome)')
+      .select('id,epi_id,variante_id,quantidade,motivo,data,ca,observacao,preco_unitario,epis(nome)')
       .order('created_at', { ascending: false });
     query = itemFixo ? query.eq('epi_id', itemFixo.id).limit(30) : query.limit(8);
     const { data, error } = await query;
@@ -277,7 +280,7 @@
       <div class="stock-entry-row${r.id === editandoId ? ' is-editando' : ''}" data-id="${escHtml(r.id)}">
         <div class="stock-entry-row-copy">
           <strong>${fmtQtd(r.quantidade)} × ${escHtml(r.epis?.nome || 'EPI removido')}${r.ca ? ` <span>C.A. ${escHtml(r.ca)}</span>` : ''}</strong>
-          <small>${escHtml(MOTIVOS[r.motivo] || r.motivo)} • ${brDate(r.data)}${r.observacao ? ' • ' + escHtml(r.observacao) : ''}</small>
+          <small>${escHtml(MOTIVOS[r.motivo] || r.motivo)} • ${brDate(r.data)}${r.preco_unitario ? ' • ' + Number(r.preco_unitario).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : ''}${r.observacao ? ' • ' + escHtml(r.observacao) : ''}</small>
         </div>
         <div class="stock-entry-acoes">
           <button class="stock-entry-del stock-entry-edit" type="button" data-stock-entry-edit="${escHtml(r.id)}" title="Editar entrada" aria-label="Editar entrada"><i data-lucide="pencil" aria-hidden="true"></i></button>
@@ -344,6 +347,10 @@
 
     const varianteId = $('stockEntryCa').value || null;
     const variante = varianteId ? variants().find((v) => v.id === varianteId) : null;
+    const precoTxt = String($('stockEntryPreco').value).trim();
+    const preco = precoTxt === '' ? null : Number(precoTxt.replace(',', '.'));
+    if (preco !== null && (!Number.isFinite(preco) || preco <= 0)) return setMsg('O preço unitário precisa ser maior que zero (ou deixe vazio).', true);
+    if (preco !== null && !variante?.ca) return setMsg('Escolha o C.A. para o preço ir para o prontuário certo (ou deixe o preço vazio).', true);
     const button = $('stockEntrySave');
     button.disabled = true;
     setMsg('Salvando…');
@@ -354,6 +361,7 @@
       quantidade: qtd,
       motivo: $('stockEntryMotivo').value,
       data,
+      preco_unitario: preco,
       observacao: $('stockEntryObs').value.trim() || null
     };
     const alterando = editandoId;

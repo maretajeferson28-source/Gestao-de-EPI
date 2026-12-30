@@ -200,9 +200,16 @@ window.addEventListener('load', () => {
     document.body.appendChild(perfisScript);
   }
 
+  if (!document.querySelector('script[data-precos]')) {
+    const precosScript = document.createElement('script');
+    precosScript.src = 'js/precos.js?v=20261230-1';
+    precosScript.dataset.precos = 'true';
+    document.body.appendChild(precosScript);
+  }
+
   if (!document.querySelector('script[data-stock-entry]')) {
     const stockEntryScript = document.createElement('script');
-    stockEntryScript.src = 'js/stock-entry.js?v=20261117-50';
+    stockEntryScript.src = 'js/stock-entry.js?v=20261230-1';
     stockEntryScript.dataset.stockEntry = 'true';
     document.body.appendChild(stockEntryScript);
   }

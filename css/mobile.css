@@ -365,6 +365,7 @@
   .stock-entry-card .stock-entry-grid .field:has(#stockEntryMotivo){grid-column:1/-1}
   .stock-entry-card .stock-entry-grid .field:has(#stockEntryQtd){order:1}
   .stock-entry-card .stock-entry-grid .field:has(#stockEntryData){order:2}
+  .stock-entry-card .stock-entry-grid .field:has(#stockEntryPreco){order:3}
   .stock-entry-card .stock-entry-grid .field:has(#stockEntryMotivo){order:3}
   .stock-entry-card .stock-entry-grid .field:has(#stockEntryMin){order:4}
   .stock-entry-card .stock-entry-grid .field:has(#stockEntryObs){order:5}
