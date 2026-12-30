@@ -3381,8 +3381,9 @@ function showAuth(message=''){
   document.querySelectorAll('[data-admin-only]').forEach(el=>{el.hidden=true});
   $('epiApp').classList.add('app-hidden');
   $('accessWaitScreen').classList.add('hidden');
+  if($('authScreen').classList.contains('hidden')) authEntrada(true);
   $('authScreen').classList.remove('hidden');
-  $('authMsg').textContent=message;
+  authAviso(message,'ok');
   if(realtimeChannel){sb.removeChannel(realtimeChannel);realtimeChannel=null}
   refreshIcons();
 }
@@ -3393,6 +3394,50 @@ function showAuth(message=''){
 // da Cloudflare (sempre passa). Se o script da Cloudflare não carregar, o
 // login segue sem token (o servidor decide).
 let captchaToken='', captchaId=null;
+// Aviso do login: 'ok' (verde), 'erro' (vermelho) ou neutro.
+function authAviso(texto='',tipo=''){
+  const el=$('authMsg');
+  el.textContent=texto;
+  el.className='msg'+(texto&&tipo?` is-${tipo}`:'');
+}
+// O servidor de login responde em inglês: traduz o que aparece no dia a dia.
+function erroLogin(error){
+  const t=String(error?.message||'');
+  if(/invalid login credentials/i.test(t)) return 'E-mail ou senha incorretos.';
+  if(/email not confirmed/i.test(t)) return 'Confirme seu e-mail pelo link que enviamos e depois entre.';
+  if(/already registered|already exists/i.test(t)) return 'Este e-mail já tem conta. Use Entrar ou Entrar com Google.';
+  if(/captcha/i.test(t)) return 'A verificação de segurança expirou. Tente de novo.';
+  if(/rate limit|too many|security purposes/i.test(t)) return 'Muitas tentativas seguidas. Espere um minuto e tente de novo.';
+  if(/password/i.test(t)) return 'Senha não aceita. Use pelo menos 6 caracteres e evite senhas muito comuns.';
+  if(/invalid.*email|validate email|email address/i.test(t)) return 'E-mail inválido. Confira o que foi digitado.';
+  if(/signups? not allowed|signup.*disabled/i.test(t)) return 'A criação de contas está desativada. Fale com o administrador.';
+  if(/fetch|network|timeout/i.test(t)) return 'Sem conexão com o servidor. Confira a internet e tente de novo.';
+  return t||'Não foi possível entrar. Tente de novo.';
+}
+// No celular o login abre só com a arte e os dois botões; e-mail e senha vêm
+// depois do toque (o voltar do aparelho retorna). No PC a classe não muda nada.
+function authEntrada(sim){$('authScreen').classList.toggle('is-entrada',sim)}
+$('authAbreEmail').addEventListener('click',()=>{
+  authAviso(); authEntrada(false);
+  history.pushState({epiLogin:1},'');
+  window.scrollTo(0,0);
+  $('authEmail').focus({preventScroll:true});
+});
+$('authVoltar').addEventListener('click',()=>{
+  if(history.state?.epiLogin) history.back(); else {authAviso(); authEntrada(true)}
+});
+window.addEventListener('popstate',()=>{
+  if($('authScreen').classList.contains('hidden')) return;
+  authAviso(); authEntrada(true);
+});
+$('authOlho').addEventListener('click',()=>{
+  const campo=$('authPassword'), mostrar=campo.type==='password';
+  campo.type=mostrar?'text':'password';
+  $('authOlho').setAttribute('aria-pressed',String(mostrar));
+  $('authOlho').setAttribute('aria-label',mostrar?'Ocultar senha':'Mostrar senha');
+  $('authOlho').innerHTML=`<i data-lucide="${mostrar?'eye-off':'eye'}" aria-hidden="true"></i>`;
+  refreshIcons();
+});
 function montarCaptcha(){
   const box=$('authCaptcha');
   if(!box||captchaId!==null||!window.turnstile) return;
@@ -3400,11 +3445,25 @@ function montarCaptcha(){
   const sitekey=local?'1x00000000000000000000AA':window.EPI_CONFIG?.TURNSTILE_SITE_KEY;
   if(!sitekey) return;
   captchaId=window.turnstile.render(box,{
-    sitekey,theme:'dark',language:'pt-br',size:'normal',
-    callback:t=>{captchaToken=t},
-    'expired-callback':()=>{captchaToken=''},
-    'error-callback':()=>{captchaToken=''}
+    sitekey,theme:'dark',language:'pt-br',size:'flexible',appearance:'interaction-only',
+    callback:t=>{captchaToken=t;estadoCaptcha('ok')},
+    'before-interactive-callback':()=>estadoCaptcha('pedindo'),
+    'after-interactive-callback':()=>estadoCaptcha(captchaToken?'ok':'verificando'),
+    'expired-callback':()=>{captchaToken='';estadoCaptcha('verificando')},
+    'error-callback':()=>{captchaToken='';estadoCaptcha('falhou')}
   });
+  if(!captchaToken&&!box.classList.contains('pedindo')) estadoCaptcha('verificando');
+}
+// A caixa da Cloudflare só aparece quando ela pede um clique; no resto do
+// tempo esta linha mostra o resultado de verdade da verificação.
+function estadoCaptcha(estado){
+  $('authCaptcha').classList.toggle('pedindo',estado==='pedindo');
+  const el=$('authSeguro');
+  const [icone,texto]={verificando:['loader-circle','Verificando segurança...'],ok:['shield-check','Verificado pela Cloudflare'],falhou:['shield-alert','A verificação falhou. Recarregue a página.']}[estado]||[];
+  el.hidden=!texto;
+  el.className='auth-seguro is-'+estado;
+  el.innerHTML=texto?`<i data-lucide="${icone}" aria-hidden="true"></i>${texto}`:'';
+  refreshIcons();
 }
 window.epiTurnstilePronto=montarCaptcha;
 if(window.turnstile) montarCaptcha();
@@ -3412,41 +3471,47 @@ async function usarCaptcha(){
   if(captchaId===null) return {ok:true,token:undefined};
   // A verificação roda por trás; se ainda não terminou, espera até 10 s.
   if(!captchaToken){
-    $('authMsg').textContent='Verificando segurança...';
+    authAviso('Verificando segurança...');
     for(let i=0;i<40&&!captchaToken;i++) await new Promise(r=>setTimeout(r,250));
   }
-  if(!captchaToken){$('authMsg').textContent='Confirme a verificação de segurança acima dos botões.';return {ok:false}}
+  if(!captchaToken){authAviso('Confirme a verificação de segurança acima do botão Entrar.','erro');return {ok:false}}
   const token=captchaToken;
   captchaToken='';
+  estadoCaptcha('verificando');
   try{window.turnstile.reset(captchaId)}catch(_){}
   return {ok:true,token};
 }
 $('loginForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const email=$('authEmail').value.trim(), password=$('authPassword').value;
-  const cap=await usarCaptcha(); if(!cap.ok) return;
-  $('authMsg').textContent='Entrando...';
-  const {data,error}=await sb.auth.signInWithPassword({email,password,options:{captchaToken:cap.token}});
-  if(error){$('authMsg').textContent=error.message;return}
-  await showApp(data.session);
+  const botao=$('authEntrar');
+  if(botao.disabled) return;
+  botao.disabled=true;
+  try{
+    const cap=await usarCaptcha(); if(!cap.ok) return;
+    authAviso('Entrando...');
+    const {data,error}=await sb.auth.signInWithPassword({email,password,options:{captchaToken:cap.token}});
+    if(error){authAviso(erroLogin(error),'erro');return}
+    await showApp(data.session);
+  }finally{botao.disabled=false}
 });
 $('signupBtn').addEventListener('click',async()=>{
   const email=$('authEmail').value.trim(), password=$('authPassword').value;
-  if(!email||password.length<6){$('authMsg').textContent='Informe e-mail e senha com pelo menos 6 caracteres.';return}
+  if(!email||password.length<6){authAviso('Para criar a conta, preencha o e-mail e uma senha com pelo menos 6 caracteres.','erro');return}
   const cap=await usarCaptcha(); if(!cap.ok) return;
-  $('authMsg').textContent='Criando conta...';
+  authAviso('Criando conta...');
   const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:authRedirectUrl(),captchaToken:cap.token}});
-  if(error){$('authMsg').textContent=error.message;return}
+  if(error){authAviso(erroLogin(error),'erro');return}
   if(data.session){await showApp(data.session)}
-  else $('authMsg').textContent='Conta criada. Confirme o e-mail enviado e depois entre.';
+  else authAviso('Conta criada. Confirme o e-mail enviado e depois entre.','ok');
 });
 $('googleBtn').addEventListener('click',async()=>{
-  $('authMsg').textContent='Abrindo o Google...';
+  authAviso('Abrindo o Google...');
   const {error}=await sb.auth.signInWithOAuth({
     provider:'google',
     options:{redirectTo:authRedirectUrl()}
   });
-  if(error) $('authMsg').textContent=error.message;
+  if(error) authAviso(erroLogin(error),'erro');
 });
 async function signOutCurrentSession(){
   clearAuthorizationWatch();

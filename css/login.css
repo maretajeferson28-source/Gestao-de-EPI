@@ -1,0 +1,157 @@
+/* =====================================================================
+   Login (30/12/2026). PC: arte do caminhão na tela toda e o formulário à
+   esquerda, na parte escura dela. Celular: a versão vertical dela no topo,
+   sumindo no fundo, e o formulário embaixo. A tela de "Acesso pendente"
+   usa o mesmo fundo.
+   ===================================================================== */
+#authScreen,.access-wait-screen{position:relative;isolation:isolate;min-height:100dvh;background:#02050B;font-family:Inter,Roboto,Arial,sans-serif;overflow:hidden}
+.auth-screen::before,.access-wait-screen::before{content:"";position:absolute;z-index:-1;pointer-events:none;background:url("/assets/app-brand/login-caminhao.webp?v=1") no-repeat}
+
+#authScreen .auth-card{box-sizing:border-box;border:0;box-shadow:none}
+.auth-marca{display:flex;align-items:center;gap:12px}
+.auth-marca img{width:52px;height:52px;object-fit:contain}
+.auth-marca b{display:block;font-size:23px;font-weight:800;letter-spacing:-.5px;line-height:1.1;color:#F5F6F8}
+.auth-marca em{font-style:normal;color:#FF6B00}
+.auth-marca small{display:block;margin-top:6px;font-size:10.5px;font-weight:500;letter-spacing:3px;color:#C9D0D7}
+.auth-card h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.3px;line-height:1.2;color:#F5F6F8}
+.auth-card .auth-sub{margin:6px 0 20px;font-size:15px;line-height:1.45;color:#9FB0C2}
+
+.auth-campo{margin:0 0 14px}
+.auth-campo label{display:block;margin:0 0 7px;font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;color:#C9D0D7}
+.auth-caixa{position:relative;display:block}
+.auth-caixa > svg{position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:#7F8C99;pointer-events:none}
+.auth-caixa input{box-sizing:border-box;width:100%;height:48px;padding:0 14px 0 44px;border:1px solid rgba(178,191,205,.20);border-radius:11px;background:rgba(13,19,26,.82);color:#F5F6F8;font:500 16px/1 Inter,Roboto,Arial,sans-serif;transition:border-color .15s,box-shadow .15s}
+.auth-caixa input:hover{border-color:rgba(178,191,205,.34)}
+.auth-caixa input:focus{outline:none;border-color:#FF7900;box-shadow:0 0 0 3px rgba(255,121,0,.20)}
+.auth-caixa:focus-within > svg{color:#FF8A24}
+.auth-caixa input:-webkit-autofill{-webkit-text-fill-color:#F5F6F8;caret-color:#F5F6F8;box-shadow:0 0 0 60px #111820 inset}
+.auth-caixa input:-webkit-autofill:focus{box-shadow:0 0 0 60px #111820 inset,0 0 0 3px rgba(255,121,0,.20)}
+.auth-caixa input#authPassword{padding-right:52px}
+.auth-olho{position:absolute;right:4px;top:4px;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:8px;background:none;color:#9FB0C2;cursor:pointer}
+.auth-olho:hover{color:#F5F6F8}
+.auth-olho:focus-visible{outline:2px solid #FF7900}
+.auth-olho svg{width:19px;height:19px}
+
+/* Verificação da Cloudflare: na largura do formulário, com a borda do app. */
+/* Cloudflare: a caixa dela só aparece quando pede um clique (.pedindo). */
+.auth-captcha.pedindo{height:63px;margin:2px 0 14px;overflow:hidden;border:1px solid rgba(178,191,205,.16);border-radius:11px;background:#222}
+.auth-captcha.pedindo > *{width:calc(100% + 2px);margin:-1px}
+.auth-card .auth-seguro{display:flex;align-items:center;justify-content:center;gap:7px;min-height:20px;margin:2px 0 16px;font-size:14px;line-height:1.4;color:#9FB0C2}
+.auth-card .auth-seguro[hidden]{display:none}
+.auth-seguro svg{width:16px;height:16px;color:#7F8C99}
+.auth-seguro.is-ok svg{color:#1BD66A}
+.auth-seguro.is-falhou svg{color:#FFB020}
+.auth-seguro.is-verificando svg{animation:sync-gira 1s linear infinite}
+
+.auth-card .auth-entrar{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:50px;padding:0;border:1px solid rgba(255,139,37,.72);border-radius:11px;background:linear-gradient(105deg,#FF7000 0%,#C04B02 35%,#682C06 65%,#361C0D 100%);box-shadow:0 0 10px rgba(255,102,0,.10),inset 0 1px 0 rgba(255,255,255,.12);color:#fff;font:600 17px/1 Inter,Roboto,Arial,sans-serif;cursor:pointer}
+.auth-card .auth-entrar:hover{filter:brightness(1.07)}
+.auth-card .auth-entrar:disabled{opacity:.65;cursor:progress}
+.auth-card .auth-entrar svg{width:19px;height:19px}
+.auth-card .auth-separator{margin:16px 0;font-size:12.5px;letter-spacing:0;text-transform:none;color:#8798AA}
+.auth-card .auth-separator::before,.auth-card .auth-separator::after{background:rgba(178,191,205,.18)}
+.auth-card .google-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:48px;min-height:0;padding:0;border:1px solid rgba(178,191,205,.24);border-radius:11px;background:rgba(20,27,35,.86);color:#F5F6F8;font:600 16px/1 Inter,Roboto,Arial,sans-serif}
+.auth-card .google-btn:hover{background:rgba(30,39,49,.95);border-color:rgba(178,191,205,.40)}
+.auth-card .auth-nova{margin:16px 0 0;text-align:center;font-size:15px;line-height:1.4;color:#9FB0C2}
+.auth-nova button{padding:6px 4px;border:0;background:none;color:#FF8A24;font:600 15px/1 Inter,Roboto,Arial,sans-serif;cursor:pointer}
+.auth-nova button:hover{text-decoration:underline;text-underline-offset:3px}
+.auth-nova button:focus-visible{outline:2px solid #FF7900;border-radius:6px}
+
+.auth-card #authMsg{display:flex;align-items:flex-start;gap:9px;margin:0 0 14px;padding:11px 13px;border:1px solid rgba(178,191,205,.18);border-radius:11px;background:rgba(20,27,35,.86);font-size:13.5px;line-height:1.4;color:#C9D0D7}
+.auth-card #authMsg:empty{display:none}
+.auth-card #authMsg.is-erro{border-color:rgba(240,68,79,.45);background:rgba(240,68,79,.12);color:#FF9BA1}
+.auth-card #authMsg.is-ok{border-color:rgba(27,214,106,.38);background:rgba(27,214,106,.10);color:#6FE3A0}
+
+/* Acesso pendente: mesmo painel. */
+.access-wait-card{border:1px solid rgba(178,191,205,.16);background:rgba(11,16,21,.90);box-shadow:0 28px 80px rgba(0,0,0,.5)}
+.access-wait-kicker{font-size:12px;letter-spacing:.12em}
+.access-wait-card > p{font-size:14px;color:#9FB0C2}
+.access-wait-account{background:rgba(6,10,14,.7);border-color:rgba(178,191,205,.16)}
+.access-wait-account span{font-size:12px;letter-spacing:0;text-transform:none;color:#8798AA}
+.access-wait-account strong{font-size:14px}
+.access-wait-status{font-size:13px;color:#9FB0C2}
+
+@media (min-width:721px){
+  #authScreen.auth-screen:not(.hidden){display:flex;align-items:stretch;justify-content:flex-start;padding:0}
+  .auth-screen::before,.access-wait-screen::before{
+    inset:0;background-size:cover;background-position:100% 48%
+  }
+  #authScreen .auth-card{
+    display:flex;flex-direction:column;justify-content:safe center;width:clamp(400px,34vw,520px);height:100dvh;overflow-y:auto;padding:28px clamp(34px,3.4vw,60px);
+    border-radius:0;background:linear-gradient(90deg,rgba(2,5,11,.92) 0%,rgba(2,5,11,.80) 70%,transparent 100%)
+  }
+  .auth-marca{margin:0 0 clamp(20px,5vh,46px)}
+}
+@media (min-width:721px) and (max-height:680px){
+  .auth-caixa input{height:44px}
+  .auth-olho{top:2px}
+  .auth-campo{margin-bottom:11px}
+  .auth-card .auth-sub{margin-bottom:15px}
+  .auth-card .auth-entrar{height:46px}
+  .auth-card .google-btn{height:44px}
+  .auth-card .auth-separator{margin:12px 0}
+  .auth-card .auth-nova{margin-top:10px}
+  /* Com aviso na tela, abre espaço para o formulário caber sem rolar. */
+  #authScreen .auth-card:has(#authMsg:not(:empty)){padding-top:16px;padding-bottom:16px}
+  .auth-card:has(#authMsg:not(:empty)) .auth-marca{margin-bottom:18px}
+  .auth-card:has(#authMsg:not(:empty)) .auth-sub{display:none}
+  .auth-card:has(#authMsg:not(:empty)) h1{margin-bottom:12px}
+}
+
+.auth-voltar,.auth-avatar,.auth-card .auth-abre-email{display:none}
+@media (min-width:721px){.auth-caixa input::placeholder{color:transparent}}
+
+@media (max-width:720px){
+  #authScreen.auth-screen:not(.hidden){display:flex;flex-direction:column;padding:0;overflow:hidden}
+  .auth-screen::before,.access-wait-screen::before{
+    --u:min(1vw,5px);left:0;right:0;top:0;height:calc(150 * var(--u));
+    background-image:url("/assets/app-brand/login-caminhao-celular.webp?v=1");background-size:calc(122 * var(--u)) auto;background-position:calc(50% - 5.6 * var(--u)) calc(-8 * var(--u));
+    -webkit-mask-image:linear-gradient(180deg,#000 0,#000 60%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 60%,transparent 100%)
+  }
+  .auth-screen::before{background-position-y:0;transition:transform .35s ease,opacity .35s ease}
+  #authScreen .auth-card{display:flex;flex-direction:column;width:100%;max-width:460px;min-height:100dvh;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom));border-radius:0;background:none}
+
+  /* 1. Entrada: a arte, o nome e os dois botões. */
+  .is-entrada .auth-marca{flex-direction:column;gap:14px;margin:0 0 auto;padding:min(78vw,400px,41dvh) 0 16px;text-align:center}
+  .is-entrada .auth-marca img{width:64px;height:64px}
+  .is-entrada .auth-marca b{font-size:32px;letter-spacing:-.8px}
+  .is-entrada .auth-marca small{margin-top:9px;font-size:11.5px;letter-spacing:4.5px;text-indent:4.5px;color:#9FB0C2}
+  .is-entrada .auth-card h1,.is-entrada .auth-card .auth-sub,.is-entrada .auth-campo,.is-entrada #authEntrar,.is-entrada .auth-separator,.is-entrada .auth-nova{display:none}
+  .is-entrada .auth-captcha{height:0;margin:0;border:0;opacity:0;overflow:hidden;visibility:hidden}
+  .is-entrada .auth-card .auth-seguro{display:none}
+  .is-entrada .auth-card .auth-abre-email{display:flex;margin:0 auto 18px}
+  .is-entrada .auth-card .auth-abre-email,.is-entrada .auth-card .google-btn{width:min(100%,264px);height:46px;border-radius:23px;font-size:16px}
+  .is-entrada .auth-card .google-btn{margin:0 auto;background:rgba(13,19,26,.72);border-color:rgba(178,191,205,.22)}
+  .is-entrada #loginForm{margin-bottom:clamp(0px,calc((100dvh - 640px) * .38),90px)}
+  .is-entrada #authMsg{width:min(100%,264px);margin-left:auto;margin-right:auto}
+  .auth-card .mobile-install{height:44px;min-height:0;margin:8px 0 0;border:0;background:none;color:#9FB0C2;font:500 15px/1 Inter,Roboto,Arial,sans-serif}
+
+  /* 2. E-mail e senha: círculo no meio, campos em pílula e Entrar menor. */
+  #authScreen:not(.is-entrada)::before{opacity:.5;transform:translateY(calc(-13 * var(--u)))}
+  .auth-screen:not(.is-entrada) .auth-voltar{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;height:44px;margin:0 0 min(35vw,21dvh,180px) -8px;padding:0 10px 0 4px;border:0;background:none;color:#F5F6F8;font:600 16px/1 Inter,Roboto,Arial,sans-serif;cursor:pointer}
+  .auth-voltar svg{width:22px;height:22px}
+  .auth-screen:not(.is-entrada) .auth-marca,.auth-screen:not(.is-entrada) .google-btn,.auth-screen:not(.is-entrada) .auth-separator,.auth-screen:not(.is-entrada) .auth-sub{display:none}
+  #authScreen:not(.is-entrada) .mobile-install{display:none!important}
+  .auth-screen:not(.is-entrada) .auth-avatar{display:grid;place-items:center;align-self:center;overflow:hidden;width:88px;height:88px;margin:0 0 26px;border:1.5px solid rgba(255,121,0,.75);border-radius:50%;background:radial-gradient(circle at 30% 20%,rgba(255,121,0,.20),transparent 62%),#0B1118;box-shadow:0 0 0 6px rgba(2,5,11,.72);color:#E3E7EB}
+  .auth-avatar svg{width:46px;height:46px;fill:currentColor;stroke-width:1.6}
+  .auth-screen:not(.is-entrada) h1,.auth-screen:not(.is-entrada) .auth-campo label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .auth-screen:not(.is-entrada) #loginForm{display:flex;flex:1;flex-direction:column;width:min(100%,326px);margin:0 auto}
+  /* O selo da Cloudflare fica no rodapé, no centro. */
+  .auth-screen:not(.is-entrada) .auth-seguro{order:9;margin:auto 0 0;padding-top:18px}
+  .auth-caixa input,.auth-caixa input#authPassword{height:48px;padding:0 46px;border-radius:24px;text-align:center}
+  .auth-caixa input::placeholder{color:#C9D0D7;opacity:1}
+  /* E-mail preenchido: o ícone sai para o endereço da empresa caber inteiro. */
+  .auth-caixa input#authEmail:not(:placeholder-shown){padding:0 14px;letter-spacing:-.35px}
+  .auth-caixa:has(#authEmail:not(:placeholder-shown)) > svg{display:none}
+  .auth-caixa input:focus::placeholder{color:#6F7C89}
+  .auth-caixa > svg{left:17px}
+  .auth-olho{right:6px;border-radius:50%}
+  .auth-screen:not(.is-entrada) #authEntrar{width:190px;height:46px;margin:22px auto 0;border-color:rgba(255,121,0,.75);border-radius:23px;background:linear-gradient(110deg,rgba(255,121,0,.30),rgba(255,121,0,.07)),#0B1118;box-shadow:none}
+  .auth-screen:not(.is-entrada) #authEntrar svg{color:#FF8A24}
+  .auth-card .auth-nova{margin-top:16px}
+}
+@media (prefers-reduced-motion:reduce){.auth-screen::before{transition:none!important}}
+#authScreen.hidden{display:none}
+/* Janela estreita: a cabine chega perto do formulário, então o painel fecha mais. */
+@media (min-width:721px) and (max-width:1180px){
+  #authScreen .auth-card{background:linear-gradient(90deg,#02050B 0%,rgba(2,5,11,.96) 84%,transparent 100%)}
+}

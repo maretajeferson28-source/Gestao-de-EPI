@@ -3024,23 +3024,6 @@
   background:linear-gradient(180deg,#FF7900 0%,#FF6600 100%)!important;border:1px solid rgba(255,160,65,.30)!important;
   box-shadow:inset 0 1px 0 rgba(255,220,150,.20),0 4px 14px rgba(255,102,0,.20)!important;font:600 14px/1 Inter,Roboto,Arial,sans-serif!important
 }
-/* Login: caixinha da Cloudflare (Turnstile) entre a senha e os botões. */
-.auth-captcha{margin:2px 0 12px;min-height:65px}
-.auth-captcha:empty{display:none}
-.auth-captcha iframe{border-radius:8px}
-/* Login: a caixinha da Cloudflare fica escondida e só aparece quando ela
-   pede que a pessoa clique (appearance: interaction-only). */
-.auth-captcha{min-height:0!important;margin:0 0 4px!important}
-.auth-captcha:has(iframe[style*="visibility: visible"]),.auth-captcha.pedindo{margin:2px 0 12px!important}
-/* Login: caixinha da Cloudflare sempre visível, no tamanho padrão (300x65)
-   reduzido a 85%, com a borda branca dela recortada (1 px para dentro) e
-   uma borda fina no tom do app no lugar. */
-.auth-captcha{
-  width:298px;height:63px;overflow:hidden;box-sizing:content-box;zoom:.85;
-  margin:4px 0 14px!important;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:#222
-}
-.auth-captcha > *{margin:-1px!important}
-.auth-captcha:has(iframe[style*="visibility: visible"]),.auth-captcha.pedindo{margin:4px 0 14px!important}
 /* Dashboard: Valor gasto e Economia no mesmo tamanho e altura dos números de
    quantidade (antes eram menores e ficavam desalinhados). */
 @media (min-width:721px){

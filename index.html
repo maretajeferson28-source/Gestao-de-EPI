@@ -25,35 +25,38 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto:wght@400;500;700;900&display=swap">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/mobile.css?v=20261230-7">
-<link rel="stylesheet" href="css/padrao.css?v=20261230-7">
+<link rel="stylesheet" href="css/padrao.css?v=20261230-8">
 <link rel="stylesheet" href="css/checklist-bolsa.css?v=20261230-2">
+<link rel="stylesheet" href="css/login.css?v=20261230-1">
 </head>
 <body>
 
-<div class="auth-screen" id="authScreen">
+<div class="auth-screen is-entrada" id="authScreen">
   <div class="auth-card">
-    <div class="auth-icon"><i data-lucide="shield-check" aria-hidden="true"></i></div>
-    <h1>GESTÃO DE <span>EPI</span></h1>
-    <p>Entre para acessar a base centralizada.</p>
+    <button class="auth-voltar" id="authVoltar" type="button"><i data-lucide="chevron-left" aria-hidden="true"></i>Voltar</button>
+    <div class="auth-marca"><img src="/assets/app-brand/favicon-192.png?v=20261001" alt="" width="52" height="52"><div><b>Gestão de <em>EPI</em></b><small>TRANSPORTADORA</small></div></div>
+    <span class="auth-avatar" aria-hidden="true"><i data-lucide="user-round"></i></span>
+    <h1>Entre na sua conta</h1>
+    <p class="auth-sub">Use o e-mail liberado pelo administrador.</p>
     <form id="loginForm">
-      <div class="field"><label>E-mail</label><input id="authEmail" type="email" autocomplete="email" required></div>
-      <div class="field"><label>Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required></div>
+      <div class="msg" id="authMsg" aria-live="polite"></div>
+      <div class="auth-campo"><label for="authEmail">E-mail</label><span class="auth-caixa"><i data-lucide="mail" aria-hidden="true"></i><input id="authEmail" type="email" placeholder="E-mail" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required></span></div>
+      <div class="auth-campo"><label for="authPassword">Senha</label><span class="auth-caixa"><i data-lucide="lock" aria-hidden="true"></i><input id="authPassword" type="password" placeholder="Senha" autocomplete="current-password" minlength="6" required><button class="auth-olho" id="authOlho" type="button" aria-label="Mostrar senha" aria-pressed="false"><i data-lucide="eye" aria-hidden="true"></i></button></span></div>
       <div class="auth-captcha" id="authCaptcha" aria-label="Verificação de segurança"></div>
-      <div class="auth-actions">
-        <button class="btn primary" type="submit"><i data-lucide="log-in" aria-hidden="true"></i>Entrar</button>
-        <button class="btn" type="button" id="signupBtn"><i data-lucide="user-plus" aria-hidden="true"></i>Criar conta</button>
-      </div>
+      <p class="auth-seguro" id="authSeguro" role="status" hidden></p>
+      <button class="auth-entrar" id="authEntrar" type="submit"><i data-lucide="log-in" aria-hidden="true"></i>Entrar</button>
       <div class="auth-separator"><span>ou</span></div>
-      <button class="btn google-btn" type="button" id="googleBtn" aria-label="Acessar com Google">
+      <button class="auth-entrar auth-abre-email" id="authAbreEmail" type="button"><i data-lucide="mail" aria-hidden="true"></i>Entrar com e-mail</button>
+      <button class="btn google-btn" type="button" id="googleBtn">
         <svg class="google-mark" viewBox="0 0 24 24" aria-hidden="true">
           <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.4-.18-2.06H12v3.9h5.38a4.6 4.6 0 0 1-2 3.02v2.52h3.24c1.9-1.75 2.98-4.33 2.98-7.38Z"/>
           <path fill="#34A853" d="M12 22c2.7 0 4.98-.9 6.64-2.43l-3.24-2.52c-.9.6-2.05.96-3.4.96-2.61 0-4.82-1.76-5.61-4.13H3.04v2.6A10 10 0 0 0 12 22Z"/>
           <path fill="#FBBC05" d="M6.39 13.88A6.02 6.02 0 0 1 6.07 12c0-.65.11-1.29.32-1.88v-2.6H3.04A10 10 0 0 0 2 12c0 1.61.39 3.13 1.04 4.48l3.35-2.6Z"/>
           <path fill="#EA4335" d="M12 5.99c1.47 0 2.79.5 3.83 1.5l2.87-2.87A9.63 9.63 0 0 0 12 2a10 10 0 0 0-8.96 5.52l3.35 2.6C7.18 7.75 9.39 5.99 12 5.99Z"/>
         </svg>
-        Acessar com Google
+        Entrar com Google
       </button>
-      <div class="msg" id="authMsg" aria-live="polite"></div>
+      <p class="auth-nova">Primeiro acesso? <button type="button" id="signupBtn">Criar conta</button></p>
     </form>
   </div>
 </div>
@@ -894,7 +897,7 @@
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="js/config.js?v=20261230-9"></script>
 <script src="js/pdf-export.js?v=20261116-1"></script>
-<script src="js/app.js?v=20261230-1"></script>
+<script src="js/app.js?v=20261230-2"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=epiTurnstilePronto" async defer></script>
 <script src="js/mobile.js?v=20261230-3"></script>
 <script src="js/pwa.js?v=20261230-1"></script>
