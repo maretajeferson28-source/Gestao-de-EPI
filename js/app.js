@@ -149,6 +149,7 @@ function showAppOffline(session){
   if($('authzNavBtn')) $('authzNavBtn').hidden=true; // autorizações precisam de internet
   $('accessWaitScreen').classList.add('hidden');
   $('authScreen').classList.add('hidden');
+  fimAbertura();
   $('epiApp').classList.remove('app-hidden');
   $('userEmail').textContent=email||'';
   try{renderSideUserProfile(session||{user:{email}})}catch(_){}
@@ -3122,6 +3123,8 @@ function showWaitingAccess(session){
   if($('authzNavBtn')) $('authzNavBtn').hidden=true;
 
   $('authScreen').classList.add('hidden');
+
+  fimAbertura();
   $('epiApp').classList.add('app-hidden');
   $('accessWaitScreen').classList.remove('hidden');
   $('accessWaitEmail').textContent=session?.user?.email || 'Conta autenticada';
@@ -3364,6 +3367,7 @@ async function showApp(session){
   waitingSession=null;
   $('accessWaitScreen').classList.add('hidden');
   $('authScreen').classList.add('hidden');
+  fimAbertura();
   $('epiApp').classList.remove('app-hidden');
   $('userEmail').textContent=session?.user?.email || '';
   renderSideUserProfile(session);
@@ -3373,6 +3377,8 @@ async function showApp(session){
   await loadAll();
   startRealtime();
 }
+// Some com a tela de abertura (index.html) quando já se sabe o que mostrar.
+function fimAbertura(){document.documentElement.classList.remove('abrindo')}
 function showAuth(message=''){
   clearAuthorizationWatch();
   waitingSession=null;
@@ -3383,6 +3389,7 @@ function showAuth(message=''){
   $('accessWaitScreen').classList.add('hidden');
   if($('authScreen').classList.contains('hidden')) authEntrada(true);
   $('authScreen').classList.remove('hidden');
+  fimAbertura();
   authAviso(message,'ok');
   if(realtimeChannel){sb.removeChannel(realtimeChannel);realtimeChannel=null}
   refreshIcons();

@@ -155,3 +155,14 @@
 @media (min-width:721px) and (max-width:1180px){
   #authScreen .auth-card{background:linear-gradient(90deg,#02050B 0%,rgba(2,5,11,.96) 84%,transparent 100%)}
 }
+
+/* Abertura de quem já está logado: a logo no lugar do login. Ela só aparece
+   se demorar um pouco; abrindo rápido, fica só o fundo escuro. */
+.app-abrindo{display:none}
+.abrindo #authScreen{display:none!important}
+.abrindo .app-abrindo{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#070B10;font-family:Inter,Roboto,Arial,sans-serif}
+.app-abrindo img{width:72px;height:72px;object-fit:contain}
+.app-abrindo b{font-size:24px;font-weight:800;letter-spacing:-.5px;color:#F5F6F8}
+.app-abrindo em{font-style:normal;color:#FF6B00}
+.abrindo .app-abrindo > *{animation:abrindo-entra .35s ease .3s both}
+@keyframes abrindo-entra{from{opacity:0}to{opacity:1}}

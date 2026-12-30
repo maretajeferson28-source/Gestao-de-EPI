@@ -27,9 +27,17 @@
 <link rel="stylesheet" href="css/mobile.css?v=20261230-8">
 <link rel="stylesheet" href="css/padrao.css?v=20261230-8">
 <link rel="stylesheet" href="css/checklist-bolsa.css?v=20261230-2">
-<link rel="stylesheet" href="css/login.css?v=20261230-2">
+<link rel="stylesheet" href="css/login.css?v=20261230-3">
 </head>
 <body>
+<!-- Já logado (ou voltando do Google): abre com a logo, sem o login piscar. -->
+<script>
+try{if(Object.keys(localStorage).some(function(k){return /^sb-.+-auth-token$/.test(k)})||/access_token=|[?&]code=/.test(location.href)){
+  document.documentElement.classList.add('abrindo');
+  setTimeout(function(){document.documentElement.classList.remove('abrindo')},15000);
+}}catch(e){}
+</script>
+<div class="app-abrindo" role="status" aria-label="Abrindo o Gestão de EPI"><img src="/assets/app-brand/favicon-192.png?v=20261001" alt="" width="72" height="72"><b>Gestão de <em>EPI</em></b></div>
 
 <div class="auth-screen is-entrada" id="authScreen">
   <div class="auth-card">
@@ -897,7 +905,7 @@
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="js/config.js?v=20261230-9"></script>
 <script src="js/pdf-export.js?v=20261116-1"></script>
-<script src="js/app.js?v=20261230-3"></script>
+<script src="js/app.js?v=20261230-4"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=epiTurnstilePronto" async defer></script>
 <script src="js/mobile.js?v=20261230-4"></script>
 <script src="js/pwa.js?v=20261230-1"></script>
