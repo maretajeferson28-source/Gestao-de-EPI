@@ -244,7 +244,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-pendencias]')) {
     const pendenciasScript = document.createElement('script');
-    pendenciasScript.src = 'js/pendencias.js?v=20261229-1';
+    pendenciasScript.src = 'js/pendencias.js?v=20261230-1';
     pendenciasScript.dataset.pendencias = 'true';
     document.body.appendChild(pendenciasScript);
   }

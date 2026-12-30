@@ -5112,6 +5112,28 @@
 
   .pnd-tab tbody td{height:40px}
   .pnd-tab td .pd-tag{font-style:normal}
+  /* Tabela de gente (Termos e O.S.): duas linhas por célula, foto e selo. */
+  .pnd-tab.is-gente th,.pnd-tab.is-gente td{text-align:left!important}
+  .pnd-tab.is-gente th{font-size:13px}
+  .pnd-tab.is-gente tbody td{height:46px}
+  .pnd-tab.is-gente tbody tr{cursor:pointer}
+  .pnd-tab.is-gente th:nth-child(1){width:31%}
+  .pnd-tab.is-gente th:nth-child(2){width:21%}
+  .pnd-tab.is-gente th:nth-child(3){width:12%}
+  .pnd-tab.is-gente th:nth-child(4){width:20%}
+  .pnd-tab.is-gente th:nth-child(5){width:16%}
+  .pnd-quem{min-width:0}
+  .pnd-l1,.pnd-l2{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pnd-l1{font:500 13.5px/1.25 Inter,Roboto,Arial,sans-serif;color:#E5E8EA}
+  .pnd-quem .pnd-l1{font-weight:600;font-size:14px;color:#F2F4F6}
+  .pnd-l1.is-apagado{color:#7F8C99}
+  .pnd-l2{margin-top:2px;font:400 12.5px/1.2 Inter,Roboto,Arial,sans-serif;color:#8E98A3}
+  .pnd-selo{display:inline-flex;align-items:center;gap:7px;font:600 13.5px/1 Inter,Roboto,Arial,sans-serif;white-space:nowrap}
+  .pnd-selo svg{width:16px;height:16px;flex:0 0 16px}
+  .pnd-selo.is-ok{color:#5BEA98}
+  .pnd-selo.is-alerta{color:#FFC94D}
+  .pnd-selo.is-azul{color:#7CC8FA}
+  .pnd-selo.is-neutro{color:#A9B4BF}
   .pnd-tab .epi-tab-nada svg{width:16px;height:16px;vertical-align:-3px;color:#1BD66A}
 }
 @media (min-width:721px) and (max-width:1180px){
@@ -5725,3 +5747,36 @@ html.pdin-on,html.pdin-on body{overflow:hidden!important}
 .hst-item--preco .hst-ic{color:#FF8A24;border-color:rgba(255,122,26,.35);background:rgba(255,122,26,.10)}
 .hst-txt .hst-preco{margin:0 4px;color:#FF9A4D}
 .hst-origem{color:#A9B6C3}
+
+/* =====================================================================
+   Situação dentro de tabela no PC (30/12/2026): texto colorido com ícone,
+   sem caixinha. Caixinha fica só para botão, filtro e contador.
+   Vale para .epi-sit (Estoque, EPIs, Notas), .ckp-sit (Check-list),
+   .g-employee-badge (Colaboradores) e .pd-tag (Pendências).
+   ===================================================================== */
+@media (min-width:721px){
+  td .epi-sit,td .ckp-sit,td .g-employee-badge,.pnd-tab td .pd-tag{
+    display:inline-flex;align-items:center;justify-content:flex-start;gap:7px!important;height:auto;min-height:0!important;padding:0!important;
+    border:0!important;border-radius:0;background:none!important;box-shadow:none!important;
+    font:600 13px/1.25 Inter,Roboto,Arial,sans-serif!important;white-space:nowrap;vertical-align:middle
+  }
+  td .epi-sit::before,td .ckp-sit::before,.pnd-tab td .pd-tag::before{
+    content:"";flex:0 0 15px;width:15px;height:15px;border-radius:0;box-shadow:none;background:currentColor;
+    -webkit-mask:var(--sit-ic) center/contain no-repeat;mask:var(--sit-ic) center/contain no-repeat
+  }
+  td .g-employee-badge{gap:5px!important;font-size:12.5px!important}
+  td .g-employee-badge svg{width:14px!important;height:14px!important;stroke-width:2.2}
+  .nfe-conf .c-sit{width:158px}
+  .g-employee-table col:nth-child(2){width:23%!important}
+  .g-employee-table col:nth-child(3){width:17%!important}
+  .g-employee-table col:nth-child(4){width:14.5%!important}
+  .g-employee-table col:nth-child(5){width:5.5%!important}
+  td .epi-sit,td .ckp-sit{--sit-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E")}
+  td .epi-sit--ok,td .ckp-sit.is-ok{--sit-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
+  td .epi-sit--atencao,td .ckp-sit.is-vencendo{--sit-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E")}
+  td .epi-sit--critico,td .ckp-sit.is-vencida,.pnd-tab td .pd-tag{--sit-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 8v4M12 16h.01'/%3E%3C/svg%3E")}
+  /* O que está certo fica discreto; o que pede ação chama o olho. */
+  td .epi-sit--ok,td .ckp-sit.is-ok,td .g-employee-badge.is-good{color:#58C98A}
+  td .epi-sit--atencao,td .ckp-sit.is-vencendo,td .g-employee-badge.is-warning{color:#FFC94D}
+  td .epi-sit--critico,td .ckp-sit.is-vencida,.pnd-tab td .pd-tag{color:#FF7C84}
+}

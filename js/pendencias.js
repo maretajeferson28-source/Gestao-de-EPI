@@ -77,6 +77,22 @@
     }
     const semNome = movs.filter((m) => !m.colaborador_id);
 
+    // Tabelas de gente no PC: o que ajuda a decidir por quem começar.
+    const ultimo = new Map();
+    for (const m of movs) {
+      if (!m.colaborador_id || !m.epi_id) continue; // sem epi_id = uniforme, não é EPI
+      const d = isoDeBR(m.data), u = ultimo.get(m.colaborador_id);
+      if (!u || d > u.data) ultimo.set(m.colaborador_id, { data: d, epi: m.epi });
+    }
+    const chave = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const funcoesComOs = new Set(x.ordens.map((o) => chave(o.funcao)));
+    const pessoa = (c) => ({ id: c.id, nome: c.nome, matricula: c.matricula, funcao: funcao(c), setor: c.afastado === true ? 'Afastado' : c.setor,
+      admissao: c.data_admissao, ultimo: ultimo.get(c.id) || null, termo: x.termos.has(c.id), temOs: funcoesComOs.has(chave(funcao(c))) });
+    const porNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR');
+    const gTermo = semTermo.map(pessoa).sort((a, b) => (b.ultimo?.data || '').localeCompare(a.ultimo?.data || '') || porNome(a, b));
+    const gOs = semOs.map(pessoa).sort((a, b) => b.temOs - a.temOs || porNome(a, b));
+    const jaReceberam = gTermo.filter((p) => p.ultimo).length, osPronta = gOs.filter((p) => p.temOs).length;
+
     return {
       conf: [
         { t: 'Termo assinado', feito: cobraTermo.length - semTermo.length, total: cobraTermo.length, un: 'colaboradores', alvo: 'pTermo' },
@@ -93,9 +109,11 @@
           cab: ['EPI', 'Em estoque', 'Mínimo'], linhas: x.estoque.map((i) => [i.nome + (Number(i.tam_zerados) > 0 ? ` · ${fmt(i.tam_zerados)} tam. zerado(s)` : '') + (Number(i.tam_baixos) > 0 ? ` · ${fmt(i.tam_baixos)} tam. acabando` : ''), fmt(i.saldo), i.minimo == null ? '—' : fmt(i.minimo)]) },
         { id: 'pTermo', tom: 'vermelho', icone: 'file-signature', titulo: 'Colaboradores sem termo assinado', ok: 'Todos com termo assinado',
           dica: 'Sem o termo o app bloqueia a entrega. A coleta é no celular, na aba Termo.', ir: 'colaboradores', rot: 'Abrir Colaboradores',
+          pessoas: gTermo, dicaPc: jaReceberam ? `${fmt(jaReceberam)} já ${jaReceberam === 1 ? 'recebeu' : 'receberam'} EPI: comece por aí. A coleta é no celular, na aba Termo.` : '',
           nomes: semTermo.map((c) => ({ nome: c.nome, sub: funcao(c) })) },
         { id: 'pOs', tom: 'amarelo', icone: 'clipboard-list', titulo: 'Ativos sem ordem de serviço', ok: 'Todos com OS ligada',
           dica: 'Sem OS o botão "OS" do Programar fica apagado para a pessoa.', ir: 'colaboradores', rot: 'Abrir Colaboradores',
+          pessoas: gOs, dicaPc: osPronta ? `${fmt(osPronta)} ${osPronta === 1 ? 'é' : 'são'} de função que já tem O.S. pronta: só falta ligar na pessoa.` : '',
           nomes: semOs.map((c) => ({ nome: c.nome, sub: funcao(c) })) },
         { id: 'pCaSemCadastro', tom: 'amarelo', icone: 'badge-help', titulo: 'C.A. entregues sem cadastro', ok: 'Todo C.A. entregue está cadastrado',
           dica: 'Esses C.A. aparecem nas entregas, mas não existem no prontuário do EPI.', ir: 'epis', rot: 'Abrir EPIs',
@@ -157,6 +175,55 @@
     { id: 'entregas', cor: 'green', icone: 'list-checks', rot: 'Entregas', secoes: ['pFila', 'pSemNome'], conf: 3, sub: () => 'em dia' }
   ];
   const ROTULO_CURTO = { pOs: 'Sem O.S.', pForaDoApp: 'Itens da O.S. fora do app', pCaSemCadastro: 'C.A. sem cadastro', pEpiSemCa: 'EPI sem C.A.', pFila: 'Na fila', pSemNome: 'Sem colaborador' };
+  // ---- Tabela de gente (Termos e O.S.): foto, função, último EPI e situação ----
+  const iniciais = (nome) => { const p = String(nome || '').trim().split(/\s+/).filter(Boolean); return ((p[0]?.[0] || '') + (p.length > 1 ? p[p.length - 1][0] : '')).toLocaleUpperCase('pt-BR') || 'C'; };
+  const haTempo = (iso) => {
+    const d = diasDesde(iso);
+    if (!(d >= 0)) return '';
+    if (d < 31) return d === 0 ? 'hoje' : `há ${d} ${d === 1 ? 'dia' : 'dias'}`;
+    const m = Math.floor(d / 30.44);
+    if (m < 12) return `há ${m} ${m === 1 ? 'mês' : 'meses'}`;
+    const a = Math.floor(d / 365.25) || 1;
+    return `há ${a} ${a === 1 ? 'ano' : 'anos'}`;
+  };
+  const duas = (a, b, apagado) => `<span class="pnd-l1${apagado ? ' is-apagado' : ''}" title="${esc(a)}">${esc(a)}</span>${b ? `<span class="pnd-l2">${esc(b)}</span>` : ''}`;
+  const selo = (cls, icone, txt) => `<span class="pnd-selo ${cls}"><i data-lucide="${icone}"></i>${esc(txt)}</span>`;
+  const CAB_GENTE = {
+    pTermo: ['Colaborador', 'Função', 'Admissão', 'Último EPI recebido', 'Situação'],
+    pOs: ['Colaborador', 'Função', 'Termo', 'Último EPI recebido', 'O.S. da função']
+  };
+  function linhaGente(p, secaoId) {
+    const os = secaoId === 'pOs';
+    const terceira = os
+      ? (p.termo ? selo('is-ok', 'check', 'Assinado') : selo('is-alerta', 'clock-3', 'Pendente'))
+      : (p.admissao ? duas(dataBR(p.admissao), haTempo(p.admissao)) : duas('—', '', true));
+    const fim = os
+      ? (p.temOs ? selo('is-azul', 'file-check', 'Pronta, falta ligar') : selo('is-neutro', 'file-plus', 'Falta criar'))
+      : (p.ultimo ? selo('is-alerta', 'triangle-alert', 'Já recebeu EPI') : selo('is-neutro', 'minus', 'Sem entregas'));
+    return `<tr data-pnd-pessoa="${esc(p.id)}" tabindex="0" aria-label="Abrir a ficha de ${esc(p.nome)}">
+      <td><div class="g-employee-person"><span class="g-employee-avatar" data-pnd-foto="${esc(p.id)}" aria-hidden="true">${esc(iniciais(p.nome))}</span>
+        <span class="pnd-quem">${duas(p.nome, p.matricula ? `Mat. ${p.matricula}` : '')}</span></div></td>
+      <td>${duas(p.funcao, p.setor)}</td>
+      <td>${terceira}</td>
+      <td>${p.ultimo ? duas(p.ultimo.epi, `${dataBR(p.ultimo.data)} · ${haTempo(p.ultimo.data)}`) : duas('Nada entregue ainda', '', true)}</td>
+      <td>${fim}</td></tr>`;
+  }
+  // Foto do termo no lugar das iniciais (links já pedidos por colab-painel.js).
+  function porFotos() {
+    document.querySelectorAll('.pnd [data-pnd-foto]:not(.tem-foto)').forEach((el) => {
+      const url = window.EPI_COLAB_PAINEL?.foto?.(el.dataset.pndFoto);
+      if (!url) return;
+      const img = new Image();
+      img.alt = '';
+      img.onload = () => { el.textContent = ''; el.appendChild(img); el.classList.add('tem-foto'); };
+      img.src = url;
+    });
+  }
+  function abrirFicha(id) {
+    document.querySelector('.nav [data-page="colaboradores"]')?.click();
+    window.EPI_COLAB_PAINEL?.mostrar?.(id);
+  }
+
   let grupoSel = null, secaoSel = {}, pag = 1, menos = 0;
   const noPc = () => window.matchMedia('(min-width:721px)').matches;
 
@@ -183,21 +250,23 @@
       if (chip) { secaoSel[grupoSel] = chip.dataset.pndSecao; pag = 1; desenhar(); return; }
       const p = e.target.closest('[data-pnd-pagina]');
       if (p && !p.disabled) { pag = Number(p.dataset.pndPagina); desenhar(); return; }
+      const gente = e.target.closest('[data-pnd-pessoa]');
+      if (gente) { abrirFicha(gente.dataset.pndPessoa); return; }
       const ir = e.target.closest('[data-ir]');
       if (ir) document.querySelector(`.nav [data-page="${ir.dataset.ir}"]`)?.click();
     });
     raiz.addEventListener('keydown', (e) => {
-      const card = e.target.closest('[data-pnd-grupo]');
+      const card = e.target.closest('[data-pnd-grupo], [data-pnd-pessoa]');
       if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.click(); }
     });
     return raiz;
   }
 
-  function porPagina(raiz) {
+  function porPagina(raiz, altFixa) {
     const wrap = raiz.querySelector('.pnd-tab-wrap');
     const topo = wrap && wrap.offsetParent ? wrap.getBoundingClientRect().top : 330;
     const tr = wrap && wrap.querySelector('tbody tr');
-    const alt = Math.max(34, (tr && tr.getBoundingClientRect().height) || 40);
+    const alt = altFixa || Math.max(34, (tr && tr.getBoundingClientRect().height) || 40);
     return Math.max(5, Math.floor((window.innerHeight - topo - 38 - 50 - 16) / alt) - menos);
   }
 
@@ -236,23 +305,26 @@
       ${secoes.length > 1 ? `<div class="pnd-chips" role="tablist">${secoes.map((x) => `<button type="button" role="tab" class="pnd-chip${x.id === s.id ? ' is-ativo' : ''}" aria-selected="${x.id === s.id}" data-pnd-secao="${x.id}">${esc(ROTULO_CURTO[x.id] || x.titulo)} <b>${fmt(tamanho(x))}</b></button>`).join('')}</div>` : ''}
       <div class="pnd-problema" style="--tone:${({ red: '#F0444F', orange: '#FF7A1A', purple: '#AD79ED', blue: '#25A3F5', yellow: '#FFB800', green: '#1BD66A' })[g.cor]}">
         <h3><span class="pnd-problema-n">${fmt(tamanho(s))}</span>${esc(s.titulo)}</h3>
-        <p>${esc(s.dica)}</p>
+        <p>${esc(s.dicaPc || s.dica)}</p>
       </div>
       <button class="colab-novo epi-novo" type="button" data-ir="${s.ir}">${esc(s.rot)}<i data-lucide="arrow-right"></i></button>`;
 
     // Lista: tabelas viram linhas; listas de nomes viram tabela de 1–2 colunas.
     let cab, linhas;
-    if (s.linhas) { cab = s.cab; linhas = s.linhas; }
+    const gente = Boolean(s.pessoas?.length);
+    if (gente) { cab = CAB_GENTE[s.id]; linhas = s.pessoas; }
+    else if (s.linhas) { cab = s.cab; linhas = s.linhas; }
     else if (s.nomes) { const comSub = s.nomes.some((x) => x.sub); cab = comSub ? ['Colaborador', 'Função'] : ['EPI / Item']; linhas = s.nomes.map((x) => (comSub ? [x.nome, x.sub || '—'] : [x.nome])); }
     else { cab = ['']; linhas = []; }
-    const por = porPagina(raiz);
+    raiz.querySelector('[data-pnd-tab]').classList.toggle('is-gente', gente);
+    const por = porPagina(raiz, gente ? 46 : 0);
     const paginas = Math.max(1, Math.ceil(linhas.length / por));
     if (pag > paginas) pag = paginas;
     const daPagina = linhas.slice((pag - 1) * por, pag * por);
     const celula = (v) => (String(v).startsWith('<em') ? v : esc(v));
     raiz.querySelector('[data-pnd-tab]').innerHTML = `
       <thead><tr>${cab.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
-      <tbody>${daPagina.map((l) => `<tr>${l.map((v, i) => `<td>${i === 0 ? `<strong class="epi-tab-nome">${celula(v)}</strong>` : celula(v)}</td>`).join('')}</tr>`).join('')
+      <tbody>${daPagina.map((l) => gente ? linhaGente(l, s.id) : `<tr>${l.map((v, i) => `<td>${i === 0 ? `<strong class="epi-tab-nome">${celula(v)}</strong>` : celula(v)}</td>`).join('')}</tr>`).join('')
         || `<tr><td colspan="${cab.length}" class="epi-tab-nada"><i data-lucide="circle-check"></i> ${esc(s.ok)}</td></tr>`}</tbody>`;
 
     let ini = Math.max(1, pag - 2); const fim = Math.min(paginas, ini + 4); ini = Math.max(1, fim - 4);
@@ -262,6 +334,7 @@
       <button type="button" class="g-employee-page" data-pnd-pagina="${pag - 1}"${pag <= 1 ? ' disabled' : ''} aria-label="Página anterior"><i data-lucide="chevron-left"></i></button>${nums}
       <button type="button" class="g-employee-page" data-pnd-pagina="${pag + 1}"${pag >= paginas ? ' disabled' : ''} aria-label="Próxima página"><i data-lucide="chevron-right"></i></button></nav>` : '');
     icons();
+    porFotos();
     const c = document.querySelector('.content');
     if (c && pg.classList.contains('active') && c.scrollHeight > c.clientHeight + 1 && por > 5 && menos < 6) { menos++; desenharPc(d); }
   }
@@ -314,6 +387,7 @@
       if (mais) { mais.closest('.pd-secao')?.classList.remove('is-recolhida'); mais.remove(); }
     });
     window.addEventListener('epi:data-loaded', atualizar);
+    window.addEventListener('epi:colab-fotos', porFotos);
     // A conta de linhas por página precisa da aba visível: redesenha ao abrir e ao mudar a janela.
     document.addEventListener('click', (e) => { if (e.target.closest('[data-page="pendencias"]')) setTimeout(() => { menos = 0; desenhar(); }, 60); });
     let t = null;
