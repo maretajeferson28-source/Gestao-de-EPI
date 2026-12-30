@@ -113,7 +113,7 @@
   .topbar .status{display:none}
   /* Botão Sincronizar no canto do topo (ícone e, se houver, o número de pendentes) */
   .topbar{grid-template-columns:44px minmax(0,1fr) auto}
-  .sync-btn-mobile{width:44px;height:44px;justify-content:center;border:1px solid #2B3642;border-radius:14px;background:#151C25;color:#ff8a24}
+  .sync-btn-mobile{width:44px;height:44px;justify-content:center;border:1px solid #2B3642;border-radius:14px;background:#151C25;color:#eee}
   .sync-btn-mobile svg{width:20px;height:20px}
   .sync-btn-mobile .sync-label{display:none}
   .sync-btn-mobile .sync-badge{position:absolute;top:-5px;right:-5px}
@@ -577,7 +577,8 @@
   /* No alto do Início a barra deixa a foto aparecer; ao rolar, volta a ser sólida */
   body:not(.m-rolou) .main:has(> .content > .page[data-page-content="inicio"].active) .topbar{background:transparent;border-bottom-color:transparent;backdrop-filter:none}
 
-  .notif-btn-mobile{border-color:#2B3642;background:#151C25}
+  .notif-btn-mobile{border-color:#2B3642;background:#151C25;color:#eee}
+  .notif-btn-mobile.tem-novo svg{color:#eee}
   .panel,.collab-card,.collab-card:hover,.epi-card,.epi-card:hover,.fila-card{background:#10161D;border-color:#232D38}
   .kpi{background:linear-gradient(180deg,#141B24,#10161D)}
   .pd-ir,.pd-nomes li,.stock-itens-grade{background:#0D1218;border-color:#232D38}
