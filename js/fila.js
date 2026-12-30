@@ -2,7 +2,7 @@
   'use strict';
 
   // Fila de entregas (celular): as programações feitas no PC (js/programar.js)
-  // aparecem aqui. Para entregar: abre o cartão, faz a facial e a assinatura e
+  // aparecem aqui. Para entregar: abre o cartão, faz a facial ou a assinatura e
   // confirma. Só então as saídas são gravadas e o estoque baixa
   // (epi_confirmar_entrega). O número de pendentes aparece na aba da barra.
   if (window.__EPI_FILA__) return;
@@ -180,13 +180,16 @@
   // ---- Tela de entrega ----
   function telaMsg(texto, erro = false) { const el = $('filaTelaMsg'); el.textContent = texto; el.classList.toggle('is-error', erro); }
 
+  // Uma das duas basta (supabase/fila-facial-ou-assinatura.sql).
+  const validado = () => !!(validacao.facial?.ok || validacao.assinatura);
+
   function marcarValidacao() {
     const f = $('filaFacial'), a = $('filaAssinatura');
     f.classList.toggle('is-ok', !!validacao.facial?.ok);
     a.classList.toggle('is-ok', !!validacao.assinatura);
     f.innerHTML = `<i data-lucide="${validacao.facial?.ok ? 'check' : 'scan-face'}"></i>${validacao.facial?.ok ? 'Facial ok' : 'Facial'}`;
     a.innerHTML = `<i data-lucide="${validacao.assinatura ? 'check' : 'signature'}"></i>${validacao.assinatura ? 'Assinado' : 'Assinatura'}`;
-    $('filaConfirmar').disabled = !(validacao.facial?.ok && validacao.assinatura);
+    $('filaConfirmar').disabled = !validado();
     icons();
   }
 
@@ -210,7 +213,7 @@
     $('filaTelaObs').textContent = aberta.observacao || '';
     $('filaTelaObs').hidden = !aberta.observacao;
     $('filaFacial').disabled = $('filaAssinatura').disabled = !temTermo;
-    telaMsg(temTermo ? 'Faça a facial e a assinatura do colaborador para confirmar.' : '', false);
+    telaMsg(temTermo ? 'Escolha a facial ou a assinatura do colaborador para confirmar.' : '', false);
     marcarValidacao();
     $('filaTela').hidden = false;
     document.body.classList.add('fila-tela-aberta');
@@ -238,7 +241,7 @@
   }
 
   async function confirmar() {
-    if (!aberta || !(validacao.facial?.ok && validacao.assinatura)) return;
+    if (!aberta || !validado()) return;
     if (!navigator.onLine) return telaMsg('Sem internet: a entrega da fila precisa de sinal para confirmar.', true);
     const itens = [...$('filaTelaItens').querySelectorAll('[data-item]')].map((li) => ({ id: li.dataset.item, quantidade: Number(li.querySelector('input').value) || 0 }));
     if (!itens.some((i) => i.quantidade > 0)) return telaMsg('Nenhum item com quantidade para entregar.', true);
@@ -246,13 +249,17 @@
     botao.disabled = true;
     telaMsg('Salvando a entrega…');
     try {
-      const path = `entregas/${aberta.colaborador_id}/${aberta.id}-assinatura.png`;
-      const up = await db().storage.from('termos-epi').upload(path, validacao.assinatura, { contentType: 'image/png', upsert: true });
-      if (up.error) throw up.error;
+      let path = null;
+      if (validacao.assinatura) {
+        path = `entregas/${aberta.colaborador_id}/${aberta.id}-assinatura.png`;
+        const up = await db().storage.from('termos-epi').upload(path, validacao.assinatura, { contentType: 'image/png', upsert: true });
+        if (up.error) throw up.error;
+      }
+      const f = validacao.facial?.ok ? validacao.facial : null;
       const responsavel = (document.getElementById('sideUserName')?.textContent || '').trim();
       const { error } = await db().rpc('epi_confirmar_entrega', {
         p_programacao: aberta.id, p_itens: itens, p_responsavel: responsavel && responsavel !== 'Usuário' ? responsavel : '',
-        p_validacao: { assinatura_path: path, facial_ok: true, semelhanca: validacao.facial.semelhanca ?? null, termo_id: validacao.facial.termoId || null }
+        p_validacao: { assinatura_path: path, facial_ok: !!f, semelhanca: f?.semelhanca ?? null, termo_id: f?.termoId || null }
       });
       if (error) throw error;
       const nome = aberta.colaboradores?.nome || 'colaborador';
