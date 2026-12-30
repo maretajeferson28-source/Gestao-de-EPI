@@ -66,7 +66,7 @@ async function handleCaepi(url, res, head) {
     const data = await queryCaepi(url.searchParams.get('ca') || '');
     send(res, 200, {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600'
+      'Cache-Control': 'no-cache'
     }, JSON.stringify(data), head);
   } catch (error) {
     console.error('[CAEPI API]', error);
