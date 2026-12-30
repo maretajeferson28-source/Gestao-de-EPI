@@ -5036,7 +5036,7 @@
 @media (prefers-reduced-motion:reduce){ .cam[data-state="loading"] .cam-selo svg{animation:none} }
 
 /* Notas Fiscais: Status largo o bastante para "Entrada · N sem vínculo"; o Fornecedor fica com a sobra (01/12/2026). */
-@media (min-width:721px){ .nfl-tab .c-sit{width:200px} }
+@media (min-width:721px){ .nfl-tab .c-sit{width:130px} }
 
 /* Consulta de C.A. (02/12/2026): mesmo fundo das outras abas (ondas laranja
    + degradê grafite) e botão "Consultar" no padrão dos botões de ação

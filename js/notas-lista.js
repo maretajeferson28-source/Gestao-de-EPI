@@ -433,7 +433,7 @@
     if (pag > paginas) pag = paginas;
     const daPagina = lista.slice((pag - 1) * por, pag * por);
     $('[data-nfl-body]', raiz).innerHTML = daPagina.map((n) => {
-      const st = n.status === 'cancelada' ? ['critico', 'Cancelada'] : n.pendentes ? ['atencao', `Entrada · ${n.pendentes} sem vínculo`] : ['ok', 'Entrada'];
+      const st = n.status === 'cancelada' ? ['critico', 'Cancelada'] : n.pendentes ? ['atencao', 'Sem vínculo', `Entrada · ${n.pendentes} sem vínculo`] : ['ok', 'Entrada'];
       return `<tr>
         <td>${dataTxt(n.data_emissao)}</td>
         <td><strong class="epi-tab-nome">${esc(n.numero || '—')}</strong></td>
@@ -441,7 +441,7 @@
         <td><strong class="epi-tab-nome" title="${esc([n.emitente_nome, cnpj(n.emitente_documento)].filter(Boolean).join(' · '))}">${esc(n.emitente_nome || '—')}</strong></td>
         <td class="num" title="${num(n.linhas)} ${n.linhas === 1 ? 'linha' : 'linhas'} na nota">${num(n.noEstoque)}</td>
         <td class="num"><b class="epi-tab-saldo">${dinheiro(n.valor_total)}</b></td>
-        <td><span class="epi-sit epi-sit--${st[0]}" title="${esc(st[1])}">${esc(st[1])}</span></td>
+        <td><span class="epi-sit epi-sit--${st[0]}" title="${esc(st[2] || st[1])}">${esc(st[1])}</span></td>
         <td class="acao"><div class="table-action-group">
           <button class="btn movement-action-btn" type="button" data-nfl-ver="${esc(n.id)}" title="Abrir a nota (conferência e DANFE)" aria-label="Abrir a nota"><i data-lucide="eye"></i></button>
           <button class="btn movement-action-btn" type="button" data-nfl-pdf="${esc(n.id)}" title="Baixar o PDF da nota (DANFE)" aria-label="Baixar o PDF da nota"><i data-lucide="download"></i></button>
