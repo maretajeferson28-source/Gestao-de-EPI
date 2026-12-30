@@ -27,7 +27,7 @@
   const celular = window.matchMedia('(max-width:720px)');
 
   // ---- Dados ----
-  let bolsas = null, padrao = null, carregando = null, erroCarga = '';
+  let bolsas = null, padrao = null, pacotes = new Map(), carregando = null, erroCarga = '';
   let estado = null;
   let aberto = null; // índice do item aberto
   const saldos = new Map();    // epiId -> { ca: Map, tam: [] } | null (consultando)
@@ -36,13 +36,15 @@
   async function carregar() {
     if ((bolsas && padrao) || !db()) return;
     if (!carregando) carregando = (async () => {
-      const [b, p] = await Promise.all([
+      const [b, p, k] = await Promise.all([
         db().from('bolsas_epi').select('id,numero,colaborador_id,ativa').order('numero'),
-        db().from('bolsa_padrao').select('id,ordem,nome,epi_id,variante_id,quantidade,pede_tamanho').eq('ativo', true).order('ordem')
+        db().from('bolsa_padrao').select('id,ordem,nome,epi_id,variante_id,quantidade,pede_tamanho').eq('ativo', true).order('ordem'),
+        db().from('epi_variantes').select('id,pecas_por_unidade').gt('pecas_por_unidade', 1)
       ]);
-      if (b.error || p.error) { erroCarga = 'Não foi possível carregar a bolsa. Toque para tentar de novo.'; return; }
+      if (b.error || p.error || k.error) { erroCarga = 'Não foi possível carregar a bolsa. Toque para tentar de novo.'; return; }
       erroCarga = '';
       bolsas = (b.data || []).filter((x) => x.ativa !== false);
+      pacotes = new Map((k.data || []).map((x) => [x.id, x.pecas_por_unidade]));
       padrao = p.data || [];
     })().catch(() => { erroCarga = 'Sem internet. Toque para tentar de novo.'; }).finally(() => { carregando = null; });
     await carregando;
@@ -74,7 +76,7 @@
   const cor = (it) => (!it.visto ? '' : trocarTudo(it) ? 'vm' : precisa(it) ? 'am' : 'ok');
   // Peças por unidade do estoque: o pacote de filtro CI-0003 vem com 2. A tela
   // fala em peças; a entrega e a baixa vão na unidade do estoque.
-  const pacote = (it) => Number(varVai(it)?.pecas_por_unidade) || 1;
+  const pacote = (it) => pacotes.get(varVai(it)?.id) || 1;
   const vai = (it) => { if (!precisa(it)) return 0; const n = pacote(it); return Math.ceil(Math.min(it.p.quantidade, Math.max(1, it.vaiQtd || precisa(it))) / n) * n; };
   const unidades = (it) => vai(it) / pacote(it);
   const emPacotes = (it) => (pacote(it) > 1 ? `${unidades(it)} ${unidades(it) === 1 ? 'pacote' : 'pacotes'}` : '');
@@ -85,7 +87,7 @@
     const escolhida = boas.find((v) => v.id === it.vaiVar);
     if (escolhida) return escolhida;
     const pad = boas.find((v) => v.id === it.p.variante_id);
-    const s = (v) => (saldoCa(it.p.epi_id, v.ca) || 0) * (Number(v.pecas_por_unidade) || 1);
+    const s = (v) => (saldoCa(it.p.epi_id, v.ca) || 0) * (pacotes.get(v.id) || 1);
     if (pad && (!saldos.get(it.p.epi_id) || s(pad) >= precisa(it))) return pad;
     const melhor = boas.slice().sort((a, b) => s(b) - s(a))[0];
     return melhor && s(melhor) > 0 ? melhor : pad || melhor || null;

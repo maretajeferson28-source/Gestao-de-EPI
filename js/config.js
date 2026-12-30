@@ -320,7 +320,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-checklist]')) {
     const checklistScript = document.createElement('script');
-    checklistScript.src = 'js/checklist.js?v=20261230-1';
+    checklistScript.src = 'js/checklist.js?v=20261230-2';
     checklistScript.dataset.checklist = 'true';
     document.body.appendChild(checklistScript);
   }
