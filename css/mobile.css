@@ -5,18 +5,20 @@
 .mobile-only{display:none!important}
 @media(max-width:720px){
   .mobile-only:not([hidden]){display:flex!important}
-  /* No celular ficam de fora o painel, as movimentações e as notas fiscais
+  /* No celular ficam de fora o painel, as movimentações, o estoque e as notas fiscais
      (continuam no computador). A troca de página fica no js/mobile.js. */
   .sidebar .nav [data-page="dashboard"],
   .sidebar .nav [data-page="movimentacoes"],
   .sidebar .nav [data-page="notas"],
+  .sidebar .nav [data-page="estoque"],
   .sidebar .nav [data-page="ciepi"]{display:none!important}
+  .pd-ir[data-ir="estoque"]{display:none!important}
 
   /* Itens que no celular ficam na barra inferior saem do menu lateral */
   .sidebar .nav [data-page="inicio"],
   .sidebar .nav [data-page="nova"],
   .sidebar .nav [data-page="caepi"],
-  .sidebar .nav [data-page="estoque"]{display:none!important}
+  .sidebar .nav [data-page="checklist"]{display:none!important}
 
   /* Barra inferior flutuante, com Entrega em destaque no centro */
   .mobile-tabbar{

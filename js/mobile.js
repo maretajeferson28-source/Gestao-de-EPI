@@ -100,7 +100,7 @@
     { page: 'caepi', label: 'C.A.', icon: 'search' },
     { page: 'nova', label: 'Entrega', icon: 'clipboard-list', main: true },
     { action: 'termo', label: 'Termo', icon: 'shield-check' },
-    { page: 'estoque', label: 'Estoque', icon: 'warehouse' }
+    { page: 'checklist', label: 'Check-list', icon: 'list-checks' }
   ];
   const tabbar = document.createElement('nav');
   tabbar.className = 'mobile-only mobile-tabbar';
@@ -204,7 +204,7 @@
   // Páginas que o celular não mostra (o mobile.css esconde os botões). Se uma
   // delas estiver aberta — o app abre no Dashboard —, vai para a primeira
   // página permitida, que é o Início (primeiro botão do menu).
-  const MOBILE_HIDDEN_PAGES = ['dashboard', 'movimentacoes', 'notas', 'ciepi', 'programar'];
+  const MOBILE_HIDDEN_PAGES = ['dashboard', 'movimentacoes', 'notas', 'ciepi', 'programar', 'estoque'];
   // Celular deitado (a assinatura vira a tela) passa dos 720px, mas continua celular:
   // sem isto o app achava que virou PC e trocava a página aberta por trás.
   const telefone = () => matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) <= 720;
