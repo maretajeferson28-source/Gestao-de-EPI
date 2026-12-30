@@ -295,7 +295,8 @@
     contar();
   }
 
-  window.EPI_FILA = { carregar, contar };
+  // Vinda do check-list: recarrega a fila e abre a entrega que acabou de nascer.
+  window.EPI_FILA = { carregar, contar, abrir: async (id) => { await carregar(); abrirEntrega(id); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
 })();

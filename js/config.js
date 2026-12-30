@@ -216,7 +216,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-fila]')) {
     const filaScript = document.createElement('script');
-    filaScript.src = 'js/fila.js?v=20261203-1';
+    filaScript.src = 'js/fila.js?v=20261230-1';
     filaScript.dataset.fila = 'true';
     document.body.appendChild(filaScript);
   }
@@ -320,7 +320,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-checklist]')) {
     const checklistScript = document.createElement('script');
-    checklistScript.src = 'js/checklist.js?v=20261203-3';
+    checklistScript.src = 'js/checklist.js?v=20261230-1';
     checklistScript.dataset.checklist = 'true';
     document.body.appendChild(checklistScript);
   }
