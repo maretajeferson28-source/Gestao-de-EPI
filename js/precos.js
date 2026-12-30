@@ -49,7 +49,7 @@
     const mao = evs.some((e) => e.origem === 'cadastro' && e.desde && Math.abs(Date.parse(e.created_at) - Date.parse(l.em)) < 15000);
     const compra = mao ? null : evs.filter((e) => e.origem !== 'cadastro' && Number(e.preco) === para && Date.parse(e.created_at) <= Date.parse(l.em) + 15000).at(-1);
     return {
-      epi: v?.epi_id || null, ca: v?.ca || '', nome: codigoRotulo(l.rotulo), auto: !!compra,
+      nome: codigoRotulo(l.rotulo),
       valores: `${de == null ? 'sem preço' : dinheiro(de)} → ${dinheiro(para)}`,
       verbo: de == null ? 'cadastrado' : para > de ? 'subiu' : 'baixou',
       origem: !compra ? '' : compra.origem === 'nota' ? `pela nota ${compra.documento || ''}`.trim() : 'pela entrada sem nota'
@@ -76,7 +76,6 @@
     if (!mudou.length) return;
     avisar(mudou);
     if (typeof loadAll === 'function') await loadAll(false);
-    window.dispatchEvent(new CustomEvent('epi:preco-mudou'));
   }
 
   window.addEventListener('epi:stock-changed', () => { conferir().catch((e) => console.warn('[Preços]', e)); });

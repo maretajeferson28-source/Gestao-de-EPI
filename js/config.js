@@ -202,7 +202,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-precos]')) {
     const precosScript = document.createElement('script');
-    precosScript.src = 'js/precos.js?v=20261230-2';
+    precosScript.src = 'js/precos.js?v=20261230-3';
     precosScript.dataset.precos = 'true';
     document.body.appendChild(precosScript);
   }
@@ -223,7 +223,7 @@ window.addEventListener('load', () => {
 
   if (!document.querySelector('script[data-fila]')) {
     const filaScript = document.createElement('script');
-    filaScript.src = 'js/fila.js?v=20261230-4';
+    filaScript.src = 'js/fila.js?v=20261230-5';
     filaScript.dataset.fila = 'true';
     document.body.appendChild(filaScript);
   }

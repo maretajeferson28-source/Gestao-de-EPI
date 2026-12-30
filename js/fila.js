@@ -35,16 +35,15 @@
 
   // ---- Sininho de notificações (ao lado do Sincronizar) ----
   // Um aviso por acontecimento, do mais novo para o mais velho: entrega
-  // esperando na fila, entrega feita, termo assinado e preço que mudou no
-  // prontuário (os três últimos, por DIAS_AVISO dias). Cada tipo tem o seu ícone em TIPOS. "Novas" = criadas
+  // esperando na fila, entrega feita e termo assinado (os dois últimos, por
+  // DIAS_AVISO dias). Cada tipo tem o seu ícone em TIPOS. "Novas" = criadas
   // depois da última vez que o sininho foi aberto neste aparelho.
   const VISTO = 'epi-notif-visto';
   const DIAS_AVISO = 7;
   const TIPOS = {
     fila: { icone: 'list-checks', nome: 'Na fila' },
     entrega: { icone: 'package', nome: 'Entregue' },
-    termo: { icone: 'user', nome: 'Termo assinado' },
-    preco: { icone: 'banknote', nome: 'Preço' }
+    termo: { icone: 'user', nome: 'Termo assinado' }
   };
   let notifs = [];
   const ehNova = (n, visto) => !n.meu && Date.parse(n.quando) > visto;
@@ -97,12 +96,12 @@
     const novas = notifs.filter((n) => ehNova(n, visto)).length;
     painel.innerHTML = `
       <div class="notif-topo"><i data-lucide="bell"></i><strong>Notificações</strong>${novas ? `<span>${novas} ${novas === 1 ? 'nova' : 'novas'}</span>` : ''}</div>
-      ${notifs.length ? `<ul class="notif-lista">${notifs.map((n, i) => {
+      ${notifs.length ? `<ul class="notif-lista">${notifs.map((n) => {
         const novo = ehNova(n, visto);
-        return `<li><button type="button" data-notif-abrir="${n.tipo}" data-notif-i="${i}" class="is-${n.tipo}${novo ? ' is-novo' : ''}">
+        return `<li><button type="button" data-notif-abrir="${n.tipo}" class="is-${n.tipo}${novo ? ' is-novo' : ''}">
           <span class="notif-icone"><i data-lucide="${TIPOS[n.tipo].icone}"></i></span>
           <span class="notif-texto"><strong>${esc(n.nome || 'Colaborador')}</strong>
-            <small>${[n.rotulo || TIPOS[n.tipo].nome, n.detalhe, haQuanto(n.quando)].filter(Boolean).map(esc).join(' · ')}</small></span>
+            <small>${[TIPOS[n.tipo].nome, n.detalhe, haQuanto(n.quando)].filter(Boolean).map(esc).join(' · ')}</small></span>
           ${novo ? '<span class="notif-ponto" aria-label="Nova"></span>' : ''}
         </button></li>`;
       }).join('')}</ul>` : '<div class="notif-vazio"><span><i data-lucide="check"></i></span><strong>Tudo em dia</strong><small>Nenhuma notificação por aqui.</small></div>'}`;
@@ -119,11 +118,10 @@
   // O sininho do Dashboard (js/dash-hero.js) abre o mesmo painel, ancorado nele.
   window.epiAlternarNotificacoes = (botao) => { if (isAdmin()) alternarPainel(botao); };
   painel.addEventListener('click', (e) => {
-    const linha = e.target.closest('[data-notif-abrir]'), tipo = linha?.dataset.notifAbrir;
+    const tipo = e.target.closest('[data-notif-abrir]')?.dataset.notifAbrir;
     if (!tipo) return;
     fecharPainel();
     const celular = window.innerWidth <= 720;
-    if (tipo === 'preco') return abrirPreco(notifs[linha.dataset.notifI], celular);
     // No celular não há Movimentações nem Colaboradores: vai para o Início e para o Termo.
     if (tipo === 'termo' && celular) { window.EPI_TERMO_CAPTURA?.abrir(); return; }
     const pagina = { fila: 'fila', entrega: celular ? 'inicio' : 'movimentacoes', termo: 'colaboradores' }[tipo];
@@ -132,23 +130,11 @@
   document.addEventListener('click', (e) => { if (!painel.hidden && !painel.contains(e.target)) fecharPainel(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharPainel(); });
 
-  // Preço: no PC abre o prontuário do EPI; no celular, a consulta daquele C.A.
-  function abrirPreco(n, celular) {
-    if (!n) return;
-    if (!celular && n.epi && typeof openEpiDetail === 'function') return openEpiDetail(n.epi);
-    document.querySelector('.nav [data-page="caepi"]')?.click();
-    const campo = $('cafQuery');
-    if (!campo || !n.ca) return;
-    campo.value = n.ca;
-    campo.dispatchEvent(new Event('input', { bubbles: true }));
-    document.querySelector('[data-caf-btn]')?.click();
-  }
-
   async function contar() {
     if (!isAdmin() || !db() || !navigator.onLine) return;
     montarSino();
     const desde = new Date(Date.now() - DIAS_AVISO * 864e5).toISOString();
-    const [f, m, t, p] = await Promise.all([
+    const [f, m, t] = await Promise.all([
       db().from('entregas_programadas')
         .select('id,created_at,data_prevista,colaboradores(nome),entregas_programadas_itens(quantidade)')
         .eq('status', 'programada').order('created_at', { ascending: false }).limit(30),
@@ -160,14 +146,7 @@
       db().from('termos_epi')
         .select('id,assinado_em,created_by_email,colaborador_id')
         .not('assinatura_path', 'is', null).gte('assinado_em', desde)
-        .order('assinado_em', { ascending: false }).limit(30),
-      // Preço que mudou no prontuário (js/precos.js diz de onde veio).
-      db().from('historico_alteracoes')
-        .select('id,em,tabela,registro,rotulo,acao,usuario_email,antes,depois')
-        .eq('tabela', 'epi_variantes').eq('acao', 'editou').not('depois->>preco', 'is', null).gte('em', desde)
-        .order('em', { ascending: false }).limit(30),
-      // De onde veio cada preço, em dia antes de montar a lista.
-      window.EPI_PRECOS?.carregar().catch(() => {})
+        .order('assinado_em', { ascending: false }).limit(30)
     ]);
     if (f.error) return;
     const qtdItens = (n) => `${fmt(n)} ${n === 1 ? 'item' : 'itens'}`;
@@ -190,12 +169,7 @@
         detalhe: `${qtdItens((n.entregas_programadas_itens || []).reduce((a, i) => a + Number(i.quantidade || 0), 0))} · ${dataBR(n.data_prevista).slice(0, 5)}`
       })),
       ...[...feitas.values()].map((e) => ({ ...e, detalhe: qtdItens(e.total) })),
-      ...(t.data || []).map((x) => ({ tipo: 'termo', quando: x.assinado_em, nome: nomeDe(x.colaborador_id), meu: !!email && x.created_by_email === email })),
-      // Troca automática avisa até quem lançou a nota; a digitada à mão, só os outros.
-      ...(p.data || []).map((x) => ({ x, t: window.EPI_PRECOS?.troca(x) })).filter((o) => o.t).map(({ x, t: q }) => ({
-        tipo: 'preco', quando: x.em, nome: q.nome, rotulo: `Preço ${q.verbo}`, detalhe: q.valores, epi: q.epi, ca: q.ca,
-        meu: !q.auto && !!email && x.usuario_email === email.toLowerCase()
-      }))
+      ...(t.data || []).map((x) => ({ tipo: 'termo', quando: x.assinado_em, nome: nomeDe(x.colaborador_id), meu: !!email && x.created_by_email === email }))
     ].sort((a, b) => Date.parse(b.quando) - Date.parse(a.quando)).slice(0, 30);
     marcarBadge((f.data || []).length);
     renderSino();
@@ -376,6 +350,4 @@
   window.EPI_FILA = { carregar, contar, abrir: async (id) => { await carregar(); abrirEntrega(id); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
-  // Preço novo aparece no sino na hora.
-  window.addEventListener('epi:preco-mudou', () => { contar(); });
 })();
