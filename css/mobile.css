@@ -912,7 +912,6 @@
     border:0;border-radius:14px;background:transparent;box-shadow:none;color:#A7AFB9;font-size:13px;font-weight:700;z-index:2
   }
   .app .sidebar .mobile-sair svg{width:19px;height:19px;flex:0 0 19px}
-  .app .sidebar .mobile-sair span{display:none}
-  .app .sidebar .mobile-sair.is-pergunta{background:#D92D3A;color:#fff}
-  .app .sidebar .mobile-sair.is-pergunta span{display:inline}
+  .app .sidebar .mobile-sair,.app .sidebar .mobile-sair svg{color:#F0444F}
+  .app .sidebar .mobile-sair:active{background:rgba(240,68,79,.14)}
 }

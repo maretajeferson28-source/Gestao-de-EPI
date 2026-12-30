@@ -3515,7 +3515,8 @@ $('googleBtn').addEventListener('click',async()=>{
 });
 async function signOutCurrentSession(){
   clearAuthorizationWatch();
-  await sb.auth.signOut();
+  // 'local': encerra só a sessão deste aparelho; os outros continuam conectados.
+  await sb.auth.signOut({scope:'local'});
   showAuth('Sessão encerrada.');
 }
 $('signOutBtn').addEventListener('click',signOutCurrentSession);
