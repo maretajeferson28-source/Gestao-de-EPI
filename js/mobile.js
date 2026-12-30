@@ -196,10 +196,10 @@
           const m = toIso(row.data).match(/^(\d{4})-(\d{2})-(\d{2})/);
           const foto = fotoDe(row);
           return `<li>
-            <span class="mh-data">${m ? `<b>${m[3]}</b>${MES_CURTO[Number(m[2]) - 1]}` : '—'}</span>
             <span class="mh-foto"${foto ? ` data-home-foto="${escapeHtml(foto)}"` : ''}>${icon('hard-hat')}</span>
             <span class="mh-info"><strong>${escapeHtml(row.epi || 'EPI')}</strong><small>${escapeHtml(row.colaborador || 'Sem colaborador')}</small></span>
             <span class="mh-qtd">${escapeHtml(row.quantidade ?? '—')}</span>
+            <span class="mh-data">${m ? `<b>${m[3]}</b>${MES_CURTO[Number(m[2]) - 1]}` : '—'}</span>
           </li>`;
         }).join('')}</ul>` : '<p class="mobile-home-empty">Nenhuma entrega registrada ainda.</p>'}
       </section>`;
