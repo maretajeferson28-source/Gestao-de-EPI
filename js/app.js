@@ -1,7 +1,20 @@
 
 const cfg = window.EPI_CONFIG || {};
+// Onde a sessão fica guardada. "Manter conectado" (o padrão): no aparelho, sem
+// prazo, até a pessoa tocar em sair. Desmarcado: só até fechar o app.
+const MANTER_KEY='epi-manter-conectado';
+function manterConectado(){try{return localStorage.getItem(MANTER_KEY)!=='0'}catch(_){return true}}
+function definirManter(sim){try{localStorage.setItem(MANTER_KEY,sim?'1':'0')}catch(_){}}
+const guardaSessao={
+  getItem:k=>{try{return sessionStorage.getItem(k)??localStorage.getItem(k)}catch(_){return null}},
+  setItem:(k,v)=>{try{
+    const [fica,sai]=manterConectado()?[localStorage,sessionStorage]:[sessionStorage,localStorage];
+    fica.setItem(k,v); sai.removeItem(k);
+  }catch(_){}},
+  removeItem:k=>{try{sessionStorage.removeItem(k);localStorage.removeItem(k)}catch(_){}}
+};
 const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: guardaSessao }
 });
 // Gráficos na mesma fonte do resto do app (o Chart.js usa Helvetica por padrão).
 if (window.Chart?.defaults?.font) window.Chart.defaults.font.family = 'Roboto, "Segoe UI", Arial, sans-serif';
@@ -3373,6 +3386,9 @@ async function showApp(session){
   renderSideUserProfile(session);
   refreshIcons();
 
+  // App instalado: pede ao aparelho para não apagar a sessão quando faltar espaço.
+  if(manterConectado()&&matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist?.().catch(()=>{});
+
   await loadAdminAccess();
   await loadAll();
   startRealtime();
@@ -3437,6 +3453,8 @@ window.addEventListener('popstate',()=>{
   if($('authScreen').classList.contains('hidden')) return;
   authAviso(); authEntrada(true);
 });
+// A chave só existe na tela do celular; no PC continua sempre conectado.
+function querManter(){const c=$('authManter');return !c.closest('label').getClientRects().length||c.checked}
 $('authOlho').addEventListener('click',()=>{
   const campo=$('authPassword'), mostrar=campo.type==='password';
   campo.type=mostrar?'text':'password';
@@ -3497,6 +3515,7 @@ $('loginForm').addEventListener('submit',async e=>{
   try{
     const cap=await usarCaptcha(); if(!cap.ok) return;
     authAviso('Entrando...');
+    definirManter(querManter());
     const {data,error}=await sb.auth.signInWithPassword({email,password,options:{captchaToken:cap.token}});
     if(error){authAviso(erroLogin(error),'erro');return}
     await showApp(data.session);
@@ -3507,6 +3526,7 @@ $('signupBtn').addEventListener('click',async()=>{
   if(!email||password.length<6){authAviso('Para criar a conta, preencha o e-mail e uma senha com pelo menos 6 caracteres.','erro');return}
   const cap=await usarCaptcha(); if(!cap.ok) return;
   authAviso('Criando conta...');
+  definirManter(querManter());
   const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:authRedirectUrl(),captchaToken:cap.token}});
   if(error){authAviso(erroLogin(error),'erro');return}
   if(data.session){await showApp(data.session)}
@@ -3514,6 +3534,7 @@ $('signupBtn').addEventListener('click',async()=>{
 });
 $('googleBtn').addEventListener('click',async()=>{
   authAviso('Abrindo o Google...');
+  definirManter(true);
   const {error}=await sb.auth.signInWithOAuth({
     provider:'google',
     options:{redirectTo:authRedirectUrl()}

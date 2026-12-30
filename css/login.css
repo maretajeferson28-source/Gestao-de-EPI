@@ -97,7 +97,7 @@
   .auth-card:has(#authMsg:not(:empty)) h1{margin-bottom:12px}
 }
 
-.auth-voltar,.auth-avatar,.auth-card .auth-abre-email{display:none}
+.auth-voltar,.auth-avatar,.auth-manter,.auth-card .auth-abre-email{display:none}
 @media (min-width:721px){.auth-caixa input::placeholder{color:transparent}}
 
 @media (max-width:720px){
@@ -137,7 +137,15 @@
   .auth-screen:not(.is-entrada) h1,.auth-screen:not(.is-entrada) .auth-campo label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .auth-screen:not(.is-entrada) #loginForm{display:flex;flex:1;flex-direction:column;width:min(100%,326px);margin:0 auto}
   /* O selo da Cloudflare fica no rodapé, no centro. */
-  .auth-screen:not(.is-entrada) .auth-seguro{order:9;margin:auto 0 0;padding-top:18px}
+  .auth-screen:not(.is-entrada) .auth-seguro{order:9;margin:auto 0 0;padding-top:10px}
+  /* Manter conectado: no meio do espaço livre, entre o Criar conta e o selo. */
+  .auth-screen:not(.is-entrada) .auth-manter{order:8;position:relative;display:flex;align-items:center;gap:11px;align-self:center;min-height:44px;margin:auto 0 0;padding:0 8px;font-size:15px;font-weight:500;letter-spacing:0;text-transform:none;color:#C9D0D7;cursor:pointer}
+  .auth-manter input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .auth-manter span{position:relative;flex:0 0 42px;height:24px;border:1px solid rgba(178,191,205,.30);border-radius:12px;background:#0B1118;transition:background .15s,border-color .15s}
+  .auth-manter span::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#7F8C99;transition:transform .15s,background .15s}
+  .auth-manter input:checked + span{border-color:rgba(255,139,37,.72);background:linear-gradient(105deg,#FF7000,#C04B02)}
+  .auth-manter input:checked + span::after{transform:translateX(18px);background:#fff}
+  .auth-manter input:focus-visible + span{outline:2px solid #FF7900;outline-offset:3px}
   .auth-caixa input,.auth-caixa input#authPassword{height:48px;padding:0 46px;border-radius:24px;text-align:center}
   .auth-caixa input::placeholder{color:#C9D0D7;opacity:1}
   /* E-mail preenchido: o ícone sai para o endereço da empresa caber inteiro. */

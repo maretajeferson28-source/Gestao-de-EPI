@@ -27,12 +27,12 @@
 <link rel="stylesheet" href="css/mobile.css?v=20261230-8">
 <link rel="stylesheet" href="css/padrao.css?v=20261230-8">
 <link rel="stylesheet" href="css/checklist-bolsa.css?v=20261230-2">
-<link rel="stylesheet" href="css/login.css?v=20261230-3">
+<link rel="stylesheet" href="css/login.css?v=20261230-4">
 </head>
 <body>
 <!-- Já logado (ou voltando do Google): abre com a logo, sem o login piscar. -->
 <script>
-try{if(Object.keys(localStorage).some(function(k){return /^sb-.+-auth-token$/.test(k)})||/access_token=|[?&]code=/.test(location.href)){
+try{if(Object.keys(localStorage).concat(Object.keys(sessionStorage)).some(function(k){return /^sb-.+-auth-token$/.test(k)})||/access_token=|[?&]code=/.test(location.href)){
   document.documentElement.classList.add('abrindo');
   setTimeout(function(){document.documentElement.classList.remove('abrindo')},15000);
 }}catch(e){}
@@ -51,6 +51,7 @@ try{if(Object.keys(localStorage).some(function(k){return /^sb-.+-auth-token$/.te
       <div class="auth-campo"><label for="authEmail">E-mail</label><span class="auth-caixa"><i data-lucide="mail" aria-hidden="true"></i><input id="authEmail" type="email" placeholder="E-mail" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required></span></div>
       <div class="auth-campo"><label for="authPassword">Senha</label><span class="auth-caixa"><i data-lucide="lock" aria-hidden="true"></i><input id="authPassword" type="password" placeholder="Senha" autocomplete="current-password" minlength="6" required><button class="auth-olho" id="authOlho" type="button" aria-label="Mostrar senha" aria-pressed="false"><i data-lucide="eye" aria-hidden="true"></i></button></span></div>
       <div class="auth-captcha" id="authCaptcha" aria-label="Verificação de segurança"></div>
+      <label class="auth-manter"><input type="checkbox" role="switch" id="authManter" checked><span aria-hidden="true"></span>Manter conectado</label>
       <p class="auth-seguro" id="authSeguro" role="status" hidden></p>
       <button class="auth-entrar" id="authEntrar" type="submit"><i data-lucide="log-in" aria-hidden="true"></i>Entrar</button>
       <div class="auth-separator"><span>ou</span></div>
@@ -905,7 +906,7 @@ try{if(Object.keys(localStorage).some(function(k){return /^sb-.+-auth-token$/.te
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="js/config.js?v=20261230-9"></script>
 <script src="js/pdf-export.js?v=20261116-1"></script>
-<script src="js/app.js?v=20261230-4"></script>
+<script src="js/app.js?v=20261230-5"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=epiTurnstilePronto" async defer></script>
 <script src="js/mobile.js?v=20261230-4"></script>
 <script src="js/pwa.js?v=20261230-1"></script>
