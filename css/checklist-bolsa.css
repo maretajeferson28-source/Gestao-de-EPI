@@ -64,8 +64,6 @@
 .ckb-nota.is-am{color:#E9C75C}.ckb-nota.is-vm{color:#F07F7F}
 .ckb-dois+.ckb-lb,.ckb-nota+.ckb-lb{margin-top:12px}
 .ckb-seg button{height:42px;border:1px solid #3A4552;border-radius:12px;background:#11171F;color:#c3cbd3;font-size:14.5px;font-weight:700}
-.ckb-seg [aria-pressed="true"][data-ckb-estado="bom"]{border-color:#77848F;background:#1C2630;color:#fff}
-.ckb-seg [aria-pressed="true"][data-ckb-estado="ruim"]{border-color:#77848F;background:#1C2630;color:#F07F7F}
 .ckb-vai{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
 .ckb-tam{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin-top:10px}
 .ckb-tam .ckb-lb{margin:0}
@@ -155,3 +153,11 @@
 .ckb-it[class*="is-"]::after,.ckb-ab[class*="is-"]::after{content:"";position:absolute;inset:-1px;border:1.5px solid var(--tone);border-radius:inherit;box-shadow:0 0 8px color-mix(in srgb,var(--tone) 45%,transparent);pointer-events:none;
   -webkit-mask-image:linear-gradient(to right,#000 0%,#000 3%,rgba(0,0,0,.4) 9%,transparent 22%);mask-image:linear-gradient(to right,#000 0%,#000 3%,rgba(0,0,0,.4) 9%,transparent 22%)}
 .ckb-ab[class*="is-"]::before{background:radial-gradient(ellipse at 0% 0%,var(--tint) 0%,transparent 55%)}
+
+/* Bom / Estragado: o ativado leva a mesma borda acesa do card, na cor dele. */
+.ckb-seg button{position:relative}
+.ckb-seg [data-ckb-estado="bom"]{--tone:#1BD66A;--fio:rgba(27,214,106,.42)}
+.ckb-seg [data-ckb-estado="ruim"]{--tone:#FF4054;--fio:rgba(239,65,75,.5)}
+.ckb-seg [aria-pressed="true"]{border-color:var(--fio);background:#1C2630;color:#fff}
+.ckb-seg [aria-pressed="true"]::after{content:"";position:absolute;inset:-1px;border:1.5px solid var(--tone);border-radius:inherit;box-shadow:0 0 8px color-mix(in srgb,var(--tone) 45%,transparent);pointer-events:none;
+  -webkit-mask-image:linear-gradient(to right,#000 0%,#000 5%,rgba(0,0,0,.4) 16%,transparent 38%);mask-image:linear-gradient(to right,#000 0%,#000 5%,rgba(0,0,0,.4) 16%,transparent 38%)}
