@@ -3264,6 +3264,7 @@
   .page[data-page-content="programar"] .prog-bloco,
   .page[data-page-content="programar"] .prog-main > .prog-bloco:first-child,
   .page[data-page-content="programar"] .prog-main > .prog-bloco:nth-child(2),
+  .page[data-page-content="programar"] .prog-falta:not([hidden]),
   .page[data-page-content="programar"] .prog-resumo{
     background:
       radial-gradient(ellipse 55% 50% at 100% 0%,rgba(255,102,0,.06) 0%,transparent 60%),
@@ -3274,6 +3275,7 @@
   }
   /* Bordas pintadas e brilhos internos: laranja bem mais discreto. */
   .page[data-page-content="programar"] .prog-bloco::before,
+  .page[data-page-content="programar"] .prog-falta:not([hidden])::before,
   .page[data-page-content="programar"] .prog-resumo::before{opacity:.32!important}
   .page[data-page-content="programar"] .prog-bloco::after,
   .page[data-page-content="programar"] .prog-resumo::after{opacity:.35!important}
